@@ -1514,6 +1514,7 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
           if (newBoardId !== p.activeRoomId && typeof window !== "undefined") {
             try {
               window.localStorage.setItem("physboard_active_board", newBoardId);
+              window.localStorage.setItem("physboard_menu_open", "0");
             } catch {
               // Ignore storage error
             }

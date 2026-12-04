@@ -300,6 +300,33 @@ function resolvePenNib(tool: WhiteboardTool): InkProps["nib"] | null {
 const PEN_ONLY_MODE_STORAGE_KEY = "physboard_pen_only_mode";
 const INK_TO_SHAPE_STORAGE_KEY = "physboard_ink_to_shape";
 const SPEN_CONFIG_STORAGE_KEY = "physboard_spen_config";
+const PAGE_SIDEBAR_OPEN_KEY = "physboard_page_sidebar_open";
+const ACTIVE_TOOL_STORAGE_KEY = "physboard_active_tool";
+const MENU_OPEN_STORAGE_KEY = "physboard_menu_open";
+
+function readSavedViewport(roomId: string): { tx: number; ty: number; scale: number } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`physboard_viewport_${roomId}`);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as { tx?: unknown; ty?: unknown; scale?: unknown };
+    if (
+      typeof p.tx === "number" &&
+      Number.isFinite(p.tx) &&
+      typeof p.ty === "number" &&
+      Number.isFinite(p.ty) &&
+      typeof p.scale === "number" &&
+      Number.isFinite(p.scale) &&
+      p.scale >= 0.1 &&
+      p.scale <= 1000
+    ) {
+      return { tx: p.tx, ty: p.ty, scale: p.scale };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 function isPenTool(tool: WhiteboardTool): boolean {
   return resolvePenNib(tool) !== null;
@@ -391,7 +418,31 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   );
 
   // 2. Tool, Style & Global Display State
-  const [activeTool, setActiveTool] = useState<WhiteboardTool>("ink");
+  const [activeTool, setActiveTool] = useState<WhiteboardTool>(() => {
+    if (typeof window === "undefined") return "ink";
+    try {
+      const saved = window.localStorage.getItem(ACTIVE_TOOL_STORAGE_KEY);
+      return saved ? (saved as WhiteboardTool) : "ink";
+    } catch {
+      return "ink";
+    }
+  });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(ACTIVE_BOARD_KEY, activeRoomId);
+    } catch {
+      // ignore
+    }
+  }, [activeRoomId]);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(ACTIVE_TOOL_STORAGE_KEY, String(activeTool ?? "select"));
+    } catch {
+      // ignore
+    }
+  }, [activeTool]);
   const [currentStyle, setCurrentStyle] = useState<Style>(() => {
     const saved = getSavedDrawStyle();
     return {
@@ -616,6 +667,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     if (typeof window !== "undefined") {
       try {
         window.localStorage.setItem(ACTIVE_BOARD_KEY, boardId);
+        window.localStorage.setItem(MENU_OPEN_STORAGE_KEY, "0");
       } catch {
         // Ignore storage errors
       }
@@ -683,7 +735,22 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   const [calculatorOpen, setCalculatorOpen] = useState(false);
   const [exportPdfModalOpen, setExportPdfModalOpen] = useState(false);
   const isPortrait = useWindowOrientation();
-  const [pageSidebarOpen, setPageSidebarOpen] = useState(true);
+  const [pageSidebarOpen, setPageSidebarOpen] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      return window.localStorage.getItem(PAGE_SIDEBAR_OPEN_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(PAGE_SIDEBAR_OPEN_KEY, pageSidebarOpen ? "1" : "0");
+    } catch {
+      // ignore
+    }
+  }, [pageSidebarOpen]);
 
   // Automatically collapse sidebar when screen orientation is portrait to preserve max drawing width
   useEffect(() => {
@@ -692,7 +759,22 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     }
   }, [isPortrait]);
   const [pageManagerOpen, setPageManagerOpen] = useState(false);
-  const [boardManagerOpen, setBoardManagerOpen] = useState(false);
+  const [boardManagerOpen, setBoardManagerOpen] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(MENU_OPEN_STORAGE_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      window.localStorage.setItem(MENU_OPEN_STORAGE_KEY, boardManagerOpen ? "1" : "0");
+    } catch {
+      // ignore
+    }
+  }, [boardManagerOpen]);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   const [fillNamesInput, setFillNamesInput] = useState("");
@@ -826,6 +908,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     : null;
 
   const handleAddPageRef = useRef<() => void>(() => {});
+  const initialViewport = useMemo(() => readSavedViewport(activeRoomId), [activeRoomId]);
 
   const {
     viewport,
@@ -847,6 +930,9 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     resetView,
     scrollToPage,
   } = useCanvasNavigation({
+    initialTx: initialViewport?.tx,
+    initialTy: initialViewport?.ty,
+    initialScale: initialViewport?.scale,
     currentTool: activeTool,
     isA4: isA4Format,
     isSidebarOpen: pageSidebarOpen,
@@ -864,6 +950,43 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     onOverscrollAddPage: () => handleAddPageRef.current?.(),
     enableOverscrollAddPage: true,
   });
+
+  // Persist viewport (pan & zoom) per board so reopening the app restores exact view position
+  const latestViewportRef = useRef(viewport);
+  useEffect(() => {
+    latestViewportRef.current = viewport;
+    if (typeof window === "undefined") return;
+    const key = `physboard_viewport_${activeRoomId}`;
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(key, JSON.stringify(viewport));
+      } catch {
+        // ignore
+      }
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [viewport, activeRoomId]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const flushViewport = () => {
+      try {
+        window.localStorage.setItem(
+          `physboard_viewport_${activeRoomId}`,
+          JSON.stringify(latestViewportRef.current)
+        );
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("beforeunload", flushViewport);
+    window.addEventListener("pagehide", flushViewport);
+    return () => {
+      window.removeEventListener("beforeunload", flushViewport);
+      window.removeEventListener("pagehide", flushViewport);
+      flushViewport();
+    };
+  }, [activeRoomId]);
 
   // Invalidate cached SVG bounding rect whenever sidebar collapses/expands or canvas resizes
   useEffect(() => {

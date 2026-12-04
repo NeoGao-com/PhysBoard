@@ -71,6 +71,87 @@ type ViewMode = "grid" | "list";
 type SortMode = "updated" | "name";
 
 const HOME_THEME_KEY = "physboard_home_theme";
+const HOME_NAV_STATE_KEY = "physboard_home_nav_state";
+
+function readSavedHomeNavState(): { section: NavSection; folderId: string | null } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(HOME_NAV_STATE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as { section?: string; folderId?: string | null };
+    if (p.section === "all" || p.section === "trash" || p.section === "folder") {
+      return {
+        section: p.section,
+        folderId: typeof p.folderId === "string" ? p.folderId : null,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveHomeNavState(section: NavSection, folderId: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      HOME_NAV_STATE_KEY,
+      JSON.stringify({ section, folderId })
+    );
+  } catch {
+    // ignore
+  }
+}
+
+function resolveInitialMenuNav(
+  loadedBoards: BoardItem[],
+  loadedFolders: BoardFolder[],
+  currentRoomId: string
+): { section: NavSection; folderId: string | null } {
+  const currentBoard = loadedBoards.find((b) => b.id === currentRoomId);
+  if (
+    currentBoard &&
+    !currentBoard.trashed &&
+    currentBoard.folderId &&
+    loadedFolders.some((f) => f.id === currentBoard.folderId)
+  ) {
+    return { section: "folder", folderId: currentBoard.folderId };
+  }
+
+  const saved = readSavedHomeNavState();
+  if (saved) {
+    if (
+      saved.section === "folder" &&
+      saved.folderId &&
+      loadedFolders.some((f) => f.id === saved.folderId)
+    ) {
+      return { section: "folder", folderId: saved.folderId };
+    }
+    if (saved.section === "trash") {
+      return { section: "trash", folderId: null };
+    }
+    if (saved.section === "all") {
+      return { section: "all", folderId: null };
+    }
+  }
+
+  return { section: "all", folderId: null };
+}
+
+function buildAncestorExpandMap(
+  folderId: string | null,
+  loadedFolders: BoardFolder[]
+): Record<string, boolean> {
+  const expandMap: Record<string, boolean> = {};
+  let cur: string | null | undefined = folderId;
+  let guard = 0;
+  while (cur && guard++ < 15) {
+    expandMap[cur] = true;
+    const found = loadedFolders.find((f) => f.id === cur);
+    cur = found?.parentId;
+  }
+  return expandMap;
+}
 
 function formatShortViDate(ts: number): string {
   const d = new Date(ts);
@@ -141,8 +222,17 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
   useEffect(() => {
     if (!open) return;
     const id = requestAnimationFrame(() => {
-      setBoards(loadBoards());
-      setFolders(loadFolders());
+      const loadedBoards = loadBoards();
+      const loadedFolders = loadFolders();
+      const nav = resolveInitialMenuNav(loadedBoards, loadedFolders, currentRoomId);
+      setBoards(loadedBoards);
+      setFolders(loadedFolders);
+      setActiveSection(nav.section);
+      setSelectedFolderId(nav.folderId);
+      if (nav.section === "folder" && nav.folderId) {
+        const ancestors = buildAncestorExpandMap(nav.folderId, loadedFolders);
+        setExpandedFolders((prev) => ({ ...prev, ...ancestors }));
+      }
       setSearchQuery("");
       setSearchOpen(false);
       setMoreMenuOpen(false);
@@ -155,12 +245,26 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
     });
     void ensureTutorialNotebooksSeeded().then((didSeed) => {
       if (didSeed) {
-        setBoards(loadBoards());
-        setFolders(loadFolders());
+        const loadedBoards = loadBoards();
+        const loadedFolders = loadFolders();
+        const nav = resolveInitialMenuNav(loadedBoards, loadedFolders, currentRoomId);
+        setBoards(loadedBoards);
+        setFolders(loadedFolders);
+        setActiveSection(nav.section);
+        setSelectedFolderId(nav.folderId);
+        if (nav.section === "folder" && nav.folderId) {
+          const ancestors = buildAncestorExpandMap(nav.folderId, loadedFolders);
+          setExpandedFolders((prev) => ({ ...prev, ...ancestors }));
+        }
       }
     });
     return () => cancelAnimationFrame(id);
-  }, [open]);
+  }, [open, currentRoomId]);
+
+  useEffect(() => {
+    if (!open) return;
+    saveHomeNavState(activeSection, selectedFolderId);
+  }, [open, activeSection, selectedFolderId]);
 
   useEffect(() => {
     if (!open) return;
