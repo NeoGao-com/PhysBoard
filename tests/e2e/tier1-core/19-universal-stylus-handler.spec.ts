@@ -435,4 +435,77 @@ test.describe("Tier 1: 19 Universal Stylus Handler E2E", () => {
 
     await expect(canvas.selectionBox).toBeVisible();
   });
+
+  test("continuous barrel-hold temporary eraser sweeps across multiple strokes without lifting pen (even when move pressure is 0)", async ({
+    page,
+  }) => {
+    const canvas = new CanvasDriver(page);
+    const toolbar = new ToolbarDriver(page);
+
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "physboard_spen_config",
+        JSON.stringify({
+          action: "erase",
+          secondaryAction: "pan",
+          behavior: "hold",
+          returnAfterAction: true,
+          hardwareEraserEnabled: true,
+        })
+      );
+    });
+
+    const room = `stylus-cont-erase-${Date.now()}`;
+    await page.goto(`/?room=${room}`);
+    await page.waitForSelector('svg[data-wb-canvas="true"], svg.wb-canvas', {
+      state: "attached",
+      timeout: 10_000,
+    });
+
+    await toolbar.selectTool("ink");
+    const center = await canvas.getCanvasCenter();
+    const initialCount = await canvas.getObjectCount();
+
+    // Draw 3 separate vertical strokes spaced horizontally
+    const xs = [center.x - 100, center.x, center.x + 100];
+    for (const x of xs) {
+      await canvas.drawStroke(
+        [
+          { x, y: center.y - 50 },
+          { x, y: center.y + 50 },
+        ],
+        { steps: 4 }
+      );
+    }
+    await canvas.waitForObjectCount(initialCount + 3);
+
+    // Hold primary barrel button (buttons=2) and sweep continuously across all 3 strokes in ONE gesture
+    // Simulates stylus driver reporting buttons=2 and pressure=0 during pointermove
+    await dispatchPenPointer(page, "pointerdown", {
+      x: center.x - 140,
+      y: center.y,
+      button: 2,
+      buttons: 2,
+      pressure: 0.5,
+    });
+    for (let x = center.x - 120; x <= center.x + 140; x += 20) {
+      await dispatchPenPointer(page, "pointermove", {
+        x,
+        y: center.y,
+        button: -1,
+        buttons: 2,
+        pressure: 0,
+      });
+    }
+    await dispatchPenPointer(page, "pointerup", {
+      x: center.x + 140,
+      y: center.y,
+      button: 0,
+      buttons: 0,
+      pressure: 0,
+    });
+
+    // All 3 strokes must be erased in one continuous sweep and active tool restored to ink
+    await canvas.waitForObjectCount(initialCount);
+  });
 });

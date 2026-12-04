@@ -508,6 +508,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
   const previousToolBeforeEraserRef = useRef<WhiteboardTool>("ink");
   const eraserDidEraseRef = useRef<boolean>(false);
+  const penTipContactDownRef = useRef<boolean>(false);
+  const lastEraserWorldRef = useRef<Point2D | null>(null);
 
   const resetToolAfterCreation = useCallback(() => {
     if (autoSwitchTarget === "off") return;
@@ -3443,6 +3445,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       // Universal Stylus Adapter: hardware eraser tail, primary/secondary barrel button normalization
       let currentActiveTool = activeTool;
       if (e.pointerType === "pen") {
+        penTipContactDownRef.current = true;
         const stylusTr = stylusMachineRef.current.processEvent(e, "down", activeTool, spenConfig);
         currentActiveTool = stylusTr.effectiveTool;
         if (stylusTr.nextActiveTool !== null) {
@@ -3512,6 +3515,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       // Contact Eraser
       if (currentActiveTool === "erase") {
         eraserDidEraseRef.current = true;
+        lastEraserWorldRef.current = worldPos;
         checkEraserCollision(worldPos, pageElements, viewport.scale, (id) => {
           dispatcher.deleteObjects([id]);
         });
@@ -4202,6 +4206,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
             }
             if (currentActiveTool === "erase") {
               eraserDidEraseRef.current = true;
+              lastEraserWorldRef.current = worldPos;
               checkEraserCollision(worldPos, pageElements, viewport.scale, (id) => {
                 dispatcher.deleteObjects([id]);
               });
@@ -4559,10 +4564,30 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         return;
       }
 
-      // 5. Eraser Sweep (supports stylus hardware contact bitmasks e.g. buttons=2/3/32/33)
-      const isTipContact = e.pointerType === "pen" ? isStylusTipInContact(e) : (e.buttons & 1) !== 0;
+      // 5. Eraser Sweep (supports stylus contact bitmasks & barrel-hold continuous drag even when pressure drops to 0)
+      const isTipContact =
+        e.pointerType === "pen"
+          ? penTipContactDownRef.current || isStylusTipInContact(e)
+          : (e.buttons & 1) !== 0;
       if (currentActiveTool === "erase" && isTipContact) {
         eraserDidEraseRef.current = true;
+        const prevPt = lastEraserWorldRef.current;
+        const stepThreshold = 14 / (viewport.scale || 45);
+        if (prevPt) {
+          const dist = Math.hypot(worldPos.x - prevPt.x, worldPos.y - prevPt.y);
+          const steps = Math.min(8, Math.max(1, Math.ceil(dist / stepThreshold)));
+          for (let s = 1; s < steps; s++) {
+            const t = s / steps;
+            const interp = {
+              x: prevPt.x + (worldPos.x - prevPt.x) * t,
+              y: prevPt.y + (worldPos.y - prevPt.y) * t,
+            };
+            checkEraserCollision(interp, pageElements, viewport.scale, (id) => {
+              dispatcher.deleteObjects([id]);
+            });
+          }
+        }
+        lastEraserWorldRef.current = worldPos;
         checkEraserCollision(worldPos, pageElements, viewport.scale, (id) => {
           dispatcher.deleteObjects([id]);
         });
@@ -4696,6 +4721,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   // --- Root Canvas Pointer Up ---
   const handleCanvasPointerUp = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
+      penTipContactDownRef.current = false;
+      lastEraserWorldRef.current = null;
       navPointerUp(e);
 
       const finishStylusUp = () => {
@@ -4809,6 +4836,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
   const handleCanvasPointerCancel = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
+      penTipContactDownRef.current = false;
+      lastEraserWorldRef.current = null;
       navPointerCancel(e);
       navStopPan();
       if (labelDragRef.current) {
