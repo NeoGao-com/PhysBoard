@@ -865,6 +865,25 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     enableOverscrollAddPage: true,
   });
 
+  // Invalidate cached SVG bounding rect whenever sidebar collapses/expands or canvas resizes
+  useEffect(() => {
+    containerRectRef.current = null;
+    const invalidateRect = () => {
+      containerRectRef.current = null;
+    };
+    window.addEventListener("resize", invalidateRect);
+    let ro: ResizeObserver | null = null;
+    const svgEl = containerRef.current;
+    if (typeof ResizeObserver !== "undefined" && svgEl) {
+      ro = new ResizeObserver(invalidateRect);
+      ro.observe(svgEl);
+    }
+    return () => {
+      window.removeEventListener("resize", invalidateRect);
+      ro?.disconnect();
+    };
+  }, [pageSidebarOpen, containerRef]);
+
   // Track which A4 page is being drawn on
   const activeDrawPageRef = useRef<number>(1);
 
@@ -2744,8 +2763,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         return;
       }
       e.stopPropagation();
-      const rect = containerRectRef.current || containerRef.current?.getBoundingClientRect();
-      if (!containerRectRef.current && rect) {
+      const rect = containerRef.current?.getBoundingClientRect() ?? containerRectRef.current ?? undefined;
+      if (rect) {
         containerRectRef.current = rect;
       }
       const worldPos = screenToWorld(
@@ -2818,10 +2837,10 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         e.stopPropagation();
         let resolvedId = elementId;
         let nextSubSel: SolidSubSelection | null = null;
-        const rect = containerRectRef.current || containerRef.current?.getBoundingClientRect();
-      if (!containerRectRef.current && rect) {
-        containerRectRef.current = rect;
-      }
+        const rect = containerRef.current?.getBoundingClientRect() ?? containerRectRef.current ?? undefined;
+        if (rect) {
+          containerRectRef.current = rect;
+        }
         const worldPos = screenToWorld(
           e.clientX,
           e.clientY,
@@ -3308,8 +3327,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         }
       }
 
-      const rect = containerRectRef.current || containerRef.current?.getBoundingClientRect();
-      if (!containerRectRef.current && rect) {
+      const rect = containerRef.current?.getBoundingClientRect() ?? containerRectRef.current ?? undefined;
+      if (rect) {
         containerRectRef.current = rect;
       }
       const worldPos = screenToWorld(
@@ -4647,6 +4666,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       } else {
         eraserDidEraseRef.current = false;
       }
+      containerRectRef.current = null;
     },
     [
       navPointerUp,
@@ -4694,6 +4714,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
       commitLiveInkStroke();
       eraserDidEraseRef.current = false;
+      containerRectRef.current = null;
 
       if (e.pointerType === "pen") {
         const tr = stylusMachineRef.current.processEvent(e, "cancel", activeTool, spenConfig);
@@ -4726,8 +4747,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         }
         return;
       }
-      const rect = containerRectRef.current || containerRef.current?.getBoundingClientRect();
-      if (!containerRectRef.current && rect) {
+      const rect = containerRef.current?.getBoundingClientRect() ?? containerRectRef.current ?? undefined;
+      if (rect) {
         containerRectRef.current = rect;
       }
       const pt = screenToWorld(
@@ -4834,10 +4855,10 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
               }
               e.stopPropagation();
               setSelectedIds([id]);
-              const rect = containerRectRef.current || containerRef.current?.getBoundingClientRect();
-      if (!containerRectRef.current && rect) {
-        containerRectRef.current = rect;
-      }
+              const rect = containerRef.current?.getBoundingClientRect() ?? containerRectRef.current ?? undefined;
+              if (rect) {
+                containerRectRef.current = rect;
+              }
               const startWorld = screenToWorld(
                 e.clientX,
                 e.clientY,

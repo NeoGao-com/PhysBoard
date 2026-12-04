@@ -5,6 +5,7 @@ import {
   NOISE_LAYOUT_LABELS,
   TEXT_BLOCK_LABELS,
   VISUAL_ATTACHMENT_LABELS,
+  warmupDocLayoutSession,
   type LayoutRegion,
 } from "./doclayout-onnx";
 
@@ -27,19 +28,33 @@ interface NormBox {
   h: number;
 }
 
-// Primary question header matcher ("Câu 1", "Cdu 2", "Câu hỏi 3", "Ví dụ 4", "VD 5", "Question 6")
+function stripLeadingNoise(text: string): string {
+  return text.trim().replace(/^[^a-zA-Z0-9\u00C0-\u1EF9]+/, "").trim();
+}
+
+// Primary question header matcher ("Câu 1", "Cdu 2", "Cầu 3", "Oâu 4", "Ví dụ 5", "VD 6", "Question 7")
 const HEADER_QUESTION_RE =
-  /^(?:(?:(?:c|ch|g)[aâăáàảãạấầẩẫậ]|cd)[uưúùủũụứừửữựn](?:\s*h[oỏóòõọ]i)?|c[aâăáàảãạấầẩẫậ]u(?:\s*h[oỏóòõọ]i)?|v[iíìỉĩị]\s*d[uụủũúù]|vd|question|problem|ex)\s*([0-9Il|]{1,3})\s*(?:[:.)\-–—]|$|\s)/i;
+  /^(?:(?:[cgo0e][aâăáàảãạấầẩẫậeêéèẻẽẹiíìoóò][uưúùủũụứừửữựnv0o]|c[dđ][uưúùủũụứừửữựn]|c[aâăáàảãạấầẩẫậ]u)(?:\s*h[oỏóòõọ]i)?|v[iíìỉĩị1l|]\s*[dđ][uưúùủũụứừửữự]|vd|question|problem|ex)\s*([0-9Il|OoSB]{1,3})\s*(?:[:.;,)\-–—]|$|\s)/i;
+// Fallback when hollow-font question digit is mangled into arbitrary non-whitespace token before ':' (e.g. "Câu ?:")
+const HEADER_QUESTION_COLON_RE =
+  /^(?:(?:[cgo0e][aâăáàảãạấầẩẫậeêéèẻẽẹiíìoóò][uưúùủũụứừửữựnv0o]|c[dđ][uưúùủũụứừửữựn])(?:\s*h[oỏóòõọ]i)?|v[iíìỉĩị1l|]\s*[dđ][uưúùủũụứừửữự])\s*([^\s:]{1,3})\s*:/i;
 // Secondary header matcher ("Bài 1", "Bài tập 2") — used ONLY when no "Câu/VD" exists on page & not a doc footer/title
 const HEADER_EXERCISE_RE = /^(?:b[aàáảãạ]i(?:\s*t[aâậ]p)?)\s*([0-9Il|]{1,3})\s*(?:[:.)\-–—]|$|\s)/i;
 const HEADER_NUMBERED_RE = /^(\d{1,2})\s*[.)]\s+\S/;
-const CHOICE_LINE_RE = /^[A-D]\s*[.),]\s*\S/;
-const LAST_CHOICE_RE = /(?:^|\s)[CD]\s*[.),]\s*\S/;
-const MULTI_CHOICE_INLINE_RE = /(?:^|\s)[A-D]\s*[.)].*\s+[A-D]\s*[.)]/;
+const CHOICE_LINE_RE = /^(?:[A-DĐ]|I[DĐ]|[0O](?=\s*[.),:]))\s*[.),:]\s*\S/;
+const LAST_CHOICE_RE = /(?:^|\s)[DĐ]\s*[.),:]\s*\S/;
+const MULTI_CHOICE_INLINE_RE = /(?:^|\s)[A-DĐ]\s*[.)].*\s+[A-DĐ]\s*[.)]/;
 const FOOTER_NOISE_RE =
-  /(?:page\s*\d+\s*(?:of|\/)\s*\d+|trang\s*\d+(?:\s*(?:\/|trên)\s*\d+)?|https?:\/\/\S+|[\w.-]+\.(?:com|vn|net|org|edu)|thuvienhoclieu|taisachonthi|toanmath|phi[eế]u\s*c[aâ]u\s*h[oỏ]i|^\s*\d{1,3}\s*$)/i;
+  /(?:page\s*\d+\s*(?:of|\/)\s*\d+|trang\s*\d+(?:\s*(?:\/|trên)\s*\d+)?|https?:\/\/\S+|[\w.-]+\.(?:com|vn|net|org|edu)|thuvienhoclieu|taisachonthi|toanmath|mapstudy|l[aậ]p\s*tr[iì]nh\s*t[uư]\s*duy|phi[eế]u\s*c[aâ]u\s*h[oỏ]i|^\s*\d{1,3}\s*$)/i;
 const SECTION_BANNER_RE =
-  /^(?:ph[aầ]n\s*(?:[ivx]+|\d+)|tr[aắ]c\s*nghi[eệ]m|t[uự]\s*lu[aậ]n|đ[eề]\s*(?:thi|ki[eể]m\s*tra|[oô]n\s*t[aậ]p)|s[oở]\s*gi[aá]o\s*d[uụ]c|m[aã]\s*đ[eề]|h[oọ]\s*v[aà]\s*t[eê]n|l[oớ]p\s*[:.]|b[aà]i\s*\d+\s*[:.\-–—]\s*[A-ZÀ-Ỹ\s]{6,}|v[aậ]t\s*l[yý]\s*\d+|to[aá]n\s*\d+|h[oó]a\s*h[oọ]c\s*\d+)/i;
+  /^[^a-zA-Z0-9\u00C0-\u1EF9]*(?:ph[aầ]n\s*(?:[ivx]+|\d+)|tr[aắ]c\s*nghi[eệ]m|t[uự]\s*lu[aậ]n|b[aà]i\s*t[aậ]p\s*v[eề]\s*nh[aà]|v[ií]\s*d[uụ]\s*minh\s*h[oọ]a|d[aạ]ng\s*\d+|đ[eề]\s*(?:thi|ki[eể]m\s*tra|[oô]n\s*t[aậ]p)|s[oở]\s*gi[aá]o\s*d[uụ]c|m[aã]\s*đ[eề]|h[oọ]\s*v[aà]\s*t[eê]n|l[oớ]p\s*[:.]|b[aà]i\s*\d+\s*[:.\-–—]\s*[A-ZÀ-Ỹ\s]{6,}|v[aậ]t\s*l[yý]\s*\d+|to[aá]n\s*\d+|h[oó]a\s*h[oọ]c\s*\d+)/i;
+const INLINE_BANNER_RE = /(?:b[aà]i\s*t[aậ]p\s*v[eề]\s*nh[aà]|v[ií]\s*d[uụ]\s*minh\s*h[oọ]a)/i;
+
+function isSectionBannerLine(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  return SECTION_BANNER_RE.test(trimmed) || (trimmed.length <= 50 && INLINE_BANNER_RE.test(trimmed));
+}
 
 interface InkAnalysis {
   width: number;
@@ -47,6 +62,10 @@ interface InkAnalysis {
   inkThreshold: number;
   rowInk: Float32Array;
   luma: Uint8Array;
+  ignoredCols: Uint8Array;
+  contentMinXNorm: number;
+  contentMaxXNorm: number;
+  topBannerBottomNorm: number;
 }
 
 function analyzeImageInk(imgEl: HTMLImageElement): InkAnalysis | null {
@@ -111,36 +130,161 @@ function analyzeImageInk(imgEl: HTMLImageElement): InkAnalysis | null {
 
   // Ink must be noticeably darker than paper background (filters gray paper & faint watermarks)
   const inkThreshold = Math.min(224, Math.max(92, bgLuma - 36));
+  const ignoredCols = new Uint8Array(w);
+  const scanHeight = Math.max(1, yEnd - yStart);
+  const leftZoneLimit = Math.floor(w * 0.18);
+  const rightZoneStart = Math.ceil(w * 0.82);
+
+  // Detect continuous vertical photocopy border lines & book-spine shadows in outer 18% margins
+  let lastLeftBorder = -1;
+  let firstRightBorder = -1;
+  for (let x = 0; x < w; x++) {
+    if (x >= leftZoneLimit && x <= rightZoneStart) continue;
+    let colDark = 0;
+    for (let y = yStart; y < yEnd; y++) {
+      if (luma[y * w + x] < inkThreshold) colDark++;
+    }
+    if (colDark / scanHeight > 0.28) {
+      const padLo = Math.max(0, x - 3);
+      const padHi = Math.min(w - 1, x + 3);
+      for (let k = padLo; k <= padHi; k++) {
+        ignoredCols[k] = 1;
+      }
+      if (x < leftZoneLimit) {
+        lastLeftBorder = Math.max(lastLeftBorder, padHi);
+      } else if (x > rightZoneStart) {
+        firstRightBorder = firstRightBorder === -1 ? padLo : Math.min(firstRightBorder, padLo);
+      }
+    }
+  }
+
+  // Mask everything outside vertical photocopy borders (strips adjacent-page stray glyphs like "ác", "im", "đ")
+  if (lastLeftBorder >= 0) {
+    for (let x = 0; x <= lastLeftBorder; x++) ignoredCols[x] = 1;
+  }
+  if (firstRightBorder >= 0) {
+    for (let x = firstRightBorder; x < w; x++) ignoredCols[x] = 1;
+  }
+
+  const contentMinXNorm = lastLeftBorder >= 0 ? Math.max(0.015, (lastLeftBorder + 1) / w) : 0.015;
+  const contentMaxXNorm = firstRightBorder >= 0 ? Math.min(0.985, firstRightBorder / w) : 0.985;
+
   const rowInk = new Float32Array(h);
-  const scanSpan = Math.max(1, xEnd - xStart);
+  let validCols = 0;
+  for (let x = xStart; x < xEnd; x++) {
+    if (!ignoredCols[x]) validCols++;
+  }
+  const scanSpan = Math.max(1, validCols);
 
   for (let y = 0; y < h; y++) {
     let dark = 0;
     const rowOff = y * w;
     for (let x = xStart; x < xEnd; x++) {
-      if (luma[rowOff + x] < inkThreshold) {
+      if (!ignoredCols[x] && luma[rowOff + x] < inkThreshold) {
         dark++;
       }
     }
     rowInk[y] = dark / scanSpan;
   }
 
-  return { width: w, height: h, inkThreshold, rowInk, luma };
+  // Detect dark raster page header banner bars (e.g. white-on-gray MAPSTUDY / textbook bars) in top 9%
+  const topScanLimit = Math.floor(h * 0.09);
+  let topBannerBottomNorm = 0;
+  let runStart = -1;
+  for (let y = 0; y <= topScanLimit; y++) {
+    if (rowInk[y] > 0.30) {
+      if (runStart === -1) runStart = y;
+    } else if (runStart !== -1) {
+      if (y - runStart >= 3) {
+        topBannerBottomNorm = Math.min(0.10, (y + 3) / h);
+      }
+      runStart = -1;
+    }
+  }
+  if (runStart !== -1 && topScanLimit + 1 - runStart >= 3) {
+    topBannerBottomNorm = Math.min(0.10, (topScanLimit + 3) / h);
+  }
+
+  return {
+    width: w,
+    height: h,
+    inkThreshold,
+    rowInk,
+    luma,
+    ignoredCols,
+    contentMinXNorm,
+    contentMaxXNorm,
+    topBannerBottomNorm,
+  };
 }
 
 /**
- * Produces a crisp black-on-white binarized canvas for Tesseract OCR so gray paper
- * backgrounds and light diagonal watermarks disappear before recognition.
+ * Applies a fast 3x3 unsharp mask and cleans near-white paper pixels directly on a canvas
+ * so blurry or low-contrast cropped questions look crisp on the whiteboard.
+ */
+export function sharpenCanvasInPlace(canvas: HTMLCanvasElement, strength = 0.6): void {
+  const w = canvas.width;
+  const h = canvas.height;
+  if (w < 3 || h < 3) return;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return;
+
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const dst = imgData.data;
+  const src = new Uint8ClampedArray(dst);
+  const s = Math.max(0, Math.min(1.5, strength));
+  const centerW = 1 + 4 * s;
+  const rowStride = w * 4;
+
+  for (let y = 0; y < h; y++) {
+    const isBorderY = y === 0 || y === h - 1;
+    const rowOff = y * rowStride;
+    for (let x = 0; x < w; x++) {
+      const p = rowOff + x * 4;
+      let r: number;
+      let g: number;
+      let b: number;
+      if (isBorderY || x === 0 || x === w - 1) {
+        r = src[p];
+        g = src[p + 1];
+        b = src[p + 2];
+      } else {
+        const up = p - rowStride;
+        const dn = p + rowStride;
+        const lt = p - 4;
+        const rt = p + 4;
+        r = Math.min(255, Math.max(0, Math.round(src[p] * centerW - (src[up] + src[dn] + src[lt] + src[rt]) * s)));
+        g = Math.min(255, Math.max(0, Math.round(src[p + 1] * centerW - (src[up + 1] + src[dn + 1] + src[lt + 1] + src[rt + 1]) * s)));
+        b = Math.min(255, Math.max(0, Math.round(src[p + 2] * centerW - (src[up + 2] + src[dn + 2] + src[lt + 2] + src[rt + 2]) * s)));
+      }
+      if (r >= 238 && g >= 238 && b >= 238) {
+        r = 255;
+        g = 255;
+        b = 255;
+      }
+      dst[p] = r;
+      dst[p + 1] = g;
+      dst[p + 2] = b;
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
+
+/**
+ * Produces an illumination-normalized, sharpened canvas for Tesseract OCR so blurry photos,
+ * shadows, gray paper backgrounds, and diagonal watermarks disappear before recognition.
  */
 function buildOcrCanvas(
   imgEl: HTMLImageElement,
-  analysis: InkAnalysis | null
+  aggressive = false
 ): HTMLCanvasElement | null {
   const natW = imgEl.naturalWidth || imgEl.width;
   const natH = imgEl.naturalHeight || imgEl.height;
   if (!natW || !natH) return null;
 
-  const targetW = Math.min(1320, Math.max(800, natW));
+  const targetW = aggressive
+    ? Math.min(1480, Math.max(1100, Math.round(natW * 1.35)))
+    : Math.min(1180, Math.max(820, natW));
   const scale = targetW / natW;
   const w = Math.max(1, Math.round(targetW));
   const h = Math.max(1, Math.round(natH * scale));
@@ -159,27 +303,135 @@ function buildOcrCanvas(
 
   const imgData = ctx.getImageData(0, 0, w, h);
   const d = imgData.data;
-  const thresh = analysis?.inkThreshold ?? 190;
-  const softCut = Math.min(242, thresh + 24);
+  const n = w * h;
+  const luma = new Float32Array(n);
 
-  for (let i = 0; i < d.length; i += 4) {
-    const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    if (lum <= thresh) {
-      d[i] = 0;
-      d[i + 1] = 0;
-      d[i + 2] = 0;
-      d[i + 3] = 255;
-    } else if (lum >= softCut) {
-      d[i] = 255;
-      d[i + 1] = 255;
-      d[i + 2] = 255;
-      d[i + 3] = 255;
-    } else {
-      const gray = Math.round(((lum - thresh) / Math.max(1, softCut - thresh)) * 255);
-      d[i] = gray;
-      d[i + 1] = gray;
-      d[i + 2] = gray;
-      d[i + 3] = 255;
+  for (let i = 0; i < n; i++) {
+    const p = i * 4;
+    luma[i] = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+  }
+
+  // 2D Integral Image for O(W*H) local background illumination estimation
+  const stride = w + 1;
+  const sat = new Float64Array(stride * (h + 1));
+  for (let y = 0; y < h; y++) {
+    let rowSum = 0;
+    const srcRow = y * w;
+    const dstRow = (y + 1) * stride;
+    const prevRow = y * stride;
+    for (let x = 0; x < w; x++) {
+      rowSum += luma[srcRow + x];
+      sat[dstRow + x + 1] = sat[prevRow + x + 1] + rowSum;
+    }
+  }
+
+  const radius = aggressive ? 22 : 16;
+  const norm = new Float32Array(n);
+  for (let y = 0; y < h; y++) {
+    const y1 = Math.max(0, y - radius);
+    const y2 = Math.min(h - 1, y + radius);
+    const rTop = y1 * stride;
+    const rBot = (y2 + 1) * stride;
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      const x1 = Math.max(0, x - radius);
+      const x2 = Math.min(w - 1, x + radius);
+      const boxSum = sat[rBot + x2 + 1] - sat[rTop + x2 + 1] - sat[rBot + x1] + sat[rTop + x1];
+      const boxArea = (x2 - x1 + 1) * (y2 - y1 + 1);
+      const bg = boxSum / boxArea;
+      const idx = rowOff + x;
+      const val = (luma[idx] / Math.max(20, bg)) * 255;
+      norm[idx] = val < 0 ? 0 : val > 255 ? 255 : val;
+    }
+  }
+
+  // 4-neighbor morphological dark-dilation to fill hollow/outline photocopied headers (e.g. Câu 6/7/8, A./B./C./D.)
+  const thickenBlend = aggressive ? 0.72 : 0.32;
+  const thick = new Float32Array(n);
+  for (let y = 0; y < h; y++) {
+    const isBorderY = y === 0 || y === h - 1;
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      const idx = rowOff + x;
+      if (isBorderY || x === 0 || x === w - 1) {
+        thick[idx] = norm[idx];
+      } else {
+        const minN = Math.min(
+          norm[idx],
+          norm[idx - 1],
+          norm[idx + 1],
+          norm[idx - w],
+          norm[idx + w]
+        );
+        thick[idx] = norm[idx] * (1 - thickenBlend) + minN * thickenBlend;
+      }
+    }
+  }
+
+  // Second hollow-font dilation pass when aggressive=true to fill 2-3px wide outline strokes completely
+  let sharpInput = thick;
+  if (aggressive) {
+    const thick2 = new Float32Array(n);
+    const blend2 = 0.55;
+    for (let y = 0; y < h; y++) {
+      const isBorderY = y === 0 || y === h - 1;
+      const rowOff = y * w;
+      for (let x = 0; x < w; x++) {
+        const idx = rowOff + x;
+        if (isBorderY || x === 0 || x === w - 1) {
+          thick2[idx] = thick[idx];
+        } else {
+          const minN = Math.min(
+            thick[idx],
+            thick[idx - 1],
+            thick[idx + 1],
+            thick[idx - w],
+            thick[idx + w]
+          );
+          thick2[idx] = thick[idx] * (1 - blend2) + minN * blend2;
+        }
+      }
+    }
+    sharpInput = thick2;
+  }
+
+  // 3x3 Unsharp mask + soft contrast ramp (preserves anti-aliased strokes for Tesseract LSTM)
+  const sharpStrength = aggressive ? 0.55 : 0.35;
+  const centerW = 1 + 4 * sharpStrength;
+  const darkCut = aggressive ? 215 : 205;
+  const blackFloor = darkCut - 38;
+  const whiteCut = aggressive ? 242 : 238;
+  const invSpan = 255 / Math.max(1, whiteCut - blackFloor);
+
+  for (let y = 0; y < h; y++) {
+    const isBorderY = y === 0 || y === h - 1;
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      const idx = rowOff + x;
+      let val = sharpInput[idx];
+      if (!isBorderY && x > 0 && x < w - 1) {
+        val =
+          sharpInput[idx] * centerW -
+          (sharpInput[idx - w] + sharpInput[idx + w] + sharpInput[idx - 1] + sharpInput[idx + 1]) *
+            sharpStrength;
+        if (val < 0) val = 0;
+        else if (val > 255) val = 255;
+      }
+
+      let gray: number;
+      if (val <= blackFloor) {
+        gray = 0;
+      } else if (val >= whiteCut) {
+        gray = 255;
+      } else {
+        gray = Math.round((val - blackFloor) * invSpan);
+      }
+
+      const p = idx * 4;
+      d[p] = gray;
+      d[p + 1] = gray;
+      d[p + 2] = gray;
+      d[p + 3] = 255;
     }
   }
 
@@ -254,16 +506,17 @@ function trimBoxToInk(
   normBox: NormBox,
   clampBounds?: { minNormY?: number; maxNormY?: number }
 ): NormBox {
-  const { width: w, height: h, luma, inkThreshold } = analysis;
+  const { width: w, height: h, luma, inkThreshold, ignoredCols, contentMinXNorm, contentMaxXNorm } =
+    analysis;
   const minBoundY = clampBounds?.minNormY ?? 0;
   const maxBoundY = clampBounds?.maxNormY ?? 1;
 
   const clampedTop = Math.max(minBoundY, normBox.y);
   const clampedBottom = Math.min(maxBoundY, normBox.y + normBox.h);
 
-  const x0 = Math.max(Math.floor(w * 0.015), Math.floor(normBox.x * w));
+  const x0 = Math.max(Math.floor(w * contentMinXNorm), Math.floor(normBox.x * w));
   const y0 = Math.max(0, Math.min(h - 1, Math.ceil(clampedTop * h)));
-  const x1 = Math.min(Math.ceil(w * 0.985) - 1, Math.ceil((normBox.x + normBox.w) * w));
+  const x1 = Math.min(Math.ceil(w * contentMaxXNorm) - 1, Math.ceil((normBox.x + normBox.w) * w));
   const y1 = Math.max(y0, Math.min(h - 1, Math.floor(clampedBottom * h)));
 
   let minX = w;
@@ -277,6 +530,7 @@ function trimBoxToInk(
     let rowMinX = w;
     let rowMaxX = -1;
     for (let x = x0; x <= x1; x++) {
+      if (ignoredCols[x]) continue;
       if (luma[rowOff + x] < inkThreshold) {
         darkInRow++;
         if (x < rowMinX) rowMinX = x;
@@ -317,7 +571,11 @@ function trimBoxToInk(
 }
 
 function normalizeQuestionNumberToken(rawNum: string): string {
-  return rawNum.replace(/[Il|]/g, "1");
+  return rawNum
+    .replace(/[Il|]/g, "1")
+    .replace(/[Oo]/g, "0")
+    .replace(/S/g, "5")
+    .replace(/B/g, "8");
 }
 
 function isInsideNoiseRegion(line: PdfTextLine, noiseRegions: LayoutRegion[]): boolean {
@@ -369,11 +627,11 @@ function collectQuestionAnchors(
 
   const anchorByLine = new Map<number, AnchorCandidate>();
 
-  // Pass 1: Primary explicit question headers ("Câu 1", "Cdu 2", "Ví dụ 3", ...)
+  // Pass 1: Primary explicit question headers ("Câu 1", "Cdu 2", "Cầu 3", "Ví dụ 4", ...)
   for (let i = 0; i < usable.length; i++) {
     const line = usable[i];
-    const cleanText = line.text.trim();
-    if (SECTION_BANNER_RE.test(cleanText)) continue;
+    const cleanText = stripLeadingNoise(line.text);
+    if (!cleanText || SECTION_BANNER_RE.test(cleanText)) continue;
     const explicitMatch = HEADER_QUESTION_RE.exec(cleanText);
     if (explicitMatch) {
       const qNum = parseInt(normalizeQuestionNumberToken(explicitMatch[1]), 10);
@@ -384,7 +642,18 @@ function collectQuestionAnchors(
           normTop: line.normTop,
           explicit: true,
         });
+        continue;
       }
+    }
+    const colonMatch = HEADER_QUESTION_COLON_RE.exec(cleanText);
+    if (colonMatch) {
+      const parsed = parseInt(normalizeQuestionNumberToken(colonMatch[1]), 10);
+      anchorByLine.set(i, {
+        lineIdx: i,
+        qNum: !Number.isNaN(parsed) && parsed >= 1 ? parsed : null,
+        normTop: line.normTop,
+        explicit: true,
+      });
     }
   }
 
@@ -393,7 +662,8 @@ function collectQuestionAnchors(
   if (anchorByLine.size === 0) {
     for (let i = 0; i < usable.length; i++) {
       const line = usable[i];
-      const cleanText = line.text.trim();
+      const cleanText = stripLeadingNoise(line.text);
+      if (!cleanText) continue;
       if (line.normTop > 0.9 || line.normBottom < 0.08) continue;
       if (SECTION_BANNER_RE.test(cleanText)) continue;
       if (FOOTER_NOISE_RE.test(cleanText)) continue;
@@ -416,7 +686,8 @@ function collectQuestionAnchors(
   if (anchorByLine.size === 0) {
     for (let i = 0; i < usable.length; i++) {
       const line = usable[i];
-      const cleanText = line.text.trim();
+      const cleanText = stripLeadingNoise(line.text);
+      if (!cleanText) continue;
       if (CHOICE_LINE_RE.test(cleanText)) continue;
       if (SECTION_BANNER_RE.test(cleanText)) continue;
 
@@ -435,16 +706,21 @@ function collectQuestionAnchors(
     }
   }
 
-  // Pass 3: Missed-Header Recovery via A/B/C/D answer-end + PP-DocLayout-L block transitions
-  // Prevents merging 2 questions into 1 when OCR drops or corrupts a "Câu X" header
+  // Pass 3: Missed-Header Recovery via D. answer-end + PP-DocLayout-L block transitions
+  // Prevents merging 2 questions into 1 when OCR drops or corrupts a "Câu X" header,
+  // while NEVER splitting D. away from A./B./C.
   let sawChoiceEnd = false;
   let lastChoiceRegion: LayoutRegion | null = null;
   let lastChoiceBottom = 0;
+  let lastChoiceLeft = -1;
+  let lastChoiceWasInline = false;
 
   for (let i = 0; i < usable.length; i++) {
     if (anchorByLine.has(i)) {
       sawChoiceEnd = false;
       lastChoiceRegion = null;
+      lastChoiceLeft = -1;
+      lastChoiceWasInline = false;
       continue;
     }
 
@@ -452,14 +728,18 @@ function collectQuestionAnchors(
     const cleanText = line.text.trim();
     const isChoiceLine =
       CHOICE_LINE_RE.test(cleanText) || MULTI_CHOICE_INLINE_RE.test(cleanText);
-    const hasChoiceEnd =
-      LAST_CHOICE_RE.test(cleanText) ||
-      (MULTI_CHOICE_INLINE_RE.test(cleanText) && /\b[C-D]\s*[.)]/.test(cleanText));
+    if (isChoiceLine) {
+      lastChoiceLeft = line.normLeft;
+    }
+    const isInlineEnd = MULTI_CHOICE_INLINE_RE.test(cleanText) && /\b[DĐ]\s*[.)]/.test(cleanText);
+    const hasChoiceEnd = LAST_CHOICE_RE.test(cleanText) || isInlineEnd;
 
     if (hasChoiceEnd) {
       sawChoiceEnd = true;
       lastChoiceRegion = findRegionForLine(line, contentRegions);
       lastChoiceBottom = line.normBottom;
+      lastChoiceLeft = line.normLeft;
+      lastChoiceWasInline = isInlineEnd;
       continue;
     }
 
@@ -471,14 +751,31 @@ function collectQuestionAnchors(
       ) {
         continue;
       }
+      // Never start a new question on a lowercase continuation line or an OCR-corrupted choice line (e.g. "p. ...", "ID. ...")
+      if (/^[a-zà-ỹ]/.test(cleanText)) {
+        continue;
+      }
+      if (
+        lastChoiceLeft >= 0 &&
+        Math.abs(line.normLeft - lastChoiceLeft) <= 0.045 &&
+        /^(?:[A-DĐ]|I[DĐ]|1[DĐ]|[0O]|b|p)\s*[.),:\s]/i.test(cleanText)
+      ) {
+        continue;
+      }
+
       const nearLeftMargin = line.normLeft <= primaryLeft + 0.085;
       const curRegion = findRegionForLine(line, contentRegions);
       const enteredNewAiBlock =
         curRegion !== null && lastChoiceRegion !== null && curRegion !== lastChoiceRegion;
       const verticalGap = line.normTop - Math.max(usable[i - 1].normBottom, lastChoiceBottom);
       const substantialText = cleanText.length >= 6;
+      const outdentedLeft = lastChoiceLeft >= 0 && line.normLeft < lastChoiceLeft - 0.012;
 
-      if (nearLeftMargin && substantialText && (enteredNewAiBlock || verticalGap >= 0.005)) {
+      if (
+        nearLeftMargin &&
+        substantialText &&
+        (enteredNewAiBlock || lastChoiceWasInline || outdentedLeft || verticalGap >= 0.0015)
+      ) {
         anchorByLine.set(i, {
           lineIdx: i,
           qNum: null,
@@ -487,6 +784,114 @@ function collectQuestionAnchors(
         });
         sawChoiceEnd = false;
         lastChoiceRegion = null;
+        lastChoiceLeft = -1;
+        lastChoiceWasInline = false;
+      }
+    }
+  }
+
+  // Pass 3c: Post-Subpart (a/b/c/d essay) Outdent Recovery
+  // Recovers tightly spaced essay questions sitting right below an indented "b) ..." or "c) ..." line
+  let sawSubpartB = false;
+  let subpartLeft = -1;
+  for (let i = 0; i < usable.length; i++) {
+    if (anchorByLine.has(i)) {
+      sawSubpartB = false;
+      subpartLeft = -1;
+      continue;
+    }
+    const rawT = usable[i].text.trim();
+    if (/^[b-d][.)]\s+\S/.test(rawT) && usable[i].normLeft > primaryLeft + 0.006) {
+      sawSubpartB = true;
+      subpartLeft = usable[i].normLeft;
+      continue;
+    }
+    if (sawSubpartB) {
+      if (/^[a-h][.)]\s+/i.test(rawT)) {
+        subpartLeft = Math.max(subpartLeft, usable[i].normLeft);
+        continue;
+      }
+      const cleanT = stripLeadingNoise(rawT);
+      if (
+        usable[i].normTop <= 0.91 &&
+        usable[i].normLeft <= primaryLeft + 0.025 &&
+        usable[i].normLeft < subpartLeft - 0.006 &&
+        cleanT.length >= 4 &&
+        /^[A-ZÀ-Ỹ]/.test(cleanT) &&
+        !isSectionBannerLine(rawT) &&
+        !FOOTER_NOISE_RE.test(cleanT)
+      ) {
+        anchorByLine.set(i, {
+          lineIdx: i,
+          qNum: null,
+          normTop: usable[i].normTop,
+          explicit: false,
+        });
+        sawSubpartB = false;
+        subpartLeft = -1;
+      }
+    }
+  }
+
+  // Pass 3b: Leading Question Recovery (handles top-of-page questions with or without A/B/C/D choices)
+  if (anchorByLine.size > 0) {
+    const firstAnchorIdx = Math.min(...anchorByLine.keys());
+    const firstAnchorQ = anchorByLine.get(firstAnchorIdx)?.qNum ?? null;
+    if (firstAnchorIdx >= 1) {
+      // Only consider lines AFTER any top section banner (avoid hijacking preceding-question spillover above BÀI TẬP VỀ NHÀ)
+      let searchStart = 0;
+      for (let k = 0; k < firstAnchorIdx; k++) {
+        if (isSectionBannerLine(usable[k].text)) {
+          searchStart = k + 1;
+        }
+      }
+      let firstStemIdx = -1;
+      for (let k = searchStart; k < firstAnchorIdx; k++) {
+        const rawT = usable[k].text.trim();
+        const cleanT = stripLeadingNoise(rawT);
+        if (
+          cleanT.length >= 8 &&
+          !isSectionBannerLine(rawT) &&
+          !FOOTER_NOISE_RE.test(cleanT) &&
+          !CHOICE_LINE_RE.test(rawT) &&
+          !MULTI_CHOICE_INLINE_RE.test(rawT)
+        ) {
+          firstStemIdx = k;
+          break;
+        }
+      }
+      if (firstStemIdx !== -1) {
+        let hasChoiceAfterStem = false;
+        for (let k = firstStemIdx + 1; k < firstAnchorIdx; k++) {
+          const rawT = usable[k].text.trim();
+          if (CHOICE_LINE_RE.test(rawT) || MULTI_CHOICE_INLINE_RE.test(rawT)) {
+            hasChoiceAfterStem = true;
+            break;
+          }
+        }
+        const stemClean = stripLeadingNoise(usable[firstStemIdx].text);
+        const stemTop = usable[firstStemIdx].normTop;
+        const firstAncTop = usable[firstAnchorIdx].normTop;
+        const hasEssayDiagramAboveAnchor = contentRegions.some(
+          (r) =>
+            VISUAL_ATTACHMENT_LABELS.has(r.label) &&
+            r.y + r.h * 0.5 >= stemTop &&
+            r.y + r.h * 0.5 <= firstAncTop
+        );
+        const qualifiesEssay =
+          stemClean.length >= 20 &&
+          /^[A-ZÀ-Ỹ]/.test(stemClean) &&
+          usable[firstStemIdx].normLeft <= primaryLeft + 0.045 &&
+          (hasEssayDiagramAboveAnchor || firstAncTop - stemTop >= 0.09);
+
+        if (hasChoiceAfterStem || (qualifiesEssay && firstAnchorQ !== 1)) {
+          anchorByLine.set(firstStemIdx, {
+            lineIdx: firstStemIdx,
+            qNum: null,
+            normTop: usable[firstStemIdx].normTop,
+            explicit: false,
+          });
+        }
       }
     }
   }
@@ -536,6 +941,36 @@ function collectQuestionAnchors(
 }
 
 function assignQuestionLabels(anchors: AnchorCandidate[]): string[] {
+  // Consensus monotonic numbering: fixes single OCR hollow-digit glitches (e.g. "Câu 18, 19, 14, 16, 17, 18")
+  const baseVotes = new Map<number, number>();
+  let explicitCount = 0;
+  for (let i = 0; i < anchors.length; i++) {
+    const q = anchors[i].qNum;
+    if (q !== null) {
+      explicitCount++;
+      const candidateBase = q - i;
+      if (candidateBase >= 1) {
+        baseVotes.set(candidateBase, (baseVotes.get(candidateBase) ?? 0) + 1);
+      }
+    }
+  }
+
+  let bestBase = -1;
+  let bestVotes = 0;
+  for (const [base, votes] of baseVotes.entries()) {
+    if (votes > bestVotes || (votes === bestVotes && (bestBase === -1 || base < bestBase))) {
+      bestBase = base;
+      bestVotes = votes;
+    }
+  }
+
+  if (
+    bestBase >= 1 &&
+    (bestVotes >= 2 || (anchors.length >= 2 && bestVotes >= 1 && bestVotes >= explicitCount / 2))
+  ) {
+    return anchors.map((_, i) => `Câu ${bestBase + i}`);
+  }
+
   const labels: string[] = new Array(anchors.length);
   for (let i = 0; i < anchors.length; i++) {
     const q = anchors[i].qNum;
@@ -626,9 +1061,23 @@ function buildBoxesFromLines(
   const usable = lines.filter((l) => {
     const trimmed = l.text.trim();
     if (!trimmed) return false;
+    if (analysis) {
+      const cx = (l.normLeft + l.normRight) * 0.5;
+      if (cx < analysis.contentMinXNorm || cx > analysis.contentMaxXNorm) {
+        return false;
+      }
+    }
+    const cleanLine = stripLeadingNoise(trimmed);
+    const looksLikeQuestionOrChoice =
+      HEADER_QUESTION_RE.test(cleanLine) ||
+      HEADER_QUESTION_COLON_RE.test(cleanLine) ||
+      CHOICE_LINE_RE.test(cleanLine) ||
+      MULTI_CHOICE_INLINE_RE.test(cleanLine);
     const inExtremeEdge = l.normBottom < 0.08 || l.normTop > 0.90;
-    if (inExtremeEdge && inEdgeNoiseBand(l)) return false;
-    if (noiseRegions.length > 0 && isInsideNoiseRegion(l, noiseRegions)) return false;
+    if (!looksLikeQuestionOrChoice && inExtremeEdge && inEdgeNoiseBand(l)) return false;
+    if (!looksLikeQuestionOrChoice && noiseRegions.length > 0 && isInsideNoiseRegion(l, noiseRegions)) {
+      return false;
+    }
     return true;
   });
   if (usable.length === 0) return [];
@@ -638,9 +1087,17 @@ function buildBoxesFromLines(
   const labels = assignQuestionLabels(anchors);
 
   const maxLineBottom = Math.max(...usable.map((l) => l.normBottom));
+  const sortedPageLefts = usable.map((l) => l.normLeft).sort((a, b) => a - b);
+  const pagePrimaryLeft = sortedPageLefts[Math.floor(sortedPageLefts.length * 0.15)] ?? 0.05;
   const firstMinNormY = Math.max(
     0,
+    analysis && analysis.topBannerBottomNorm < anchors[0].normTop
+      ? analysis.topBannerBottomNorm
+      : 0,
     ...edgeHeaderBottoms.filter((y) => y < anchors[0].normTop),
+    ...lines
+      .filter((l) => l.normBottom < anchors[0].normTop && isSectionBannerLine(l.text))
+      .map((l) => l.normBottom + 0.002),
     ...noiseRegions
       .filter((r) => r.y + r.h < anchors[0].normTop)
       .map((r) => r.y + r.h + 0.002)
@@ -676,7 +1133,7 @@ function buildBoxesFromLines(
     let lastPrevMid = (usable[curStart].normTop + usable[curStart].normBottom) * 0.5;
     let bannerTopBeforeNext: number | null = null;
     for (let li = curStart; li < nextStart; li++) {
-      if (li > curStart && SECTION_BANNER_RE.test(usable[li].text.trim())) {
+      if (li > curStart && isSectionBannerLine(usable[li].text)) {
         bannerTopBeforeNext = Math.min(bannerTopBeforeNext ?? 1, usable[li].normTop);
         break;
       }
@@ -711,31 +1168,50 @@ function buildBoxesFromLines(
       Math.max(lastPrevMid + 0.002, prevContentBottom - 0.008)
     );
     const searchLower = Math.max(
-      searchUpper + 0.002,
-      Math.min(safeLowerBound, effectiveNextTop + 0.005)
+      searchUpper + 0.001,
+      Math.min(safeLowerBound, effectiveNextTop - 0.001)
     );
     const valleyY = findValleySplitY(analysis, searchUpper, searchLower);
     splitBoundaries.push(valleyY);
   }
 
   const boxes: DetectedQuestionBox[] = [];
+  const boundLeft = analysis?.contentMinXNorm ?? 0.015;
+  const boundRight = analysis?.contentMaxXNorm ?? 0.985;
   for (let i = 0; i < anchors.length; i++) {
     const minNormY = i === 0 ? firstMinNormY : splitBoundaries[i - 1];
     const maxNormY = i === anchors.length - 1 ? lastContentBottom : splitBoundaries[i];
 
-    const rawTop = Math.max(minNormY, anchors[i].normTop - 0.012);
+    const rawTop = Math.max(minNormY, anchors[i].normTop - 0.006);
     const rawBottom = Math.min(maxNormY, maxNormY);
 
-    let rawX0 = 0.015;
-    let rawX1 = 0.985;
+    const startLineIdx = anchors[i].lineIdx;
+    const endLineIdx = i < anchors.length - 1 ? anchors[i + 1].lineIdx : usable.length;
+    let rawX0 = boundRight;
+    let rawX1 = boundLeft;
+    for (let li = startLineIdx; li < endLineIdx; li++) {
+      const qLine = usable[li];
+      if (qLine.normBottom < minNormY || qLine.normTop > maxNormY) continue;
+      if (qLine.normLeft < pagePrimaryLeft - 0.08 && qLine.text.trim().length <= 4) continue;
+      rawX0 = Math.min(rawX0, qLine.normLeft - 0.025);
+      rawX1 = Math.max(rawX1, qLine.normRight + 0.025);
+    }
+    if (rawX1 <= rawX0) {
+      rawX0 = boundLeft;
+      rawX1 = boundRight;
+    }
+
     // Expand horizontal span if an AI attachment overlaps vertically inside [minNormY, maxNormY]
     for (const vis of visualAttachments) {
       const cy = vis.y + vis.h * 0.5;
       if (cy >= minNormY && cy <= maxNormY) {
-        rawX0 = Math.min(rawX0, Math.max(0.01, vis.x - 0.01));
-        rawX1 = Math.max(rawX1, Math.min(0.99, vis.x + vis.w + 0.01));
+        rawX0 = Math.min(rawX0, vis.x - 0.015);
+        rawX1 = Math.max(rawX1, vis.x + vis.w + 0.015);
       }
     }
+
+    rawX0 = Math.max(boundLeft, rawX0);
+    rawX1 = Math.min(boundRight, rawX1);
 
     const rawBox: NormBox = {
       x: rawX0,
@@ -1027,12 +1503,18 @@ async function getOcrWorker(): Promise<Tesseract.Worker> {
   return cachedOcrWorkerPromise;
 }
 
+export function warmupQuestionDetector(): void {
+  if (typeof window === "undefined") return;
+  warmupDocLayoutSession();
+  void getOcrWorker().catch(() => {});
+}
+
 async function extractOcrLines(
   imgEl: HTMLImageElement,
-  analysis: InkAnalysis | null,
-  onProgress?: (status: string, progress: number) => void
+  onProgress?: (status: string, progress: number) => void,
+  aggressive = false
 ): Promise<PdfTextLine[]> {
-  const ocrCanvas = buildOcrCanvas(imgEl, analysis);
+  const ocrCanvas = buildOcrCanvas(imgEl, aggressive);
   if (!ocrCanvas) return [];
 
   activeProgressCb = onProgress ?? null;
@@ -1087,12 +1569,73 @@ export function detectQuestionsOnPage(
   return detectVisuallyFromInk(analysis);
 }
 
+interface CachedPageDetectEntry {
+  src: string;
+  w: number;
+  h: number;
+  digitalKey: number;
+  boxes: DetectedQuestionBox[];
+}
+
+interface CachedPageContEntry {
+  src: string;
+  w: number;
+  h: number;
+  digitalKey: number;
+  result: PageDetectionWithContinuation;
+}
+
+const pageDetectCache = new WeakMap<HTMLImageElement, CachedPageDetectEntry>();
+const pageContCache = new WeakMap<HTMLImageElement, CachedPageContEntry>();
+
+function cloneDetectedBoxes(boxes: DetectedQuestionBox[]): DetectedQuestionBox[] {
+  return boxes.map((b) => ({ ...b }));
+}
+
+function cloneContResult(res: PageDetectionWithContinuation): PageDetectionWithContinuation {
+  return {
+    questions: cloneDetectedBoxes(res.questions),
+    leadingContinuation: res.leadingContinuation ? { ...res.leadingContinuation } : null,
+  };
+}
+
+function needsBlurryRescue(
+  boxes: DetectedQuestionBox[] | null,
+  lines?: PdfTextLine[]
+): boolean {
+  if (!boxes || boxes.length === 0) return true;
+  if (boxes.some((b) => b.h > 0.48)) return true;
+
+  // If the first detected box starts far down the page (>22%) while non-banner text sits above it, Pass 1 missed the top question
+  if (boxes[0].y > 0.22 && lines && lines.length > 0) {
+    const hasTopContent = lines.some((l) => {
+      const t = stripLeadingNoise(l.text);
+      return (
+        t.length >= 6 &&
+        l.normBottom < boxes[0].y - 0.04 &&
+        !FOOTER_NOISE_RE.test(t) &&
+        !SECTION_BANNER_RE.test(t)
+      );
+    });
+    if (hasTopContent) return true;
+  }
+
+  const nums: number[] = [];
+  for (const b of boxes) {
+    const m = b.label.match(/(\d+)/);
+    if (m) nums.push(parseInt(m[1], 10));
+  }
+  for (let i = 1; i < nums.length; i++) {
+    if (nums[i] - nums[i - 1] >= 2) return true;
+  }
+  return false;
+}
+
 /**
  * Full Hybrid Offline AI Exam Question Detector:
- * 1. Offline ONNX Document Layout AI (PP-DocLayout-L INT8) removes headers/footers/page numbers
- *    and locates semantic text, formula, image, and table blocks.
- * 2. PDF native text layer or offline Tesseract.js Vietnamese OCR + fuzzy/post-choice recovery
- *    splits adjacent questions even when headers are corrupted or missed.
+ * 1. Runs offline ONNX Document Layout AI (PP-DocLayout-L INT8) + Vietnamese OCR in parallel.
+ * 2. On blurry/low-contrast scans where Pass 1 misses text, triggers an aggressive upscaled
+ *    illumination-normalized + sharpened Pass 2 OCR rescue automatically.
  * 3. Pixel-level Minimum-Ink Valley Cutter snaps every horizontal cut strictly inside blank
  *    paper gaps so adjacent A./B./C./D. answer lines never overlap.
  */
@@ -1100,53 +1643,84 @@ export async function detectQuestionsOnPageAsync(
   imgEl: HTMLImageElement,
   options: DetectQuestionsOptions = {}
 ): Promise<DetectedQuestionBox[]> {
+  const natW = imgEl.naturalWidth || imgEl.width;
+  const natH = imgEl.naturalHeight || imgEl.height;
+  const imgSrc = imgEl.src || "";
+  const digitalKey = options.textLines?.length ?? 0;
+
+  const cached = pageDetectCache.get(imgEl);
+  if (
+    cached &&
+    cached.src === imgSrc &&
+    cached.w === natW &&
+    cached.h === natH &&
+    cached.digitalKey === digitalKey
+  ) {
+    return cloneDetectedBoxes(cached.boxes);
+  }
+
   const analysis = analyzeImageInk(imgEl);
   const hasDigitalText = Boolean(options.textLines && options.textLines.length >= 3);
 
-  // Step 1: Run 100% offline PP-DocLayout-L ONNX AI layout analysis in parallel or upfront
-  let layoutRegions: LayoutRegion[] = [];
-  try {
-    layoutRegions = await detectLayoutWithOnnx(imgEl, options.onProgress);
-  } catch {
-    // Gracefully degrade if WebAssembly ONNX initialization fails in a restricted runtime
-    layoutRegions = [];
-  }
+  // Step 1: Run ONNX layout analysis and OCR extraction in parallel
+  const [layoutRegions, initialLines] = await Promise.all([
+    detectLayoutWithOnnx(imgEl, options.onProgress).catch(() => [] as LayoutRegion[]),
+    hasDigitalText
+      ? Promise.resolve(options.textLines!)
+      : extractOcrLines(imgEl, options.onProgress, false).catch(() => [] as PdfTextLine[]),
+  ]);
 
   const aiActive = layoutRegions.length > 0;
+  let finalBoxes: DetectedQuestionBox[] | null = null;
 
-  // Step 2: Obtain text lines (native PDF text layer for digital PDFs, else offline Vietnamese OCR)
-  let lines: PdfTextLine[] = hasDigitalText ? options.textLines! : [];
-  if (!hasDigitalText) {
-    try {
-      lines = await extractOcrLines(imgEl, analysis, options.onProgress);
-    } catch {
-      lines = [];
-    }
-  }
-
-  if (lines.length > 0) {
+  if (initialLines.length > 0) {
     const source: DetectedQuestionBox["source"] = aiActive
       ? "ai"
       : hasDigitalText
         ? "text"
         : "ocr";
-    const byLines = buildBoxesFromLines(lines, analysis, layoutRegions, source);
+    const byLines = buildBoxesFromLines(initialLines, analysis, layoutRegions, source);
     if (byLines.length > 0) {
-      return byLines;
+      finalBoxes = byLines;
+    }
+  }
+
+  // Step 2: Blurry/Hollow-Font Rescue Pass 2 (upscaled + stronger normalization, thickening & sharpening)
+  if (!hasDigitalText && needsBlurryRescue(finalBoxes, initialLines)) {
+    options.onProgress?.("enhancing-blurry-scan", 0.5);
+    const rescueLines = await extractOcrLines(imgEl, options.onProgress, true).catch(
+      () => [] as PdfTextLine[]
+    );
+    if (rescueLines.length > 0) {
+      const source: DetectedQuestionBox["source"] = aiActive ? "ai" : "ocr";
+      const byRescue = buildBoxesFromLines(rescueLines, analysis, layoutRegions, source);
+      if (byRescue.length > 0 && (!finalBoxes || byRescue.length > finalBoxes.length)) {
+        finalBoxes = byRescue;
+      }
     }
   }
 
   // Step 3: Pure AI Layout grouping when OCR produced no recognizable question headers
-  if (aiActive) {
+  if (!finalBoxes && aiActive) {
     const byAiLayout = buildBoxesFromLayoutRegionsOnly(layoutRegions, analysis);
     if (byAiLayout.length > 0) {
-      return byAiLayout;
+      finalBoxes = byAiLayout;
     }
   }
 
   // Step 4: Adaptive Otsu visual layout projection fallback
-  if (!analysis) return [];
-  return detectVisuallyFromInk(analysis);
+  if (!finalBoxes) {
+    finalBoxes = analysis ? detectVisuallyFromInk(analysis) : [];
+  }
+
+  pageDetectCache.set(imgEl, {
+    src: imgSrc,
+    w: natW,
+    h: natH,
+    digitalKey,
+    boxes: finalBoxes,
+  });
+  return cloneDetectedBoxes(finalBoxes);
 }
 
 export interface PageDetectionWithContinuation {
@@ -1287,55 +1861,102 @@ export async function detectQuestionsWithContinuationAsync(
   imgEl: HTMLImageElement,
   options: DetectQuestionsOptions = {}
 ): Promise<PageDetectionWithContinuation> {
+  const natW = imgEl.naturalWidth || imgEl.width;
+  const natH = imgEl.naturalHeight || imgEl.height;
+  const imgSrc = imgEl.src || "";
+  const digitalKey = options.textLines?.length ?? 0;
+
+  const cached = pageContCache.get(imgEl);
+  if (
+    cached &&
+    cached.src === imgSrc &&
+    cached.w === natW &&
+    cached.h === natH &&
+    cached.digitalKey === digitalKey
+  ) {
+    return cloneContResult(cached.result);
+  }
+
   const analysis = analyzeImageInk(imgEl);
   const hasDigitalText = Boolean(options.textLines && options.textLines.length >= 3);
 
-  let layoutRegions: LayoutRegion[] = [];
-  try {
-    layoutRegions = await detectLayoutWithOnnx(imgEl, options.onProgress);
-  } catch {
-    layoutRegions = [];
-  }
+  const [layoutRegions, initialLines] = await Promise.all([
+    detectLayoutWithOnnx(imgEl, options.onProgress).catch(() => [] as LayoutRegion[]),
+    hasDigitalText
+      ? Promise.resolve(options.textLines!)
+      : extractOcrLines(imgEl, options.onProgress, false).catch(() => [] as PdfTextLine[]),
+  ]);
 
   const aiActive = layoutRegions.length > 0;
-  let lines: PdfTextLine[] = hasDigitalText ? options.textLines! : [];
-  if (!hasDigitalText) {
-    try {
-      lines = await extractOcrLines(imgEl, analysis, options.onProgress);
-    } catch {
-      lines = [];
-    }
-  }
+  let result: PageDetectionWithContinuation | null = null;
 
-  if (lines.length > 0) {
+  if (initialLines.length > 0) {
     const source: DetectedQuestionBox["source"] = aiActive
       ? "ai"
       : hasDigitalText
         ? "text"
         : "ocr";
-    const questions = buildBoxesFromLines(lines, analysis, layoutRegions, source);
+    const questions = buildBoxesFromLines(initialLines, analysis, layoutRegions, source);
     const firstQTop = questions.length > 0 ? questions[0].y : null;
     const leadingContinuation = detectLeadingContinuation(
-      lines,
+      initialLines,
       analysis,
       layoutRegions,
       firstQTop,
       source
     );
     if (questions.length > 0 || leadingContinuation) {
-      return { questions, leadingContinuation };
+      result = { questions, leadingContinuation };
     }
   }
 
-  if (aiActive) {
+  if (!hasDigitalText && (!result || needsBlurryRescue(result.questions, initialLines))) {
+    options.onProgress?.("enhancing-blurry-scan", 0.5);
+    const rescueLines = await extractOcrLines(imgEl, options.onProgress, true).catch(
+      () => [] as PdfTextLine[]
+    );
+    if (rescueLines.length > 0) {
+      const source: DetectedQuestionBox["source"] = aiActive ? "ai" : "ocr";
+      const questions = buildBoxesFromLines(rescueLines, analysis, layoutRegions, source);
+      const firstQTop = questions.length > 0 ? questions[0].y : null;
+      const leadingContinuation = detectLeadingContinuation(
+        rescueLines,
+        analysis,
+        layoutRegions,
+        firstQTop,
+        source
+      );
+      if (
+        (questions.length > 0 || leadingContinuation) &&
+        (!result || questions.length > result.questions.length)
+      ) {
+        result = { questions, leadingContinuation };
+      }
+    }
+  }
+
+  if (!result && aiActive) {
     const byAi = buildBoxesFromLayoutRegionsOnly(layoutRegions, analysis);
     if (byAi.length > 0) {
-      return { questions: byAi, leadingContinuation: null };
+      result = { questions: byAi, leadingContinuation: null };
     }
   }
 
-  if (!analysis) return { questions: [], leadingContinuation: null };
-  return { questions: detectVisuallyFromInk(analysis), leadingContinuation: null };
+  if (!result) {
+    result = {
+      questions: analysis ? detectVisuallyFromInk(analysis) : [],
+      leadingContinuation: null,
+    };
+  }
+
+  pageContCache.set(imgEl, {
+    src: imgSrc,
+    w: natW,
+    h: natH,
+    digitalKey,
+    result,
+  });
+  return cloneContResult(result);
 }
 
 /**

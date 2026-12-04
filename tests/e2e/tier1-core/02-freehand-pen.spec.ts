@@ -583,4 +583,45 @@ test.describe('Tier 1: 02 Freehand & Fountain Pen Tools with Styling', () => {
     await canvas.waitForObjectCount(initialCount + 2);
     await expect(canvas.getLatestObject()).toHaveAttribute('data-element-type', 'GeomSegment');
   });
+
+  test('TC-02-16: Collapsing and expanding SỔ TAY keeps pen stroke aligned with actual cursor coordinates', async ({ page }) => {
+    const canvas = new CanvasDriver(page);
+    const toolbar = new ToolbarDriver(page);
+
+    await toolbar.selectTool('ink');
+    const initialCount = await canvas.getObjectCount();
+
+    // Hover over canvas while SỔ TAY is open (previously cached stale containerRectRef)
+    await page.mouse.move(400, 300);
+
+    // Collapse SỔ TAY sidebar
+    const collapseBtn = page.locator('button[title="Thu gọn thanh trang"]').first();
+    await expect(collapseBtn).toBeVisible();
+    await collapseBtn.click();
+
+    // Draw stroke at exact screen coords (300, 300) -> (460, 300)
+    await canvas.drawStroke([{ x: 300, y: 300 }, { x: 460, y: 300 }], { steps: 6 });
+    await canvas.waitForObjectCount(initialCount + 1);
+
+    const box1 = await canvas.getLatestObject().locator('path').first().boundingBox();
+    expect(box1).not.toBeNull();
+    expect(Math.abs(box1!.x - 300)).toBeLessThanOrEqual(8);
+    expect(Math.abs(box1!.y - 300)).toBeLessThanOrEqual(8);
+    expect(Math.abs(box1!.x + box1!.width - 460)).toBeLessThanOrEqual(8);
+
+    // Re-expand SỔ TAY sidebar and verify again
+    const expandBtn = page.locator('button[title="Mở sổ tay trang"]').first();
+    await expect(expandBtn).toBeVisible();
+    await expandBtn.click();
+
+    await page.mouse.move(380, 380);
+    await canvas.drawStroke([{ x: 350, y: 380 }, { x: 500, y: 380 }], { steps: 6 });
+    await canvas.waitForObjectCount(initialCount + 2);
+
+    const box2 = await canvas.getLatestObject().locator('path').first().boundingBox();
+    expect(box2).not.toBeNull();
+    expect(Math.abs(box2!.x - 350)).toBeLessThanOrEqual(8);
+    expect(Math.abs(box2!.y - 380)).toBeLessThanOrEqual(8);
+    expect(Math.abs(box2!.x + box2!.width - 500)).toBeLessThanOrEqual(8);
+  });
 });

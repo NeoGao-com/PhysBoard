@@ -27,7 +27,9 @@ import {
 import {
   detectQuestionsOnPageAsync,
   detectQuestionsWithContinuationAsync,
+  sharpenCanvasInPlace,
   stitchDataUrlsVertically,
+  warmupQuestionDetector,
   type DetectedQuestionBox,
 } from "@/lib/question-detector";
 
@@ -66,6 +68,7 @@ const GAP_PRESETS: Array<{ label: string; value: number }> = [
 ];
 
 const CROP_GAP_STORAGE_KEY = "physboard_crop_gap_world";
+const CROP_SHARPEN_STORAGE_KEY = "physboard_crop_sharpen";
 
 const BOX_COLORS = [
   "#2563eb",
@@ -115,6 +118,32 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lockOnInsert, setLockOnInsert] = useState(true);
+  const [sharpenOnCrop, setSharpenOnCrop] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      return window.localStorage.getItem(CROP_SHARPEN_STORAGE_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const handleToggleSharpenOnCrop = useCallback(() => {
+    setSharpenOnCrop((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        try {
+          window.localStorage.setItem(CROP_SHARPEN_STORAGE_KEY, next ? "1" : "0");
+        } catch {
+          // ignore
+        }
+      }
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    if (open) {
+      warmupQuestionDetector();
+    }
+  }, [open]);
   const [cropRect, setCropRect] = useState<CropRectNorm | null>(null);
   const [detectedBoxes, setDetectedBoxes] = useState<DetectedQuestionBox[]>([]);
   const [detecting, setDetecting] = useState(false);
@@ -364,9 +393,12 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
     const canvas = document.createElement("canvas");
     canvas.width = sw;
     canvas.height = sh;
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) return null;
     ctx.drawImage(imgEl, sx, sy, sw, sh, 0, 0, sw, sh);
+    if (sharpenOnCrop) {
+      sharpenCanvasInPlace(canvas, 0.55);
+    }
     return {
       dataUrl: canvas.toDataURL("image/png"),
       widthPx: sw,
@@ -404,6 +436,8 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
             );
           } else if (status === "running-ai-layout") {
             setDetectProgress("Đang phân tích bố cục trang bằng AI...");
+          } else if (status === "enhancing-blurry-scan") {
+            setDetectProgress("Đang khử mờ & tăng tương phản ảnh để quét lại...");
           } else if (status === "recognizing text") {
             setDetectProgress(
               `Đang đọc tiêu đề câu hỏi (OCR tiếng Việt ${Math.round(prog * 100)}%)...`
@@ -841,6 +875,31 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+            <button
+              type="button"
+              data-testid="toggle-crop-sharpen"
+              aria-pressed={sharpenOnCrop}
+              onClick={handleToggleSharpenOnCrop}
+              title="Tự động khử mờ và làm nét chữ khi cắt câu hỏi đưa lên bảng"
+              style={{
+                height: 30,
+                padding: "0 10px",
+                borderRadius: 8,
+                border: sharpenOnCrop ? "1px solid #a7f3d0" : "1px solid #e2e8f0",
+                background: sharpenOnCrop ? "#ecfdf5" : "#f8fafc",
+                color: sharpenOnCrop ? "#047857" : "#64748b",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                whiteSpace: "nowrap",
+              }}
+            >
+              <Sparkles size={13} />
+              <span>{sharpenOnCrop ? "Làm nét đề" : "Giữ ảnh gốc"}</span>
+            </button>
             <button
               type="button"
               aria-pressed={lockOnInsert}

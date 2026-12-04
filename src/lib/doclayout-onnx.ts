@@ -78,6 +78,21 @@ type OrtSession = import("onnxruntime-web/wasm").InferenceSession;
 let cachedOrtPromise: Promise<OrtModule> | null = null;
 let cachedSessionPromise: Promise<OrtSession> | null = null;
 
+interface CachedLayoutEntry {
+  src: string;
+  w: number;
+  h: number;
+  thresh: number;
+  regions: LayoutRegion[];
+}
+
+const layoutCache = new WeakMap<HTMLImageElement, CachedLayoutEntry>();
+
+export function warmupDocLayoutSession(): void {
+  if (typeof window === "undefined") return;
+  void getDocLayoutSession().catch(() => {});
+}
+
 function resolveAssetHref(subpath: string, ensureTrailingSlash = false): string {
   if (typeof window === "undefined") return subpath;
   try {
@@ -151,13 +166,55 @@ function buildInputTensorData(imgEl: HTMLImageElement): Float32Array | null {
   const rgba = ctx.getImageData(0, 0, w, h).data;
   const planeSize = w * h;
   const chw = new Float32Array(3 * planeSize);
-  const inv255 = 1 / 255;
 
-  for (let i = 0; i < planeSize; i++) {
+  // Build luminance histogram (256 bins) to detect dim/foggy/low-contrast photos & scans
+  const hist = new Uint32Array(256);
+  let sampleCount = 0;
+  for (let i = 0; i < planeSize; i += 2) {
     const p = i * 4;
-    chw[i] = rgba[p] * inv255;
-    chw[planeSize + i] = rgba[p + 1] * inv255;
-    chw[2 * planeSize + i] = rgba[p + 2] * inv255;
+    const lum = Math.min(255, Math.max(0, Math.round(0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2])));
+    hist[lum]++;
+    sampleCount++;
+  }
+
+  let p2 = 0;
+  let p98 = 255;
+  const targetLow = Math.max(1, Math.floor(sampleCount * 0.02));
+  const targetHigh = Math.max(1, Math.floor(sampleCount * 0.98));
+  let cum = 0;
+  let foundLow = false;
+  for (let b = 0; b < 256; b++) {
+    cum += hist[b];
+    if (!foundLow && cum >= targetLow) {
+      p2 = b;
+      foundLow = true;
+    }
+    if (cum >= targetHigh) {
+      p98 = b;
+      break;
+    }
+  }
+
+  const inv255 = 1 / 255;
+  const needsStretch = p98 - p2 < 175 || p98 < 220;
+  if (needsStretch) {
+    const scale = 255 / Math.max(1, p98 - p2);
+    for (let i = 0; i < planeSize; i++) {
+      const p = i * 4;
+      const r = Math.min(255, Math.max(0, Math.round((rgba[p] - p2) * scale)));
+      const g = Math.min(255, Math.max(0, Math.round((rgba[p + 1] - p2) * scale)));
+      const b = Math.min(255, Math.max(0, Math.round((rgba[p + 2] - p2) * scale)));
+      chw[i] = r * inv255;
+      chw[planeSize + i] = g * inv255;
+      chw[2 * planeSize + i] = b * inv255;
+    }
+  } else {
+    for (let i = 0; i < planeSize; i++) {
+      const p = i * 4;
+      chw[i] = rgba[p] * inv255;
+      chw[planeSize + i] = rgba[p + 1] * inv255;
+      chw[2 * planeSize + i] = rgba[p + 2] * inv255;
+    }
   }
 
   return chw;
@@ -212,6 +269,20 @@ export async function detectLayoutWithOnnx(
   onProgress?: (status: string, progress: number) => void,
   scoreThreshold = 0.35
 ): Promise<LayoutRegion[]> {
+  const natW = imgEl.naturalWidth || imgEl.width;
+  const natH = imgEl.naturalHeight || imgEl.height;
+  const imgSrc = imgEl.src || "";
+  const cached = layoutCache.get(imgEl);
+  if (
+    cached &&
+    cached.src === imgSrc &&
+    cached.w === natW &&
+    cached.h === natH &&
+    cached.thresh === scoreThreshold
+  ) {
+    return cached.regions;
+  }
+
   const inputData = buildInputTensorData(imgEl);
   if (!inputData) return [];
 
@@ -255,38 +326,60 @@ export async function detectLayoutWithOnnx(
     Number.isFinite(declaredCount) && declaredCount > 0 ? declaredCount : Math.floor(raw.length / 6)
   );
 
-  const candidates: LayoutRegion[] = [];
-  for (let i = 0; i < maxRows; i++) {
-    const off = i * 6;
-    const classId = Math.round(Number(raw[off]));
-    const score = Number(raw[off + 1]);
-    if (classId < 0 || classId >= PP_DOCLAYOUT_LABELS.length) continue;
-    const label = PP_DOCLAYOUT_LABELS[classId];
-    // Sparse vector physics/geometry diagrams often score slightly lower (0.28..0.35) than dense prose
-    const effThreshold = VISUAL_ATTACHMENT_LABELS.has(label)
-      ? Math.min(scoreThreshold, 0.28)
-      : scoreThreshold;
-    if (!Number.isFinite(score) || score < effThreshold) continue;
+  const decodeAtThreshold = (baseThresh: number): LayoutRegion[] => {
+    const candidates: LayoutRegion[] = [];
+    for (let i = 0; i < maxRows; i++) {
+      const off = i * 6;
+      const classId = Math.round(Number(raw[off]));
+      const score = Number(raw[off + 1]);
+      if (classId < 0 || classId >= PP_DOCLAYOUT_LABELS.length) continue;
+      const label = PP_DOCLAYOUT_LABELS[classId];
+      // Sparse vector physics/geometry diagrams often score slightly lower than dense prose
+      const effThreshold = VISUAL_ATTACHMENT_LABELS.has(label)
+        ? Math.min(baseThresh, 0.28)
+        : baseThresh;
+      if (!Number.isFinite(score) || score < effThreshold) continue;
 
-    const x1 = Math.max(0, Math.min(1, Number(raw[off + 2]) / MODEL_INPUT_SIZE));
-    const y1 = Math.max(0, Math.min(1, Number(raw[off + 3]) / MODEL_INPUT_SIZE));
-    const x2 = Math.max(0, Math.min(1, Number(raw[off + 4]) / MODEL_INPUT_SIZE));
-    const y2 = Math.max(0, Math.min(1, Number(raw[off + 5]) / MODEL_INPUT_SIZE));
-    const w = x2 - x1;
-    const h = y2 - y1;
-    if (w < 0.015 || h < 0.008) continue;
+      const x1 = Math.max(0, Math.min(1, Number(raw[off + 2]) / MODEL_INPUT_SIZE));
+      const y1 = Math.max(0, Math.min(1, Number(raw[off + 3]) / MODEL_INPUT_SIZE));
+      const x2 = Math.max(0, Math.min(1, Number(raw[off + 4]) / MODEL_INPUT_SIZE));
+      const y2 = Math.max(0, Math.min(1, Number(raw[off + 5]) / MODEL_INPUT_SIZE));
+      const w = x2 - x1;
+      const h = y2 - y1;
+      if (w < 0.015 || h < 0.008) continue;
 
-    candidates.push({
-      label,
-      classId,
-      score,
-      x: x1,
-      y: y1,
-      w,
-      h,
-    });
+      candidates.push({
+        label,
+        classId,
+        score,
+        x: x1,
+        y: y1,
+        w,
+        h,
+      });
+    }
+    return applyNms(candidates);
+  };
+
+  let regions = decodeAtThreshold(scoreThreshold);
+  const nonNoiseCount = (items: LayoutRegion[]) =>
+    items.filter((r) => !NOISE_LAYOUT_LABELS.has(r.label)).length;
+
+  // Zero-cost adaptive threshold fallback on already-computed ONNX output for blurry/low-confidence scans
+  if (nonNoiseCount(regions) < 2 && scoreThreshold > 0.21) {
+    const rescued = decodeAtThreshold(0.21);
+    if (nonNoiseCount(rescued) > nonNoiseCount(regions)) {
+      regions = rescued;
+    }
   }
 
   onProgress?.("running-ai-layout", 1);
-  return applyNms(candidates);
+  layoutCache.set(imgEl, {
+    src: imgSrc,
+    w: natW,
+    h: natH,
+    thresh: scoreThreshold,
+    regions,
+  });
+  return regions;
 }
