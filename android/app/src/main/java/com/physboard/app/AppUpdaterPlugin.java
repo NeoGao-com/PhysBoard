@@ -1,10 +1,16 @@
 package com.physboard.app;
 
+import android.app.DownloadManager;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.util.Base64;
 import androidx.core.content.FileProvider;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
@@ -133,5 +139,105 @@ public class AppUpdaterPlugin extends Plugin {
                 if (conn != null) conn.disconnect();
             }
         });
+    }
+
+    @PluginMethod
+    public void saveExportedFile(PluginCall call) {
+        String rawName = call.getString("filename");
+        String mimeType = call.getString("mimeType", "application/octet-stream");
+        String base64Data = call.getString("base64Data");
+        if (rawName == null || rawName.trim().isEmpty() || base64Data == null) {
+            call.reject("Thiếu tên tệp hoặc dữ liệu.");
+            return;
+        }
+        String safeName = new File(rawName.trim()).getName();
+        if (safeName.isEmpty()) safeName = "physboard-export.pdf";
+        final String finalName = safeName;
+        final String finalMime = (mimeType != null && !mimeType.isEmpty()) ? mimeType : "application/octet-stream";
+
+        executor.execute(() -> {
+            try {
+                byte[] bytes = Base64.decode(base64Data, Base64.DEFAULT);
+                Context context = getContext();
+                Uri savedUri;
+                String displayPath = "Downloads/" + finalName;
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentResolver resolver = context.getContentResolver();
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, finalName);
+                    values.put(MediaStore.Downloads.MIME_TYPE, finalMime);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                    values.put(MediaStore.Downloads.IS_PENDING, 1);
+
+                    Uri collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+                    savedUri = resolver.insert(collection, values);
+                    if (savedUri == null) {
+                        throw new IllegalStateException("Không thể tạo mục trong Downloads.");
+                    }
+                    try (java.io.OutputStream out = resolver.openOutputStream(savedUri)) {
+                        if (out == null) throw new IllegalStateException("Không thể mở luồng ghi tệp.");
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    ContentValues doneValues = new ContentValues();
+                    doneValues.put(MediaStore.Downloads.IS_PENDING, 0);
+                    resolver.update(savedUri, doneValues, null, null);
+                } else {
+                    File dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) dir = context.getCacheDir();
+                    if (!dir.exists()) {
+                        //noinspection ResultOfMethodCallIgnored
+                        dir.mkdirs();
+                    }
+                    File outFile = new File(dir, finalName);
+                    try (FileOutputStream out = new FileOutputStream(outFile)) {
+                        out.write(bytes);
+                        out.flush();
+                    }
+                    savedUri = FileProvider.getUriForFile(
+                        context,
+                        context.getPackageName() + ".fileprovider",
+                        outFile
+                    );
+                    displayPath = outFile.getAbsolutePath();
+                }
+
+                JSObject res = new JSObject();
+                res.put("uri", savedUri.toString());
+                res.put("displayPath", displayPath);
+                res.put("mimeType", finalMime);
+                call.resolve(res);
+            } catch (Exception e) {
+                call.reject("Không thể lưu tệp trên Android: " + e.getMessage());
+            }
+        });
+    }
+
+    @PluginMethod
+    public void openExportedFile(PluginCall call) {
+        String uriStr = call.getString("uri");
+        String mimeType = call.getString("mimeType", "*/*");
+        Context context = getContext();
+        try {
+            if (uriStr != null && !uriStr.isEmpty()) {
+                Intent viewIntent = new Intent(Intent.ACTION_VIEW);
+                viewIntent.setDataAndType(Uri.parse(uriStr), mimeType);
+                viewIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                try {
+                    context.startActivity(viewIntent);
+                    call.resolve();
+                    return;
+                } catch (Exception ignored) {
+                    // Fallback to Downloads app when no direct viewer exists (e.g. .physbackup.json)
+                }
+            }
+            Intent dlIntent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+            dlIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(dlIntent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Không thể mở vị trí tệp: " + e.getMessage());
+        }
     }
 }

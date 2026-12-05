@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import * as Y from "yjs";
-import { exportMultiPagePDF, downloadBlob } from "@/lib/export";
+import { exportMultiPagePDF, saveBlobWithNotification } from "@/lib/export";
 import { readPageBoardConfig } from "@/lib/board-themes";
 
 export interface ExportPdfModalProps {
@@ -102,7 +102,7 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
       });
 
       const finalName = (fileName.trim() || "physboard-bang-ve").replace(/\.pdf$/i, "") + ".pdf";
-      downloadBlob(blob, finalName);
+      await saveBlobWithNotification(blob, finalName);
       onClose();
     } catch (err) {
       console.error("Lỗi xuất PDF:", err);

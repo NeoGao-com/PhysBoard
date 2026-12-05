@@ -1,6 +1,6 @@
 <div align="center">
   <img src="assets/logo.png" alt="PhysBoard Logo" width="116" height="116" />
-  <h1>PhysBoard v1.4.13</h1>
+  <h1>PhysBoard v1.4.14</h1>
   <p>
     <strong>Bảng trắng tương tác toàn diện dạy Toán · Vật lý · Hoá học THPT (GDPT 2018)</strong><br />
     <em>Chạy mượt mà trên Windows (<code>.exe</code>), Android (<code>.apk</code>) &amp; Trình duyệt — Hoạt động 100% Offline, không cần đăng nhập</em>
@@ -167,7 +167,7 @@ Bấm công cụ **`∑ Công thức`** (`T`) rồi chạm vào vị trí bất 
 
 Menu **Hàm số** và thanh ngữ cảnh của **Hệ trục `Oxy`** đáp ứng trọn vẹn mọi bài toán Đại số & Giải tích 10–11–12:
 
-- **Vẽ đồ thị hàm số $y = f(x)$ kèm Thanh trượt tham số ($m, a, b$):** Kéo thanh trượt tham số để học sinh thấy đồ thị dịch chuyển, uốn cong và thay đổi số giao điểm trực tiếp theo $m$.
+- **Vẽ đồ thị hàm số $y = f(x)$ kèm Thanh trượt tham số ($m, a, b$):** Kéo thanh trượt tham số để học sinh thấy đồ thị dịch chuyển, uốn cong và thay đổi số giao điểm trực tiếp theo $m$; tự động tạo/đồng bộ thanh trượt khi thêm tham số trực tiếp vào phương trình và tự xoá thanh trượt khi xoá đồ thị hoặc hệ trục `Oxy`.
 - **Phương trình ẩn $F(x, y) = 0$ & Các đường Cônic:** Vẽ chính xác đường thẳng tổng quát, đường tròn, **Elip**, **Parabol**, **Hypebol** (Chuyên đề Toán 10).
 - **Bất phương trình & Hệ bất phương trình bậc nhất hai ẩn:** Tự động gạch bỏ / tô màu miền nghiệm trên mặt phẳng `Oxy` (phục vụ bài toán Quy hoạch tuyến tính Toán 10).
 - **Đường cong tham số $x(t), y(t)$ & Biểu diễn dãy số $(u_n)$:** Hỗ trợ chuyên sâu cho dạy Chuyên đề và bồi dưỡng học sinh giỏi.
@@ -213,7 +213,7 @@ Kho **Thực tế** tích hợp hơn **100+ hình vẽ vật thể trực quan**
 - **Tự nắn hình thông minh (`Ink-to-Shape`):** Vẽ tay một nét rồi giữ yên đầu bút (tuỳ chỉnh thời gian giữ trong Cài đặt) để tự nắn thành đoạn thẳng, đường tròn, tam giác chuẩn xác.
 - **Tẩy tạm thời liên tục bằng nút thân bút Stylus:** Giữ nút thân bút cảm ứng (Barrel Button) để chuyển sang Tẩy liên tục qua nhiều nét vẽ mà không bị ngắt khi giữ bút, thả nút tự quay lại Bút.
 - **Bút chỉ Laser (`Laser`):** Chọn kiểu chấm đỏ Laser hoặc vệt sáng huỳnh quang tự mờ dần khi giảng bài, tuỳ chỉnh màu và tốc độ mờ.
-- **Chế độ Chỉ viết bằng bút Stylus (`Pen-Only Mode`):** Chống tì tay tuyệt đối trên máy tính bảng — tì lòng bàn tay thoải mái khi viết S Pen/Stylus, còn ngón tay chỉ dùng để kéo/zoom bảng; giao diện tự thích ứng gọn gàng cả ở chế độ màn hình dọc lẫn ngang.
+- **Chế độ Chỉ viết bằng bút Stylus (`Pen-Only Mode`):** Chống tì tay tuyệt đối trên máy tính bảng — tì lòng bàn tay thoải mái khi viết S Pen/Stylus, còn ngón tay chỉ dùng để kéo/zoom bảng; giao diện và thanh công cụ bố trí gọn gàng (`Hoàn tác/Làm lại` ở đầu thanh, `Bút` cạnh chỉnh màu nét, `Laser` sau `Tẩy`, `Toàn màn hình · Zoom · Thu gọn` ở cuối), tự thích ứng cả màn hình dọc lẫn ngang và có **thanh kéo cuộn nhanh dọc** ở mép phải.
 - **Thanh bóng đèn hướng dẫn từng bước (`💡 Chỉ dẫn công cụ`):** Ngay dưới thanh công cụ luôn có dòng gợi ý thông minh hướng dẫn cụ thể thao tác tiếp theo cho công cụ bạn đang chọn (có thể thu gọn/tắt bất cứ lúc nào).
 - **Khoá & Mở khoá từng khối độc lập:** Khoá cố định đề bài/hình vẽ mẫu vào trang (`🔒 Khóa vào trang`); khi cần mở lại có danh sách chọn mở khoá riêng từng khối ở góc dưới trái mà không ảnh hưởng các khối khác.
 
@@ -281,7 +281,7 @@ Kéo thả file **PDF / Ảnh chụp đề thi** hoặc chụp màn hình rồi 
 ### 12.2. Quản lý nhiều Sổ tay (`PhysBoard Notes`), Nền bảng, Xuất PDF & Sao lưu
 - **Tổ chức bài giảng khoa học & Khôi phục phiên làm việc:** Tạo nhiều bảng/sổ tay riêng theo từng lớp và chuyên đề, gom nhóm theo **Thư mục** (mở menu giữ nguyên thư mục đang làm việc), tự động khôi phục đúng bảng, trang và vị trí góc nhìn khi tắt mở lại app; có **Thùng rác** khôi phục bài xoá nhầm và quản lý trang dạng lưới trực quan.
 - **Khổ giấy & Nền bảng linh hoạt:** Chọn **Bảng vô hạn** hoặc **Khổ trang A4** chuẩn in ấn; đổi nền giấy ô ly vuông, chấm bi, dòng kẻ ngang, giấy trắng hoặc **nền bảng đen / bảng xanh phấn trắng** dịu mắt.
-- **Xuất tài liệu PDF / PNG thông minh:** Tuỳ chọn xuất trang hiện tại, toàn bộ sổ tay hoặc dải trang bất kỳ (vd `1-3, 5`), có chế độ **tự chuyển về nền giấy trắng khi xuất PDF** để học sinh in ra rõ nét, tiết kiệm mực.
+- **Xuất tài liệu PDF / PNG thông minh & Lưu trực tiếp trên Windows / Android:** Tuỳ chọn xuất trang hiện tại, toàn bộ sổ tay hoặc dải trang bất kỳ (vd `1-3, 5`), có chế độ **tự chuyển về nền giấy trắng khi xuất PDF** để học sinh in ra rõ nét, tiết kiệm mực. Lưu file trực tiếp vào thư mục **Downloads** trên cả Windows (`.exe`) và Android (`.apk`) kèm thông báo nổi bấm để mở ngay tệp/thư mục lưu.
 - **💾 Sao lưu & Khôi phục trọn gói (`.physbackup.json`):** Đóng gói toàn bộ các sổ tay, trang viết và PDF thành 1 file duy nhất để dự phòng hoặc chuyển dữ liệu sang thiết bị khác.
 
 <div align="center">

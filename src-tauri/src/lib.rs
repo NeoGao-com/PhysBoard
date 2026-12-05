@@ -133,6 +133,77 @@ async fn download_and_install_windows(app: tauri::AppHandle, url: String) -> Res
     Ok(download_result)
 }
 
+#[tauri::command]
+fn save_exported_file(app: tauri::AppHandle, filename: String, bytes: Vec<u8>) -> Result<String, String> {
+    let safe_name = std::path::Path::new(&filename)
+        .file_name()
+        .and_then(|n| n.to_str())
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "physboard-export.pdf".to_string());
+
+    let downloads_dir = app
+        .path()
+        .download_dir()
+        .ok()
+        .or_else(|| {
+            std::env::var("USERPROFILE")
+                .ok()
+                .map(|p| std::path::PathBuf::from(p).join("Downloads"))
+        })
+        .ok_or_else(|| "Không tìm thấy thư mục Downloads.".to_string())?;
+
+    std::fs::create_dir_all(&downloads_dir)
+        .map_err(|e| format!("Không thể tạo thư mục Downloads: {e}"))?;
+
+    let mut dest = downloads_dir.join(&safe_name);
+    if dest.exists() {
+        let stem = std::path::Path::new(&safe_name)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("physboard-export");
+        let ext = std::path::Path::new(&safe_name)
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| format!(".{e}"))
+            .unwrap_or_default();
+        for idx in 1..=999 {
+            let candidate = downloads_dir.join(format!("{stem} ({idx}){ext}"));
+            if !candidate.exists() {
+                dest = candidate;
+                break;
+            }
+        }
+    }
+
+    std::fs::write(&dest, &bytes)
+        .map_err(|e| format!("Không thể ghi tệp xuất: {e}"))?;
+
+    Ok(dest.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+fn reveal_exported_file(path: String) -> Result<(), String> {
+    let target = std::path::PathBuf::from(&path);
+    if !target.exists() {
+        return Err("Không tìm thấy tệp đã lưu.".to_string());
+    }
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("explorer")
+            .args(["/select,", &path])
+            .spawn()
+            .map_err(|e| format!("Không thể mở File Explorer: {e}"))?;
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        if let Some(parent) = target.parent() {
+            let _ = Command::new("xdg-open").arg(parent).spawn();
+        }
+    }
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -146,7 +217,9 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             get_runtime_info,
-            download_and_install_windows
+            download_and_install_windows,
+            save_exported_file,
+            reveal_exported_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running PhysBoard Tauri application");

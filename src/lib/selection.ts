@@ -208,6 +208,34 @@ function estimateLatexBoxPx(latex: string): { w: number; h: number } {
   return { w, h };
 }
 
+function measureForeignObjectCardBox(
+  el: CanvasElement,
+  viewScale: number
+): BoundingBox | null {
+  if (typeof document === "undefined") return null;
+  if (el.transform.rotation) return null;
+  const escapedId =
+    typeof CSS !== "undefined" && typeof CSS.escape === "function"
+      ? CSS.escape(el.id)
+      : el.id.replace(/"/g, '\\"');
+  const g = document.querySelector(`g[data-id="${escapedId}"]`);
+  if (!g) return null;
+  const fo = g.querySelector("foreignObject");
+  const card = fo?.firstElementChild as HTMLElement | null;
+  if (!fo || !card || card.offsetWidth <= 0 || card.offsetHeight <= 0) return null;
+  const tx = el.transform.x || 0;
+  const ty = el.transform.y || 0;
+  const sc = el.transform.scale || 1;
+  const foX = parseFloat(fo.getAttribute("x") || "0") || 0;
+  const foY = parseFloat(fo.getAttribute("y") || "0") || 0;
+  return makeBox(
+    tx + (foX / viewScale) * sc,
+    tx + ((foX + card.offsetWidth) / viewScale) * sc,
+    ty - ((foY + card.offsetHeight) / viewScale) * sc,
+    ty - (foY / viewScale) * sc
+  );
+}
+
 export function getElementBoundingBox(
   el: CanvasElement,
   context?: {
@@ -369,6 +397,8 @@ export function getElementBoundingBox(
   }
 
   if (el.type === "MathText") {
+    const domBox = measureForeignObjectCardBox(el, viewScale);
+    if (domBox) return domBox;
     const latex = typeof el.props.latex === "string" ? el.props.latex : "";
     const { w: pxW, h: pxH } = estimateLatexBoxPx(latex);
     const leftOff = (4 / viewScale) * sc;
@@ -446,29 +476,40 @@ export function getElementBoundingBox(
   }
 
   if (el.type === "Chart") {
+    const domBox = measureForeignObjectCardBox(el, viewScale);
+    if (domBox) return domBox;
     const w = (340 / viewScale) * sc;
-    const h = (230 / viewScale) * sc;
+    const h = (280 / viewScale) * sc;
     return makeBox(tx, tx + w, ty - h, ty);
   }
 
   if (el.type === "TreeDiagram") {
+    const domBox = measureForeignObjectCardBox(el, viewScale);
+    if (domBox) return domBox;
     const w = (360 / viewScale) * sc;
     const h = (220 / viewScale) * sc;
     return makeBox(tx, tx + w, ty - h, ty);
   }
 
   if (el.type === "Venn") {
-    const r = 3.2 * sc;
-    return makeBox(tx - r, tx + r, ty - 2.3 * sc, ty + 2.3 * sc);
+    const domBox = measureForeignObjectCardBox(el, viewScale);
+    if (domBox) return domBox;
+    const w = (330 / viewScale) * sc;
+    const h = (225 / viewScale) * sc;
+    return makeBox(tx, tx + w, ty - h, ty);
   }
 
   if (el.type === "Counting") {
+    const domBox = measureForeignObjectCardBox(el, viewScale);
+    if (domBox) return domBox;
     const w = (340 / viewScale) * sc;
-    const h = (160 / viewScale) * sc;
+    const h = ((el.props.mode === "perm" ? 118 : 150) / viewScale) * sc;
     return makeBox(tx, tx + w, ty - h, ty);
   }
 
   if (el.type === "NumberLine") {
+    const domBox = measureForeignObjectCardBox(el, viewScale);
+    if (domBox) return domBox;
     const w = (380 / viewScale) * sc;
     const h = (88 / viewScale) * sc;
     return makeBox(tx, tx + w, ty - h, ty);

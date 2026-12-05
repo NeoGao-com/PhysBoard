@@ -35,6 +35,7 @@ export interface PageSidebarProps {
   isOpen: boolean;
   onToggleOpen: () => void;
   isPortrait?: boolean;
+  isToolbarCollapsed?: boolean;
 }
 
 export const PageSidebar: React.FC<PageSidebarProps> = ({
@@ -65,6 +66,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
   isOpen,
   onToggleOpen,
   isPortrait = false,
+  isToolbarCollapsed = false,
 }) => {
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
   const pdfInputRef = useRef<HTMLInputElement>(null);
@@ -77,10 +79,11 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
         data-wb-page-sidebar-collapsed="true"
         style={{
           position: "fixed",
-          top: 42,
+          top: isToolbarCollapsed ? 0 : 42,
           left: 0,
           bottom: 0,
           width: 32,
+          transition: "top 0.15s ease",
           background: "#f8fafc",
           borderRight: "1px solid #e2e8f0",
           zIndex: 80,
@@ -202,10 +205,11 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
       data-wb-page-sidebar="true"
       style={{
         position: "fixed",
-        top: 42,
+        top: isToolbarCollapsed ? 0 : 42,
         left: 0,
         bottom: 0,
         width: 140,
+        transition: "top 0.15s ease",
         background: "#f8fafc",
         borderRight: "1px solid #e2e8f0",
         zIndex: 80,

@@ -146,6 +146,7 @@ export interface ToolbarProps {
   toolbarVisibility?: ToolbarVisibilityConfig;
   isSidebarOpen?: boolean;
   isPortrait?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
 }
 
 type OpenDropdown =
@@ -196,6 +197,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onOpenLaserSettings,
   toolbarVisibility,
   isPortrait = false,
+  onCollapsedChange,
 }) => {
   const withShortcut = (label: string, cmdId: string): string => {
     const combo = shortcutMap?.[cmdId];
@@ -224,6 +226,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       return next;
     });
   };
+
+  useEffect(() => {
+    if (!embedded) {
+      onCollapsedChange?.(isCollapsed);
+    }
+  }, [embedded, isCollapsed, onCollapsedChange]);
 
   useEffect(() => {
     if (embedded || typeof window === "undefined") return;
@@ -774,8 +782,37 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
         {dividerV}
 
-        {/* --- GROUP 1: Chọn, Bút, Tẩy, Màu & Nét, Chỉ bút, Hoàn tác, Laser, Công thức --- */}
+        {/* --- GROUP 1: Hoàn tác/Làm lại, Chọn, Bút & Màu nét, Chỉ bút, Tẩy, Laser, Công thức --- */}
         <div style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+        {/* Undo & Redo (at start of toolbar) */}
+        {vis.groupSelection && vis.toolUndoRedo && (
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+            <button
+              type="button"
+              data-action="undo"
+              onClick={onUndo}
+              disabled={!canUndo}
+              title="Hoàn tác (Ctrl+Z)"
+              aria-label="Hoàn tác"
+              style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canUndo ? "#334155" : "#cbd5e1" }}
+            >
+              <IconUndo size={14} />
+            </button>
+            <button
+              type="button"
+              data-action="redo"
+              onClick={onRedo}
+              disabled={!canRedo}
+              title="Làm lại (Ctrl+Y)"
+              aria-label="Làm lại"
+              style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canRedo ? "#334155" : "#cbd5e1" }}
+            >
+              <IconRedo size={14} />
+            </button>
+            {dividerV}
+          </div>
+        )}
+
         {/* Select Split */}
         {vis.groupSelection && vis.toolSelect && (
         <div
@@ -899,23 +936,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </div>
         )}
 
-        {/* Eraser */}
-        {vis.groupSelection && vis.toolEraser && (
-        <button
-          type="button"
-          data-tool="erase"
-          data-active={isEraserActive ? "true" : undefined}
-          aria-pressed={isEraserActive}
-          onClick={() => onSelectTool(isEraserActive ? "select" : "erase")}
-          style={isEraserActive ? activeStyle : btnBaseStyle}
-          title={withShortcut("Tẩy nét vẽ", "tool:erase")}
-        >
-          <IconEraser size={14} />
-          <span>Tẩy</span>
-        </button>
-        )}
-
-        {/* StylePicker (Color & Width) */}
+        {/* StylePicker (Color & Width right next to Pen) */}
         <StylePicker
           current={styleState.current}
           selection={styleState.selection}
@@ -958,35 +979,23 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           </button>
         )}
 
-        {/* Undo & Redo */}
-        {vis.groupSelection && vis.toolUndoRedo && (
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-            <button
-              type="button"
-              data-action="undo"
-              onClick={onUndo}
-              disabled={!canUndo}
-              title="Hoàn tác (Ctrl+Z)"
-              aria-label="Hoàn tác"
-              style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canUndo ? "#334155" : "#cbd5e1" }}
-            >
-              <IconUndo size={14} />
-            </button>
-            <button
-              type="button"
-              data-action="redo"
-              onClick={onRedo}
-              disabled={!canRedo}
-              title="Làm lại (Ctrl+Y)"
-              aria-label="Làm lại"
-              style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canRedo ? "#334155" : "#cbd5e1" }}
-            >
-              <IconRedo size={14} />
-            </button>
-          </div>
+        {/* Eraser */}
+        {vis.groupSelection && vis.toolEraser && (
+        <button
+          type="button"
+          data-tool="erase"
+          data-active={isEraserActive ? "true" : undefined}
+          aria-pressed={isEraserActive}
+          onClick={() => onSelectTool(isEraserActive ? "select" : "erase")}
+          style={isEraserActive ? activeStyle : btnBaseStyle}
+          title={withShortcut("Tẩy nét vẽ", "tool:erase")}
+        >
+          <IconEraser size={14} />
+          <span>Tẩy</span>
+        </button>
         )}
 
-        {/* Laser Quick Tool Button with Split Setting Caret */}
+        {/* Laser Quick Tool Button right after Eraser */}
         <div
           className="wb-tool-split"
           data-active={activeTool === "ink:laser" ? "true" : undefined}

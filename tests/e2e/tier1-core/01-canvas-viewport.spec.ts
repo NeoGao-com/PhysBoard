@@ -111,4 +111,53 @@ test.describe('Tier 1: 01 Canvas Viewport & Navigation', () => {
     expect(roundtripA.x).toBeCloseTo(screenA.x, 2);
     expect(roundtripA.y).toBeCloseTo(screenA.y, 2);
   });
+
+  test('TC-01-06: Vertical quick-scroll bar drags up and down smoothly on multi-page A4 board', async ({ page }) => {
+    const canvas = new CanvasDriver(page);
+
+    // Switch to A4 Portrait & add 3 more pages (total 4 pages)
+    await page.locator('button[data-action-open-settings="true"]').first().click();
+    await page.locator('button:has-text("Khổ & Nền bảng")').first().click();
+    await page.locator('[data-board-format-option="a4_portrait"]').first().click();
+    await page.keyboard.press('Escape');
+
+    const addPageBtn = page.locator('button:has-text("Thêm trang")').first();
+    await addPageBtn.click();
+    await addPageBtn.click();
+    await addPageBtn.click();
+
+    const scrollbar = page.locator('[data-wb-scrollbar="true"]');
+    const thumb = page.locator('[data-wb-scrollbar-thumb="true"]');
+    await expect(scrollbar).toBeVisible();
+    await expect(thumb).toBeVisible();
+
+    const trackBox = await scrollbar.boundingBox();
+    const thumbBox = await thumb.boundingBox();
+    expect(trackBox).not.toBeNull();
+    expect(thumbBox).not.toBeNull();
+
+    // Drag thumb near the bottom of the track -> ty should become strongly negative (scrolled down)
+    const startX = thumbBox!.x + thumbBox!.width / 2;
+    const startY = thumbBox!.y + thumbBox!.height / 2;
+    const targetY = trackBox!.y + trackBox!.height - 16;
+
+    await page.mouse.move(startX, startY);
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.move(startX, targetY, { steps: 8 });
+    await page.mouse.up({ button: 'left' });
+
+    const scrolledDown = await canvas.getTransform();
+    expect(scrolledDown.ty).toBeLessThan(-500);
+
+    // Drag back to the top of the track -> ty should return near 0
+    const movedThumb = await thumb.boundingBox();
+    expect(movedThumb).not.toBeNull();
+    await page.mouse.move(movedThumb!.x + movedThumb!.width / 2, movedThumb!.y + movedThumb!.height / 2);
+    await page.mouse.down({ button: 'left' });
+    await page.mouse.move(startX, trackBox!.y + 10, { steps: 8 });
+    await page.mouse.up({ button: 'left' });
+
+    const scrolledBack = await canvas.getTransform();
+    expect(scrolledBack.ty).toBeGreaterThan(-60);
+  });
 });

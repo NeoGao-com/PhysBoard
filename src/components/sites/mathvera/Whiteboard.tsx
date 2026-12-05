@@ -97,6 +97,7 @@ import {
 import {
   buildSignTableFromExpr,
   buildVarTableFromExpr,
+  extractFreeParameters,
 } from "@/lib/math-eval";
 import {
   type ImportedPdfPage,
@@ -155,6 +156,8 @@ import {
   useYjsPages,
 } from "./PageBar";
 import { PageSidebar } from "./PageSidebar";
+import { CanvasScrollbar } from "./CanvasScrollbar";
+import { ExportToast } from "./ExportToast";
 import type {
   Axes3DFigureKind,
   Curve2DDialogMode,
@@ -532,6 +535,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   const [laserSettingsOpen, setLaserSettingsOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [settingsInitialTab, setSettingsInitialTab] = useState<SettingsTab | undefined>(undefined);
+  const [toolbarCollapsed, setToolbarCollapsed] = useState(false);
   const [toolbarConfig, setToolbarConfig] = useState<ToolbarVisibilityConfig>(() => loadToolbarVisibilityConfig());
 
   const handleUpdateToolbarConfig = useCallback((cfg: ToolbarVisibilityConfig) => {
@@ -914,6 +918,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
   const {
     viewport,
+    setViewport,
     containerRef,
     isPanning,
     isSpacePressed,
@@ -1095,10 +1100,28 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     return solidSubSel;
   }, [solidSubSel, selectedElements]);
 
+  const [domBoxTick, setDomBoxTick] = useState(0);
+  useEffect(() => {
+    const hasCardSel = selectedElements.some(
+      (el) =>
+        el.type === "MathText" ||
+        el.type === "Chart" ||
+        el.type === "TreeDiagram" ||
+        el.type === "Venn" ||
+        el.type === "Counting" ||
+        el.type === "NumberLine"
+    );
+    if (!hasCardSel) return;
+    const raf = window.requestAnimationFrame(() => setDomBoxTick((t) => t + 1));
+    return () => window.cancelAnimationFrame(raf);
+  }, [selectedElements, pageElements]);
+
   const selectionBBox: BoundingBox | null = useMemo(
-    () =>
-      getCompositeBoundingBox(selectedElements, pageElements, viewport.scale),
-    [selectedElements, pageElements, viewport.scale]
+    () => {
+      void domBoxTick;
+      return getCompositeBoundingBox(selectedElements, pageElements, viewport.scale);
+    },
+    [selectedElements, pageElements, viewport.scale, domBoxTick]
   );
 
   // Solved 2D + 3D Scene + Hydrated inline points
@@ -2623,12 +2646,113 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     (plotId: string, exprLatex: string) => {
       const el = byId.get(plotId);
       if (!el) return;
-      dispatcher.dispatch({
-        type: "object.update",
-        params: { id: plotId, props: { ...el.props, exprLatex } },
+
+      const detectedNames = extractFreeParameters(exprLatex);
+      const oldParams = Array.isArray(el.props.params)
+        ? (el.props.params as Array<{
+            name: string;
+            min: number;
+            max: number;
+            step: number;
+            value: number;
+          }>)
+        : [];
+      const oldMap = new Map(oldParams.map((p) => [p.name, p]));
+      const existingSlidersByName = new Map<string, CanvasElement>();
+      for (const item of pageElements) {
+        if (item.type === "Slider" && typeof item.props?.name === "string") {
+          existingSlidersByName.set(item.props.name, item);
+        }
+      }
+
+      const nextParams = detectedNames.map((name) => {
+        const prev = oldMap.get(name);
+        if (prev) return prev;
+        const existingSlider = existingSlidersByName.get(name);
+        if (existingSlider) {
+          return {
+            name,
+            min: typeof existingSlider.props?.min === "number" ? existingSlider.props.min : -5,
+            max: typeof existingSlider.props?.max === "number" ? existingSlider.props.max : 5,
+            step: typeof existingSlider.props?.step === "number" ? existingSlider.props.step : 0.1,
+            value: typeof existingSlider.props?.value === "number" ? existingSlider.props.value : 1,
+          };
+        }
+        return { name, min: -5, max: 5, step: 0.1, value: 1 };
+      });
+
+      const axesId = typeof el.props.axes === "string" ? el.props.axes : "";
+      const axesEl = axesId
+        ? pageElements.find((e) => e.id === axesId)
+        : pageElements.find((e) => e.type === "Axes2D");
+      const axX = axesEl?.transform.x ?? el.transform.x ?? 0;
+      const axY = axesEl?.transform.y ?? el.transform.y ?? 0;
+
+      const newSlidersToCreate = nextParams.filter((p) => !existingSlidersByName.has(p.name));
+      const existingSliderCount = existingSlidersByName.size;
+
+      // Remove sliders that belonged to this plot's old params and are no longer used by any plot
+      const nextParamSet = new Set(detectedNames);
+      const removedNames = oldParams
+        .map((p) => p.name)
+        .filter((name) => !nextParamSet.has(name));
+      const orphanSliderIds: string[] = [];
+      if (removedNames.length > 0) {
+        const otherUsedNames = new Set<string>();
+        for (const item of pageElements) {
+          if (item.id === plotId || item.type !== "Plot") continue;
+          if (Array.isArray(item.props?.params)) {
+            for (const p of item.props.params as Array<{ name?: string }>) {
+              if (p?.name) otherUsedNames.add(p.name);
+            }
+          }
+          if (typeof item.props?.exprLatex === "string") {
+            for (const n of extractFreeParameters(item.props.exprLatex)) {
+              otherUsedNames.add(n);
+            }
+          }
+        }
+        for (const rName of removedNames) {
+          if (!otherUsedNames.has(rName)) {
+            const sl = existingSlidersByName.get(rName);
+            if (sl) orphanSliderIds.push(sl.id);
+          }
+        }
+      }
+
+      dispatcher.batch(() => {
+        dispatcher.dispatch({
+          type: "object.update",
+          params: { id: plotId, props: { ...el.props, exprLatex, params: nextParams } },
+        });
+        newSlidersToCreate.forEach((p, idx) => {
+          dispatcher.dispatch({
+            type: "object.create",
+            params: {
+              type: "Slider",
+              transform: {
+                x: axX - 4.8,
+                y: axY + 4.2 - (existingSliderCount + idx) * 1.15,
+                scale: 1,
+                rotation: 0,
+                z: 2,
+              },
+              props: {
+                name: p.name,
+                min: p.min,
+                max: p.max,
+                step: p.step,
+                value: p.value,
+              },
+            },
+          });
+        });
+        if (orphanSliderIds.length > 0) {
+          dispatcher.deleteObjects(orphanSliderIds);
+        }
       });
     },
-    [byId, dispatcher]
+    [byId, pageElements, dispatcher]
   );
 
   const handleUpdatePlotParam = useCallback(
@@ -5452,6 +5576,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     [pageElements, renderBoardElement]
   );
 
+  const infiniteContentBoundsY = useMemo(() => {
+    if (isA4Format || pageElements.length === 0) return null;
+    const box = getCompositeBoundingBox(pageElements, pageElements, viewport.scale);
+    if (!box) return null;
+    return { minY: box.minY, maxY: box.maxY };
+  }, [isA4Format, pageElements, viewport.scale]);
+
   const renderCanvas = (contained = false) => (
     <SvgCanvas
       viewport={viewport}
@@ -5728,6 +5859,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   const renderToolbar = (embedded = false) => (
     <Toolbar
       embedded={embedded}
+      onCollapsedChange={embedded ? undefined : setToolbarCollapsed}
       activeTool={activeTool}
       onSelectTool={handleSelectTool}
       styleState={{
@@ -5858,7 +5990,23 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       {/* Offline Banner */}
       <OfflineBanner isOffline={!isConnected} />
 
+      {/* Exported File Notification Toast */}
+      <ExportToast />
+
       {/* Main Whiteboard View */}
+      <CanvasScrollbar
+        viewport={viewport}
+        setViewport={setViewport}
+        containerRef={containerRef}
+        isA4={isA4Format}
+        totalPages={pageCount}
+        currentPage={currentPage}
+        pageHeightWorld={a4Opt?.heightWorld}
+        pageGapWorld={0.8}
+        contentBoundsY={infiniteContentBoundsY}
+        isPortrait={isPortrait}
+        isToolbarCollapsed={toolbarCollapsed}
+      />
       <PageSidebar
         currentPage={currentPage}
         totalPages={pageCount}
@@ -5866,6 +6014,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         onTogglePagePdfLock={handleTogglePagePdfLock}
         isOpen={pageSidebarOpen}
         isPortrait={isPortrait}
+        isToolbarCollapsed={toolbarCollapsed}
         onToggleOpen={() => setPageSidebarOpen((v) => !v)}
         onOpenPageManager={() => setPageManagerOpen(true)}
         onInsertPdfPages={handleInsertPdfPages}

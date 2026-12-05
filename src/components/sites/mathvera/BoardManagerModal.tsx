@@ -48,7 +48,7 @@ import {
   restoreTutorialNotebooks,
 } from "@/lib/tutorial-notebooks";
 import { exportAllNotebooksBackup, importNotebooksBackup } from "@/lib/board-backup";
-import { downloadBlob } from "@/lib/export";
+import { saveBlobWithNotification } from "@/lib/export";
 import { importPdfPages, type ImportedPdfPage } from "@/lib/pdf-import";
 import { generateRoomId } from "@/lib/room";
 import {
@@ -485,8 +485,8 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
     setBackupMsg(null);
     try {
       const res = await exportAllNotebooksBackup();
-      downloadBlob(res.blob, res.fileName);
-      setBackupMsg(`✓ Đã sao lưu ${res.boardCount} bảng`);
+      const saved = await saveBlobWithNotification(res.blob, res.fileName);
+      setBackupMsg(`✓ Đã sao lưu ${res.boardCount} bảng (${saved.locationLabel})`);
     } catch (err) {
       setBackupMsg(err instanceof Error ? `⚠ ${err.message}` : "⚠ Sao lưu thất bại");
     } finally {
@@ -1498,7 +1498,9 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                             position: "absolute",
                             top: 40,
                             right: 0,
-                            width: 230,
+                            minWidth: 268,
+                            width: "max-content",
+                            maxWidth: "calc(100vw - 32px)",
                             background: bgCard,
                             border: `1px solid ${borderCol}`,
                             borderRadius: 16,
@@ -1566,10 +1568,17 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                               },
                             },
                             {
-                              label: pinFavoritesFirst
-                                ? "✓ Ghim mục yêu thích lên đầu"
-                                : "Ghim mục yêu thích lên đầu",
-                              icon: <Star size={14} />,
+                              label: "Ghim mục yêu thích lên đầu",
+                              icon: (
+                                <Star
+                                  size={14}
+                                  style={{
+                                    color: pinFavoritesFirst ? "#f59e0b" : undefined,
+                                    fill: pinFavoritesFirst ? "#f59e0b" : "none",
+                                  }}
+                                />
+                              ),
+                              active: pinFavoritesFirst,
                               onClick: () => {
                                 setPinFavoritesFirst((v) => !v);
                                 setMoreMenuOpen(false);
@@ -1592,7 +1601,7 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                               },
                             },
                             {
-                              label: "↺ Khôi phục 9 Sổ tay mẫu",
+                              label: "Khôi phục 9 Sổ tay mẫu",
                               icon: <RotateCcw size={14} />,
                               testId: "restore-tutorial-boards-btn",
                               onClick: async () => {
@@ -1627,7 +1636,10 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                               }}
                             >
                               {item.icon}
-                              <span>{item.label}</span>
+                              <span style={{ whiteSpace: "nowrap" }}>{item.label}</span>
+                              {"active" in item && item.active && (
+                                <Check size={13} style={{ marginLeft: "auto", color: "#2563eb" }} />
+                              )}
                             </button>
                           ))}
                         </div>

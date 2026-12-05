@@ -9,6 +9,7 @@ import {
   findDependentIds,
   scaleGeometryElements,
 } from "@/lib/geometry";
+import { extractFreeParameters } from "@/lib/math-eval";
 
 export const LAYOUT_ORIGIN = "layout";
 
@@ -488,6 +489,58 @@ export class WhiteboardCommandDispatcher {
     if (cascadeIds.length === 0) return [];
 
     const idSet = new Set(cascadeIds);
+
+    // Cascade-delete orphan parameter Sliders owned by deleted Plots (including Plots cascaded from Axes2D)
+    const deletedPlots = allElements.filter((el) => idSet.has(el.id) && el.type === "Plot");
+    if (deletedPlots.length > 0) {
+      const getPage = (el: CanvasElement) =>
+        typeof el.meta?.page === "number" && el.meta.page >= 1 ? Math.floor(el.meta.page) : 1;
+      const deletedPages = new Set(deletedPlots.map(getPage));
+      const getPlotParamNames = (plot: CanvasElement): string[] => {
+        const names: string[] = [];
+        if (Array.isArray(plot.props?.params)) {
+          for (const p of plot.props.params as Array<{ name?: string }>) {
+            if (p && typeof p.name === "string" && p.name) names.push(p.name);
+          }
+        }
+        if (typeof plot.props?.exprLatex === "string") {
+          for (const n of extractFreeParameters(plot.props.exprLatex)) {
+            names.push(n);
+          }
+        }
+        return names;
+      };
+
+      for (const pg of deletedPages) {
+        const deletedNames = new Set<string>();
+        for (const p of deletedPlots) {
+          if (getPage(p) !== pg) continue;
+          for (const n of getPlotParamNames(p)) deletedNames.add(n);
+        }
+        if (deletedNames.size === 0) continue;
+
+        const remainingNames = new Set<string>();
+        for (const el of allElements) {
+          if (idSet.has(el.id) || el.type !== "Plot" || getPage(el) !== pg) continue;
+          for (const n of getPlotParamNames(el)) remainingNames.add(n);
+        }
+
+        for (const el of allElements) {
+          if (
+            el.type === "Slider" &&
+            !idSet.has(el.id) &&
+            getPage(el) === pg &&
+            typeof el.props?.name === "string" &&
+            deletedNames.has(el.props.name) &&
+            !remainingNames.has(el.props.name)
+          ) {
+            idSet.add(el.id);
+            cascadeIds.push(el.id);
+          }
+        }
+      }
+    }
+
     this.doc.transact(() => {
       const arr = this.doc.getArray<Y.Map<unknown>>("objects");
       for (let i = arr.length - 1; i >= 0; i--) {

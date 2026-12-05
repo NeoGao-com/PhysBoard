@@ -898,11 +898,128 @@ export async function exportPDF(
   });
 }
 
+export interface ExportedFileInfo {
+  filename: string;
+  locationLabel: string;
+  platform: "tauri" | "android" | "web";
+  path?: string;
+  uri?: string;
+  mimeType?: string;
+}
+
+export const FILE_EXPORTED_EVENT = "physboard:file-exported";
+
+interface CapacitorExporterPlugin {
+  saveExportedFile?: (opts: {
+    filename: string;
+    mimeType: string;
+    base64Data: string;
+  }) => Promise<{ uri?: string; displayPath?: string; mimeType?: string }>;
+  openExportedFile?: (opts: { uri?: string; mimeType?: string }) => Promise<void>;
+}
+
+function getTauriInvoke(): ((cmd: string, args?: Record<string, unknown>) => Promise<unknown>) | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    __TAURI_INTERNALS__?: { invoke?: (cmd: string, args?: Record<string, unknown>) => Promise<unknown> };
+  };
+  return typeof w.__TAURI_INTERNALS__?.invoke === "function" ? w.__TAURI_INTERNALS__.invoke : null;
+}
+
+function getAndroidExporter(): CapacitorExporterPlugin | null {
+  if (typeof window === "undefined") return null;
+  const w = window as unknown as {
+    Capacitor?: {
+      isNativePlatform?: () => boolean;
+      Plugins?: { AppUpdater?: CapacitorExporterPlugin };
+    };
+  };
+  if (w.Capacitor?.isNativePlatform?.() && w.Capacitor.Plugins?.AppUpdater?.saveExportedFile) {
+    return w.Capacitor.Plugins.AppUpdater;
+  }
+  return null;
+}
+
+async function blobToBase64(blob: Blob): Promise<string> {
+  const buf = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const chunkSize = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function emitExportedNotification(info: ExportedFileInfo): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent<ExportedFileInfo>(FILE_EXPORTED_EVENT, { detail: info }));
+}
+
+export async function openExportedFileLocation(info: ExportedFileInfo): Promise<void> {
+  if (info.platform === "tauri" && info.path) {
+    const invoke = getTauriInvoke();
+    if (invoke) {
+      await invoke("reveal_exported_file", { path: info.path });
+      return;
+    }
+  }
+  if (info.platform === "android") {
+    const exporter = getAndroidExporter();
+    if (exporter?.openExportedFile) {
+      await exporter.openExportedFile({ uri: info.uri, mimeType: info.mimeType });
+      return;
+    }
+  }
+}
+
 /**
- * Triggers a browser file download for any Blob.
+ * Saves an exported Blob natively on Windows (Tauri) / Android (Capacitor MediaStore Downloads)
+ * or triggers browser download on Web, then dispatches a clickable export notification.
  */
-export function downloadBlob(blob: Blob, filename: string): void {
-  if (typeof document === "undefined") return;
+export async function saveBlobWithNotification(blob: Blob, filename: string): Promise<ExportedFileInfo> {
+  if (typeof window === "undefined") {
+    return { filename, locationLabel: "Downloads", platform: "web" };
+  }
+
+  const tauriInvoke = getTauriInvoke();
+  if (tauriInvoke) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const savedPath = (await tauriInvoke("save_exported_file", {
+      filename,
+      bytes: Array.from(bytes),
+    })) as string;
+    const info: ExportedFileInfo = {
+      filename,
+      locationLabel: savedPath,
+      platform: "tauri",
+      path: savedPath,
+      mimeType: blob.type || "application/octet-stream",
+    };
+    emitExportedNotification(info);
+    return info;
+  }
+
+  const androidExporter = getAndroidExporter();
+  if (androidExporter?.saveExportedFile) {
+    const base64Data = await blobToBase64(blob);
+    const mimeType = blob.type || (filename.endsWith(".pdf") ? "application/pdf" : "application/octet-stream");
+    const res = await androidExporter.saveExportedFile({
+      filename,
+      mimeType,
+      base64Data,
+    });
+    const info: ExportedFileInfo = {
+      filename,
+      locationLabel: res.displayPath || `Downloads/${filename}`,
+      platform: "android",
+      uri: res.uri,
+      mimeType: res.mimeType || mimeType,
+    };
+    emitExportedNotification(info);
+    return info;
+  }
+
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -912,4 +1029,22 @@ export function downloadBlob(blob: Blob, filename: string): void {
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  const info: ExportedFileInfo = {
+    filename,
+    locationLabel: `Thư mục Tải xuống (${filename})`,
+    platform: "web",
+    mimeType: blob.type || "application/octet-stream",
+  };
+  emitExportedNotification(info);
+  return info;
+}
+
+/**
+ * Triggers a file save/download for any Blob.
+ */
+export function downloadBlob(blob: Blob, filename: string): void {
+  void saveBlobWithNotification(blob, filename).catch((err) => {
+    console.error("Lỗi lưu tệp xuất:", err);
+  });
 }
