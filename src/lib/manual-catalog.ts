@@ -12,6 +12,7 @@ export interface ScreenshotCallout {
   num: number;
   label: string;
   desc: string;
+  screenshotSrc?: string;
 }
 
 export interface InAppGuideChapter {
@@ -66,7 +67,7 @@ export interface FeatureCatalogEntry {
 
 export const SUPPORT_INFO = {
   appName: "PhysBoard",
-  version: "1.4.14",
+  version: "1.4.15",
   zaloPhone: "0853769246",
   zaloDisplay: "0853 769 246",
   email: "ngocgao2024@gmail.com",
@@ -84,7 +85,7 @@ export const SUPPORT_INFO = {
 // 1. 20 Chuyên đề Minh hoạ Chi tiết trong Ứng dụng (FeatureGuideModal)
 // ============================================================================
 
-export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
+const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
   {
     id: "01-interface-navigation",
     stepLabel: "01",
@@ -98,10 +99,10 @@ export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     summary:
       "Thanh công cụ được gắn cố định sát viền trên cùng giúp tối đa hoá diện tích viết bảng. Bạn dễ dàng chọn từng hình, quét chọn cả nhóm, di chuyển bảng, thu phóng và bật Toàn màn hình.",
     callouts: [
-      { num: 1, label: "Thanh công cụ sát viền trên", desc: "Chứa toàn bộ công cụ vẽ, hình học, đồ thị, vật lý; tự cuộn ngang gọn gàng trên màn hình hẹp." },
-      { num: 2, label: "Thanh bên Sổ tay (PageSidebar)", desc: "Quản lý trang, Thu gọn bảng, Phím tắt Ctrl+K, Hướng dẫn, Báo lỗi, Lớp học, Cài đặt & Nút Toàn màn hình." },
-      { num: 3, label: "Cụm Chọn / Quét chọn / Hoàn tác", desc: "Chuyển nhanh giữa Con trỏ Chọn (V), Quét chọn vùng (M), Kéo bảng (H) và Undo/Redo." },
-      { num: 4, label: "HUD Tỷ lệ Zoom & Toàn màn hình", desc: "Hiển thị % thu phóng hiện tại (8%–600%), bấm để đặt lại 100% hoặc phóng to toàn màn hình." },
+      { num: 1, label: "Thanh công cụ sát viền trên", desc: "Bố trí Hoàn tác/Làm lại ở đầu, nhóm Bút – Màu nét – Tẩy – Laser ở giữa, Toán/Hình học và Toàn màn hình · Zoom · Thu gọn ở cuối." },
+      { num: 2, label: "Thanh bên Sổ tay (PageSidebar)", desc: "Quản lý trang, Thu gọn bảng, Phím tắt Ctrl+K, Hướng dẫn, Báo lỗi, Lớp học, Cài đặt; tự đẩy sát mép trên khi thu gọn thanh công cụ." },
+      { num: 3, label: "Cụm Hoàn tác / Làm lại & Chọn", desc: "Đặt ngay đầu thanh công cụ để Hoàn tác (Ctrl+Z), Làm lại (Ctrl+Y), Con trỏ Chọn (V) và Quét chọn vùng (M)." },
+      { num: 4, label: "HUD Tỷ lệ Zoom & Thanh cuộn nhanh dọc", desc: "HUD góc dưới phải chỉnh Zoom (8%–600%); mép phải có thanh kéo cuộn nhanh dọc (hiện nhãn Trang X/Y hoặc %) để lướt bài giảng dài tức thì." },
     ],
     pcSteps: [
       "Chọn / Di chuyển: bấm nút Chọn (V) hoặc quét khung chữ nhật (M) để gom nhiều đối tượng cùng lúc; giữ Shift + Click để chọn thêm.",
@@ -116,7 +117,8 @@ export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     highlights: [
       { label: "Thanh ngữ cảnh (SelectionBar)", detail: "Mỗi khi chọn 1 hình (Điểm, Hình 3D, Trục Oxy/Oxyz, Công thức...), thanh thao tác riêng tự hiện phía dưới." },
       { label: "Ẩn tạm & Hiện lại đối tượng", detail: "Cho phép tạm ẩn đáp án / lời giải mẫu trên bảng, rồi bấm nút Hiện tất cả khi giảng xong." },
-      { label: "Thu gọn thanh bên 1 chạm", detail: "Bấm mũi tên thu gọn ở mép trên trái để mở rộng tối đa không gian viết bài." },
+      { label: "Thu gọn thanh công cụ & thanh bên", detail: "Khi thu gọn thanh công cụ trên cùng, cột Sổ tay tự đẩy sát mép trên; chế độ dọc máy tính bảng không bị che nút." },
+      { label: "Thanh kéo cuộn nhanh dọc ở mép phải", detail: "Tự xuất hiện trên bảng A4 nhiều trang hoặc bảng vô hạn trải dài; kéo con trượt bằng chuột, tay hoặc bút Stylus để nhảy trang nhanh." },
       { label: "Phóng to/thu nhỏ cỡ Thanh công cụ", detail: "Trong Cài đặt hoặc mép phải thanh công cụ cho phép chỉnh tỷ lệ nút bấm từ 80% đến 130% cho máy chiếu." },
     ],
     tip: "Trên máy tính bảng khi đứng dọc, bấm nút Toàn màn hình ở thanh bên hoặc Ctrl+K gõ 'toan man hinh' để tận dụng 100% diện tích màn hình.",
@@ -154,7 +156,7 @@ export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
       { label: "Bộ 9 Sổ tay Hướng dẫn mẫu", detail: "Đã dựng sẵn hình 2D/3D/Đồ thị sống trong thư mục '📘 Sổ tay Hướng dẫn & Thực hành mẫu' để bạn thử ngay." },
       { label: "Đổi Bìa Sổ tay (BoardCoverArt)", detail: "Chọn hoạ tiết ô ly/chấm bi/hình học, màu bìa pastel/đậm, bố cục dải màu và icon sticker môn học." },
       { label: "Thùng rác an toàn", detail: "Sổ tay xoá nhầm được giữ trong Thùng rác để khôi phục lại, chỉ mất hẳn khi bạn bấm Xoá vĩnh viễn." },
-      { label: "Sắp xếp & Tìm kiếm nhanh", detail: "Lọc sổ tay theo ngày cập nhật, tên A–Z và tìm không phân biệt dấu tiếng Việt." },
+      { label: "Sắp xếp, Tìm kiếm & Khôi phục phiên làm việc", detail: "Tắt mở lại app tự quay về đúng sổ tay, trang và góc nhìn; mở menu Sổ tay giữ nguyên thư mục đang mở thay vì nhảy về Tất cả bảng." },
     ],
     tip: "Hãy tạo thư mục theo từng Lớp (10, 11, 12) rồi tạo thư mục con theo từng Chương để tìm bài giảng trên lớp chỉ trong 2 giây.",
   },
@@ -212,13 +214,13 @@ export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     ],
     pcSteps: [
       "Bấm P (Bút tự do), B (Bút máy nét thanh đậm), hoặc bấm mũi tên ▾ cạnh nút Bút để chọn Bút chì (2), Dạ quang (3), Bút lông (4), Nét đứt (5).",
-      "Bật/Tắt Tự nắn hình trong Cài đặt: vẽ phác một đoạn thẳng, hình tròn hay tam giác rồi giữ yên chuột/bút khoảng 0,34 giây — nét vẽ tự nắn thẳng đẹp.",
+      "Bật/Tắt Tự nắn hình trong Cài đặt (có thanh kéo chỉnh thời gian giữ từ 0,20s đến 1,20s): vẽ phác một đoạn thẳng, hình tròn hay tam giác rồi giữ yên đầu bút — nét vẽ tự nắn thẳng đẹp.",
       "Bấm E chọn Cục tẩy rồi quét qua nét cần xoá (tẩy theo khoảng cách va chạm từng đoạn, không làm mất hình xung quanh).",
     ],
     tabletSteps: [
       "Bật nút 'Chỉ bút Stylus' (biểu tượng ngòi bút chống tay) ngay trên thanh công cụ: mọi chạm từ lòng bàn tay/ngón tay sẽ bị bỏ qua khi vẽ, chỉ nhận đầu bút S Pen / Stylus.",
       "Dùng 2 ngón tay để cuộn/zoom bảng ngay cả khi đang ở chế độ Bút viết.",
-      "Hỗ trợ đa chuẩn bút cảm ứng (S Pen, Surface Pen, USI, Wacom/Huion 2 nút): giữ nút hông chính để Tẩy/Lasso/Pan tạm thời (mặc định là Tẩy), nút hông phụ 2-nút để Kéo bảng, lật ngược đầu tẩy vật lý đuôi bút để xoá ngay, và nhả nút giữa nét vẫn viết tiếp mượt mà.",
+      "Hỗ trợ đa chuẩn bút cảm ứng (S Pen, Surface Pen, USI, Wacom/Huion 2 nút): giữ nút hông chính để Tẩy liên tục qua nhiều nét vẽ mà không cần nhấc bút lên hạ xuống, nút hông phụ 2-nút để Kéo bảng, lật ngược đầu tẩy vật lý đuôi bút để xoá ngay, và nhả nút sẽ quay lại Bút mượt mà.",
     ],
     highlights: [
       { label: "Mực Vector phóng to không rỗ", detail: "Khác với ảnh bitmap, nét viết bằng PhysBoard được nội suy đường cong Bezier sắc nét ở mọi mức Zoom." },
@@ -605,7 +607,7 @@ export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
       "Khi dạy Cônic (Elip, Parabol, Hypebol) lớp 10: mở Hàm số ▾ → chạm ngay pill 'Elip / Parabol / Hypebol' rồi nhập a, b hoặc p.",
     ],
     highlights: [
-      { label: "Tham số m động thời gian thực", detail: "Hỗ trợ đồng thời nhiều tham số (a, b, m...) kèm giới hạn min/max và bước nhảy tuỳ chỉnh." },
+      { label: "Tham số m động thời gian thực", detail: "Hỗ trợ đồng thời nhiều tham số (a, b, m...); tự tạo/cập nhật thanh trượt khi thêm tham số trực tiếp vào phương trình trên bảng và tự xoá thanh trượt khi xoá đồ thị hoặc hệ trục Oxy." },
       { label: "Đổi vạch chia π 1 chạm", detail: "Chuyển trục hoành sang …, -π, -π/2, 0, π/2, π, 2π… cực chuẩn cho hàm sin, cos, tan và dao động điều hoà." },
       { label: "Hệ Bất phương trình tô/gạch miền nghiệm", detail: "Minh hoạ bài toán Quy hoạch tuyến tính Toán 10 rõ nét từng nửa mặt phẳng." },
       { label: "Ba đường Cônic chuẩn sách giáo khoa", detail: "Tự động vẽ kèm tiêu điểm F₁, F₂, đường chuẩn và hai đường tiệm cận của Hypebol." },
@@ -766,8 +768,8 @@ export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     summary:
       "Tất cả tiện ích sư phạm hoàn chỉnh: Chèn PDF nhiều trang; Cắt câu hỏi bằng tay / Ctrl+V / AI Tự nhận diện câu hỏi trên 1 hay nhiều trang & Ghép câu vắt qua 2 trang; Xuất PDF A4; Đồng hồ & Gọi tên học sinh; Phím tắt Ctrl+K; Tự cập nhật & Báo lỗi qua Zalo 0853769246.",
     callouts: [
-      { num: 1, label: "Công cụ ✂ Cắt đề & AI Tự tách câu hỏi", desc: "Mở PDF/Ảnh hoặc dán Ctrl+V → kéo khung cắt tay hoặc bấm AI Tự nhận diện câu hỏi, ghép câu vắt trang, chèn hàng loạt chỉnh khoảng cách." },
-      { num: 2, label: "Xuất PDF / PNG & Công cụ Lớp học", desc: "Xuất PDF chọn trang/tất cả/dải trang trên nền trắng sạch; Đồng hồ đếm ngược có chuông & Vòng quay gọi tên không trùng." },
+      { num: 1, label: "Cắt đề PDF/Ảnh & Quét nối vắt trang", desc: "Tự động nhận diện câu hỏi, nút Làm nét đề cho ảnh scan mờ, 6 mức chừa chỗ lời giải + tự ghép câu có hình vẽ/đáp án A-B-C-D vắt qua 2 trang PDF." },
+      { num: 2, label: "Xuất PDF / PNG, Lưu trực tiếp & Công cụ Lớp học", desc: "Xuất PDF lưu thẳng vào Downloads trên Windows/Android kèm thông báo bấm mở vị trí lưu; Đồng hồ đếm ngược có chuông & Vòng quay gọi tên." },
       { num: 3, label: "Cửa sổ Lệnh Ctrl+K & Cài đặt Ẩn/Hiện nút + Báo lỗi Zalo", desc: "Gán lại phím tắt tuỳ ý, tắt bớt công cụ không dùng, kiểm tra cập nhật và nhắn trực tiếp tác giả qua Zalo 0853769246." },
     ],
     pcSteps: [
@@ -782,13 +784,23 @@ export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     ],
     highlights: [
       { label: "AI Nhận diện câu hỏi ONNX + OCR Offline", detail: "Tự khoanh sẵn Câu 1, Câu 2, Câu 3... và căn khoảng hở vừa đủ chỗ để viết lời giải ngay dưới mỗi câu." },
-      { label: "Ghép câu hỏi vắt qua 2 trang PDF", detail: "Tự động nối phần đầu ở cuối trang trước với phần cuối ở đầu trang sau thành 1 khối thống nhất." },
+      { label: "Ghép câu hỏi vắt qua 2 trang PDF & Lọc rác", detail: "Tự động nối phần đầu ở cuối trang trước với phần hình vẽ/đáp án A-B-C-D ở đầu trang sau, chống cắt lẹm mép trái, lọc tiêu đề in hoa rác và bảo vệ không cắt ngang trang A4." },
+      { label: "Lưu file trực tiếp & Thông báo mở vị trí lưu", detail: "Trên Windows (.exe) và Android (.apk), file PDF/Sao lưu được lưu thẳng vào thư mục Downloads và hiện thông báo nổi bấm để mở ngay tệp/thư mục." },
       { label: "Hỗ trợ PDF scan JBIG2/JPX tốc độ cao", detail: "Tích hợp sẵn nhân WASM & font offline giúp mở đề thi scan nặng 100 trang ngay cả khi không có mạng." },
       { label: "Liên hệ trực tiếp tác giả qua Zalo", detail: "Hỗ trợ nhanh cho giáo viên qua số Zalo 0853769246 ngay trong tab Báo lỗi." },
     ],
     tip: "Khi cắt đề kiểm tra 40–50 câu trắc nghiệm, hãy dùng tính năng 'Quét nhiều trang hàng loạt' + chỉnh khoảng cách 'Rộng' để tự động trải đều toàn bộ đề lên các trang A4 trong 1 lần bấm!",
   },
 ];
+
+export const IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = RAW_IN_APP_GUIDE_CHAPTERS.map((ch) => ({
+  ...ch,
+  screenshotSrc: `./guide-shots/${ch.id}-s1.webp`,
+  callouts: ch.callouts.map((c) => ({
+    ...c,
+    screenshotSrc: `./guide-shots/${ch.id}-s${c.num}.webp`,
+  })),
+}));
 
 // ============================================================================
 // 2. 14 Chương Sách PDF Cẩm nang Toàn tập (PhysBoard-Cam-Nang-Toan-Tap.pdf)
@@ -2105,6 +2117,32 @@ export const COMPLETE_FEATURE_CATALOG: FeatureCatalogEntry[] = [
     pcHowTo: "Mở 🎓 Hướng dẫn để xem 20 chuyên đề minh hoạ, tra cứu 100% công cụ hoặc bấm '📄 Đọc / Tải Sách PDF Cẩm nang'. Khi cần hỗ trợ nhanh hoặc báo lỗi, mở thẻ Báo lỗi bấm 'Nhắn Zalo (0853 769 246)'. Nếu muốn mời tác giả ly cà phê, mở Cài đặt → ☕ Ủng hộ tác giả để quét mã VietQR BIDV (8823225739).",
     tabletHowTo: "Chạm nút 'Liên hệ Zalo (0853769246)' ngay trong mục Báo lỗi để gửi ảnh chụp màn hình trực tiếp, hoặc mở Cài đặt → ☕ Ủng hộ tác giả để quét/tải mã VietQR BIDV.",
     resultDesc: "Dễ dàng tra cứu mọi lúc không cần mạng và được hỗ trợ kỹ thuật nhanh chóng.",
+    guideChapterId: "20-pdf-crop-classroom-settings",
+  },
+  {
+    id: "feat-canvas-scrollbar",
+    chapterNum: 1,
+    categoryLabel: "Điều hướng Bảng",
+    icon: "↕",
+    name: "Thanh kéo cuộn nhanh dọc (CanvasScrollbar)",
+    whereToFind: "Mép phải vùng bảng viết (tự hiện khi bảng A4 có nhiều trang hoặc bảng vô hạn có nội dung trải dài)",
+    shortcut: "—",
+    pcHowTo: "Kéo con trượt ở mép phải hoặc bấm vào vị trí bất kỳ trên rãnh thanh cuộn để nhảy nhanh qua nhiều trang A4 kèm nhãn Trang X/Y.",
+    tabletHowTo: "Chạm giữ kéo thanh trượt dọc ở mép phải bằng ngón tay hoặc bút Stylus để lướt nhanh lên xuống toàn bộ bài giảng.",
+    resultDesc: "Di chuyển qua lại hàng chục trang bài giảng chỉ trong một thao tác kéo.",
+    guideChapterId: "01-interface-navigation",
+  },
+  {
+    id: "feat-export-native-toast",
+    chapterNum: 14,
+    categoryLabel: "Xuất & Lưu tệp",
+    icon: "📂",
+    name: "Lưu trực tiếp Downloads (Windows/Android) & Thông báo bấm mở vị trí lưu",
+    whereToFind: "Xuất PDF / Sao lưu dữ liệu (.physbackup.json) → Thông báo nổi ở cạnh dưới màn hình",
+    shortcut: "—",
+    pcHowTo: "Sau khi xuất PDF hoặc sao lưu trên Windows (.exe), file tự lưu vào thư mục Downloads và hiện thông báo bấm 'Mở vị trí' để mở File Explorer trỏ đúng file.",
+    tabletHowTo: "Trên Android (.apk), file xuất được ghi thẳng vào thư mục Downloads của máy (MediaStore) kèm thông báo bấm 'Mở tệp' để mở xem ngay.",
+    resultDesc: "Xuất và tìm lại file đã lưu nhanh chóng trên cả máy tính và điện thoại/máy tính bảng.",
     guideChapterId: "20-pdf-crop-classroom-settings",
   },
 ];

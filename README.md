@@ -1,6 +1,6 @@
 <div align="center">
   <img src="assets/logo.png" alt="PhysBoard Logo" width="116" height="116" />
-  <h1>PhysBoard v1.4.14</h1>
+  <h1>PhysBoard v1.4.15</h1>
   <p>
     <strong>Bảng trắng tương tác toàn diện dạy Toán · Vật lý · Hoá học THPT (GDPT 2018)</strong><br />
     <em>Chạy mượt mà trên Windows (<code>.exe</code>), Android (<code>.apk</code>) &amp; Trình duyệt — Hoạt động 100% Offline, không cần đăng nhập</em>
@@ -309,6 +309,7 @@ Bấm **`Ctrl+K`** để tra cứu mọi chức năng bằng tiếng Việt khô
 ### 13.3. Cài đặt Mô-đun (Lego), Tự động cập nhật & Báo lỗi trực tiếp
 - **Bố cục Mô-đun (Lego) & Ẩn/Hiện Công cụ:** Tự do bật/tắt từng nút công cụ theo môn dạy để giao diện luôn thoáng gọn.
 - **Tự động cập nhật 1 chạm:** Kiểm tra bản mới, tải ngầm hiển thị `%` tiến trình và cài đặt trực tiếp trên cả **Windows (`.exe`)** và **Android (`.apk`)**.
+- **📖 Hướng dẫn minh hoạ từng bước & Cẩm nang PDF offline:** Tích hợp sẵn **20 chuyên đề** với **62 ảnh chụp riêng cho từng bước** (không chồng chéo nhãn), kết hợp **9 sổ tay thực hành tương tác** và tài liệu PDF A4 tải về dùng offline tại [`docs/PhysBoard-Cam-Nang-Toan-Tap.pdf`](docs/PhysBoard-Cam-Nang-Toan-Tap.pdf).
 - **🐛 Báo lỗi & Góp ý ngay trong ứng dụng:** Gửi nhanh phản hồi kèm thông số phiên bản qua **GitHub Issues**, **Email** hoặc **Copy báo cáo** chỉ trong vài giây.
 
 <div align="center">

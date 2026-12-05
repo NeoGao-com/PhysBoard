@@ -59,15 +59,22 @@ test.describe("Comprehensive Guides, 9 Tutorial Notebooks & Complete PDF Manual"
       ).toBe(true);
     }
 
-    // Verify all 20 guide screenshots exist and are non-empty
+    // Verify all 62 per-step guide screenshots exist and are non-empty
     let totalBytes = 0;
+    let totalStepShots = 0;
     for (const ch of IN_APP_GUIDE_CHAPTERS) {
-      const shotAbs = path.join(ROOT, "public", ch.screenshotSrc.replace(/^\.\//, ""));
-      expect(fs.existsSync(shotAbs), `Missing screenshot: ${shotAbs}`).toBe(true);
-      const stat = fs.statSync(shotAbs);
-      expect(stat.size).toBeGreaterThan(5_000);
-      totalBytes += stat.size;
+      expect(ch.callouts.length).toBeGreaterThanOrEqual(3);
+      for (const c of ch.callouts) {
+        const src = c.screenshotSrc || ch.screenshotSrc;
+        const shotAbs = path.join(ROOT, "public", src.replace(/^\.\//, ""));
+        expect(fs.existsSync(shotAbs), `Missing step screenshot: ${shotAbs}`).toBe(true);
+        const stat = fs.statSync(shotAbs);
+        expect(stat.size).toBeGreaterThan(5_000);
+        totalBytes += stat.size;
+        totalStepShots++;
+      }
     }
+    expect(totalStepShots).toBeGreaterThanOrEqual(62);
 
     // Verify both PDF copies exist and are compact
     const docsPdf = path.join(ROOT, "docs", "PhysBoard-Cam-Nang-Toan-Tap.pdf");

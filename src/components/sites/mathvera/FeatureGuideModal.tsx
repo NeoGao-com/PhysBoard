@@ -57,7 +57,12 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
   const [activeIdx, setActiveIdx] = useState(0);
   const [chapterQuery, setChapterQuery] = useState("");
   const [mediaView, setMediaView] = useState<"image" | "video">("image");
-  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxShot, setLightboxShot] = useState<{
+    src: string;
+    num: number;
+    label: string;
+    desc: string;
+  } | null>(null);
 
   const [catalogQuery, setCatalogQuery] = useState("");
   const [catalogChapterFilter, setCatalogChapterFilter] = useState<number | "all">("all");
@@ -106,7 +111,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
   }, [catalogQuery, catalogChapterFilter]);
 
   const handleClose = useCallback(() => {
-    setLightboxOpen(false);
+    setLightboxShot(null);
     markFeatureGuideSeen(dontShowOnStartup);
     onClose();
   }, [dontShowOnStartup, onClose]);
@@ -114,12 +119,13 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
   const selectChapter = useCallback((idx: number) => {
     setActiveIdx(idx);
     setMediaView("image");
-    setLightboxOpen(false);
+    setLightboxShot(null);
   }, []);
 
   const handlePrev = useCallback(() => {
     setActiveIdx((i) => Math.max(0, i - 1));
     setMediaView("image");
+    setLightboxShot(null);
   }, []);
 
   const handleNext = useCallback(() => {
@@ -128,6 +134,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
     } else {
       setActiveIdx((i) => Math.min(total - 1, i + 1));
       setMediaView("image");
+      setLightboxShot(null);
     }
   }, [activeIdx, total, handleClose]);
 
@@ -136,18 +143,18 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        if (lightboxOpen) {
-          setLightboxOpen(false);
+        if (lightboxShot) {
+          setLightboxShot(null);
         } else {
           handleClose();
         }
-      } else if (mode === "chapters" && !lightboxOpen && e.key === "ArrowRight") {
+      } else if (mode === "chapters" && !lightboxShot && e.key === "ArrowRight") {
         const activeTag = document.activeElement?.tagName;
         if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
         e.stopPropagation();
         setActiveIdx((i) => Math.min(total - 1, i + 1));
         setMediaView("image");
-      } else if (mode === "chapters" && !lightboxOpen && e.key === "ArrowLeft") {
+      } else if (mode === "chapters" && !lightboxShot && e.key === "ArrowLeft") {
         const activeTag = document.activeElement?.tagName;
         if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
         e.stopPropagation();
@@ -157,7 +164,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, total, mode, lightboxOpen, handleClose]);
+  }, [open, total, mode, lightboxShot, handleClose]);
 
   if (!open) return null;
 
@@ -608,7 +615,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                       cursor: "pointer",
                     }}
                   >
-                    🖼 Ảnh minh hoạ đánh số ①②③
+                    🖼 Hình minh hoạ từng bước ({chapter.callouts.length} ảnh)
                   </button>
                   {chapter.videoSrc && (
                     <button
@@ -629,29 +636,10 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                     </button>
                   )}
                 </div>
-
-                {mediaView === "image" && (
-                  <button
-                    type="button"
-                    onClick={() => setLightboxOpen(true)}
-                    style={{
-                      padding: "4px 10px",
-                      borderRadius: 8,
-                      border: "1px solid #cbd5e1",
-                      background: "#ffffff",
-                      color: "#334155",
-                      fontSize: 11.5,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
-                  >
-                    🔍 Bấm ảnh để phóng to
-                  </button>
-                )}
               </div>
 
-              <div className="fg-media-shell">
-                {mediaView === "video" && chapter.videoSrc ? (
+              {mediaView === "video" && chapter.videoSrc ? (
+                <div className="fg-media-shell">
                   <video
                     key={chapter.id}
                     src={chapter.videoSrc}
@@ -663,58 +651,119 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                     preload="auto"
                     data-testid="feature-guide-video"
                   />
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    key={chapter.screenshotSrc}
-                    src={chapter.screenshotSrc}
-                    alt={chapter.title}
-                    data-testid="feature-guide-screenshot"
-                    onClick={() => setLightboxOpen(true)}
-                    style={{ cursor: "zoom-in" }}
-                  />
-                )}
-              </div>
-
-              {/* Callouts Legend ① ② ③ */}
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 6,
-                  padding: "9px 11px",
-                  borderRadius: 10,
-                  background: "#f8fafc",
-                  border: "1px solid #e2e8f0",
-                }}
-              >
-                {chapter.callouts.map((c) => (
-                  <div key={c.num} style={{ display: "flex", gap: 7, alignItems: "flex-start", fontSize: 12 }}>
-                    <span
-                      style={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: 999,
-                        background: "#dc2626",
-                        color: "#ffffff",
-                        fontSize: 11,
-                        fontWeight: 800,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                        marginTop: 1,
-                      }}
-                    >
-                      {c.num}
-                    </span>
-                    <div>
-                      <div style={{ fontWeight: 700, color: "#0f172a" }}>{c.label}</div>
-                      <div style={{ color: "#475569", lineHeight: 1.4 }}>{c.desc}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                  {chapter.callouts.map((c, idx) => {
+                    const stepSrc = c.screenshotSrc || `./guide-shots/${chapter.id}-s${c.num}.webp`;
+                    return (
+                      <div
+                        key={c.num}
+                        data-guide-step-card={c.num}
+                        style={{
+                          borderRadius: 12,
+                          border: "1px solid #e2e8f0",
+                          background: "#f8fafc",
+                          overflow: "hidden",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            justifyContent: "space-between",
+                            gap: 10,
+                            padding: "9px 12px",
+                            borderBottom: "1px solid #e2e8f0",
+                            background: "#ffffff",
+                          }}
+                        >
+                          <div style={{ display: "flex", alignItems: "flex-start", gap: 8, minWidth: 0 }}>
+                            <span
+                              style={{
+                                width: 22,
+                                height: 22,
+                                borderRadius: 999,
+                                background: "#dc2626",
+                                color: "#ffffff",
+                                fontSize: 11.5,
+                                fontWeight: 800,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                flexShrink: 0,
+                                marginTop: 1,
+                              }}
+                            >
+                              {c.num}
+                            </span>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>
+                                Bước {c.num}: {c.label}
+                              </div>
+                              <div style={{ fontSize: 12, color: "#475569", lineHeight: 1.45, marginTop: 2 }}>
+                                {c.desc}
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setLightboxShot({
+                                src: stepSrc,
+                                num: c.num,
+                                label: c.label,
+                                desc: c.desc,
+                              })
+                            }
+                            style={{
+                              padding: "4px 9px",
+                              borderRadius: 7,
+                              border: "1px solid #cbd5e1",
+                              background: "#f8fafc",
+                              color: "#334155",
+                              fontSize: 11,
+                              fontWeight: 600,
+                              cursor: "pointer",
+                              flexShrink: 0,
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            🔍 Phóng to
+                          </button>
+                        </div>
+                        <div style={{ padding: 8, background: "#f1f5f9" }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            key={stepSrc}
+                            src={stepSrc}
+                            alt={`${chapter.title} - Bước ${c.num}: ${c.label}`}
+                            data-testid={idx === 0 ? "feature-guide-screenshot" : undefined}
+                            data-guide-step-shot={c.num}
+                            onClick={() =>
+                              setLightboxShot({
+                                src: stepSrc,
+                                num: c.num,
+                                label: c.label,
+                                desc: c.desc,
+                              })
+                            }
+                            style={{
+                              width: "100%",
+                              height: "auto",
+                              display: "block",
+                              borderRadius: 8,
+                              border: "1px solid #cbd5e1",
+                              cursor: "zoom-in",
+                              background: "#ffffff",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* PC vs Tablet Steps */}
               <div className="fg-two-col">
@@ -1142,9 +1191,9 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
       </div>
 
       {/* Click-to-zoom Image Lightbox */}
-      {lightboxOpen && (
+      {lightboxShot && (
         <div
-          onClick={() => setLightboxOpen(false)}
+          onClick={() => setLightboxShot(null)}
           style={{
             position: "fixed",
             inset: 0,
@@ -1160,18 +1209,109 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={chapter.screenshotSrc}
-            alt={chapter.title}
+            src={lightboxShot.src}
+            alt={`${chapter.title} - Bước ${lightboxShot.num}`}
+            onClick={(e) => e.stopPropagation()}
             style={{
               maxWidth: "96vw",
-              maxHeight: "84vh",
+              maxHeight: "78vh",
               borderRadius: 12,
               background: "#ffffff",
               boxShadow: "0 20px 60px rgba(0,0,0,0.45)",
             }}
           />
-          <div style={{ color: "#e2e8f0", fontSize: 13, fontWeight: 600 }}>
-            {chapter.title} &bull; Bấm bất kỳ đâu hoặc nhấn Esc để thu nhỏ
+          <div style={{ color: "#f8fafc", fontSize: 13.5, fontWeight: 700, textAlign: "center" }}>
+            Bước {lightboxShot.num}: {lightboxShot.label}
+          </div>
+          <div style={{ color: "#cbd5e1", fontSize: 12, textAlign: "center", maxWidth: 760 }}>
+            {lightboxShot.desc}
+          </div>
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}
+          >
+            {(() => {
+              const curIdx = chapter.callouts.findIndex((c) => c.num === lightboxShot.num);
+              const prevCallout = curIdx > 0 ? chapter.callouts[curIdx - 1] : null;
+              const nextCallout =
+                curIdx >= 0 && curIdx < chapter.callouts.length - 1
+                  ? chapter.callouts[curIdx + 1]
+                  : null;
+              return (
+                <>
+                  <button
+                    type="button"
+                    disabled={!prevCallout}
+                    onClick={() => {
+                      if (!prevCallout) return;
+                      setLightboxShot({
+                        src:
+                          prevCallout.screenshotSrc ||
+                          `./guide-shots/${chapter.id}-s${prevCallout.num}.webp`,
+                        num: prevCallout.num,
+                        label: prevCallout.label,
+                        desc: prevCallout.desc,
+                      });
+                    }}
+                    style={{
+                      padding: "5px 12px",
+                      borderRadius: 8,
+                      border: "1px solid rgba(255,255,255,0.25)",
+                      background: prevCallout ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.05)",
+                      color: prevCallout ? "#ffffff" : "#64748b",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: prevCallout ? "pointer" : "not-allowed",
+                    }}
+                  >
+                    ← Bước trước
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxShot(null)}
+                    style={{
+                      padding: "5px 12px",
+                      borderRadius: 8,
+                      border: "1px solid rgba(255,255,255,0.25)",
+                      background: "rgba(255,255,255,0.14)",
+                      color: "#ffffff",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Đóng (Esc)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!nextCallout}
+                    onClick={() => {
+                      if (!nextCallout) return;
+                      setLightboxShot({
+                        src:
+                          nextCallout.screenshotSrc ||
+                          `./guide-shots/${chapter.id}-s${nextCallout.num}.webp`,
+                        num: nextCallout.num,
+                        label: nextCallout.label,
+                        desc: nextCallout.desc,
+                      });
+                    }}
+                    style={{
+                      padding: "5px 12px",
+                      borderRadius: 8,
+                      border: "1px solid rgba(255,255,255,0.25)",
+                      background: nextCallout ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.05)",
+                      color: nextCallout ? "#ffffff" : "#64748b",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: nextCallout ? "pointer" : "not-allowed",
+                    }}
+                  >
+                    Bước tiếp →
+                  </button>
+                </>
+              );
+            })()}
           </div>
         </div>
       )}

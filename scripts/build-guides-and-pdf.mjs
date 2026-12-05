@@ -155,23 +155,27 @@ function escapeXml(str) {
 }
 
 /**
- * Draws rounded red/blue highlight boxes and numbered circles ①②③④ onto a 1440x900 PNG buffer.
- * Each item: { num, box: { x, y, width, height }, badgeCorner?: "tl"|"tr"|"bl"|"br"|"left"|"right", color?: string }
+ * Draws rounded red/blue highlight boxes and numbered circles ①②③④ onto a 1440x900 CSS screenshot,
+ * saving crisp 1280x800 WebP output so 62 per-step images remain fast and compact.
  */
 async function annotateAndSaveWebp(rawPngBuf, calloutBoxes, outWebpPath) {
-  const W = 1440;
-  const H = 900;
-  const base1440 = await sharp(rawPngBuf).resize(W, H).png().toBuffer();
+  const SRC_W = 1440;
+  const SRC_H = 900;
+  const W = 1280;
+  const H = 800;
+  const sx = W / SRC_W;
+  const sy = H / SRC_H;
+  const baseImg = await sharp(rawPngBuf).resize(W, H).png().toBuffer();
 
   const svgShapes = calloutBoxes
     .filter((c) => c && c.box && c.box.width > 2 && c.box.height > 2)
     .map((c) => {
       const color = c.color || (c.num % 2 === 1 ? "#dc2626" : "#2563eb");
       const pad = 4;
-      const rx = Math.max(2, c.box.x - pad);
-      const ry = Math.max(2, c.box.y - pad);
-      const rw = Math.min(W - rx - 2, c.box.width + pad * 2);
-      const rh = Math.min(H - ry - 2, c.box.height + pad * 2);
+      const rx = Math.max(2, c.box.x * sx - pad);
+      const ry = Math.max(2, c.box.y * sy - pad);
+      const rw = Math.min(W - rx - 2, c.box.width * sx + pad * 2);
+      const rh = Math.min(H - ry - 2, c.box.height * sy + pad * 2);
 
       let bx = rx + rw + 4;
       let by = ry - 6;
@@ -199,8 +203,8 @@ async function annotateAndSaveWebp(rawPngBuf, calloutBoxes, outWebpPath) {
         by = ry + rh / 2;
       }
 
-      bx = Math.max(20, Math.min(W - 20, bx));
-      by = Math.max(20, Math.min(H - 20, by));
+      bx = Math.max(18, Math.min(W - 18, bx));
+      by = Math.max(18, Math.min(H - 18, by));
 
       return `
         <rect x="${rx.toFixed(1)}" y="${ry.toFixed(1)}" width="${rw.toFixed(1)}" height="${rh.toFixed(1)}"
@@ -216,10 +220,20 @@ async function annotateAndSaveWebp(rawPngBuf, calloutBoxes, outWebpPath) {
 
   const overlaySvg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${svgShapes}</svg>`;
 
-  await sharp(base1440)
+  await sharp(baseImg)
     .composite([{ input: Buffer.from(overlaySvg), top: 0, left: 0 }])
-    .webp({ quality: 86 })
+    .webp({ quality: 80 })
     .toFile(outWebpPath);
+}
+
+function unionBoxes(...boxes) {
+  const valid = boxes.filter((b) => b && b.width > 0 && b.height > 0);
+  if (valid.length === 0) return null;
+  const x0 = Math.min(...valid.map((b) => b.x));
+  const y0 = Math.min(...valid.map((b) => b.y));
+  const x1 = Math.max(...valid.map((b) => b.x + b.width));
+  const y1 = Math.max(...valid.map((b) => b.y + b.height));
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
 async function boxOf(locator) {
@@ -259,6 +273,7 @@ async function openRoom(page, baseUrl, roomId) {
     waitUntil: "networkidle",
   });
   await page.waitForSelector('svg[data-wb-canvas="true"]', { timeout: 25000 });
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   await page.waitForTimeout(700);
 }
 
@@ -271,13 +286,21 @@ async function resetRoomStorageFirstTime(page, baseUrl) {
   });
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForSelector('svg[data-wb-canvas="true"]', { timeout: 25000 });
+  await page.addStyleTag({ content: "nextjs-portal { display: none !important; }" });
   await page.waitForTimeout(1600);
 }
 
 // ---------------------------------------------------------------------------
-// Capture All 20 Annotated Scenes
+// Capture All 62 Dedicated Per-Step Annotated Scenes
 // ---------------------------------------------------------------------------
 async function captureAllScenes(browser, baseUrl) {
+  // Remove stale combined screenshots so only clean per-step images remain
+  for (const existing of fs.readdirSync(GUIDE_SHOTS_DIR)) {
+    if (existing.endsWith(".webp")) {
+      fs.unlinkSync(path.join(GUIDE_SHOTS_DIR, existing));
+    }
+  }
+
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     deviceScaleFactor: 2,
@@ -286,329 +309,352 @@ async function captureAllScenes(browser, baseUrl) {
 
   // Trigger initial tutorial notebook seeding on default board
   await resetRoomStorageFirstTime(page, baseUrl);
-  // Wait briefly for IndexedDB tutorial notebooks seeding to finish
   await page.waitForTimeout(1600);
 
-  const shotPath = (id) => path.join(GUIDE_SHOTS_DIR, `${id}.webp`);
+  const stepShot = (id, num) => path.join(GUIDE_SHOTS_DIR, `${id}-s${num}.webp`);
 
-  // 01. Interface & Navigation
+  // 01. Interface & Navigation (4 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_02_plane_2d");
     await page.waitForTimeout(500);
-    const bToolbar = await boxOf(page.locator('[data-wb-toolbar="true"]'));
-    const bSidebar = await boxOf(page.locator('[data-wb-sidebar="true"], aside').first());
-    const bSelect = await boxOf(page.locator('button[data-tool="select"]').first());
-    const bHud = await boxOf(page.locator('[data-wb-hud="true"]').first());
     const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bToolbar || { x: 140, y: 0, width: 1290, height: 42 }, badgeCorner: "bl" },
-        { num: 2, box: bSidebar || { x: 0, y: 44, width: 150, height: 840 }, badgeCorner: "right" },
-        { num: 3, box: bSelect || { x: 160, y: 4, width: 160, height: 32 }, badgeCorner: "bottom" },
-        { num: 4, box: bHud || { x: 1270, y: 845, width: 155, height: 42 }, badgeCorner: "tl" },
-      ],
-      shotPath("01-interface-navigation")
-    );
-    console.log("✓ Captured 01-interface-navigation");
+    const bToolbar = await boxOf(page.locator('[data-wb-toolbar="true"]'));
+    const bSidebar = await boxOf(page.locator('[data-wb-page-sidebar="true"], aside').first());
+    const bUndo = await boxOf(page.locator('button[data-action="undo"]').first());
+    const bSelect = await boxOf(page.locator('button[data-tool="select"]').first());
+    const bCluster = unionBoxes(bUndo, bSelect);
+    const bHud = await boxOf(page.locator('[data-wb-hud="true"]').first());
+
+    await annotateAndSaveWebp(raw, [{ num: 1, box: bToolbar || { x: 4, y: 0, width: 1432, height: 42 }, badgeCorner: "bl" }], stepShot("01-interface-navigation", 1));
+    await annotateAndSaveWebp(raw, [{ num: 2, box: bSidebar || { x: 0, y: 42, width: 142, height: 856 }, badgeCorner: "right" }], stepShot("01-interface-navigation", 2));
+    await annotateAndSaveWebp(raw, [{ num: 3, box: bCluster || { x: 26, y: 4, width: 155, height: 34 }, badgeCorner: "bottom" }], stepShot("01-interface-navigation", 3));
+    await annotateAndSaveWebp(raw, [{ num: 4, box: bHud || { x: 1290, y: 845, width: 140, height: 44 }, badgeCorner: "tl" }], stepShot("01-interface-navigation", 4));
+    console.log("✓ Captured 01-interface-navigation (4 step images)");
   }
 
-  // 02. Home Notebooks & Nested Folders
+  // 02. Home Notebooks & Nested Folders (4 separate step shots)
   {
     await page.locator('[data-action="open-board-manager"]').first().click();
     await page.waitForTimeout(700);
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: { x: 8, y: 74, width: 168, height: 225 }, badgeCorner: "right" }], stepShot("02-home-notebooks-folders", 1));
+
     const tutFolderBtn = page.getByText("Sổ tay Hướng dẫn", { exact: false }).first();
     if (await tutFolderBtn.isVisible()) {
       await tutFolderBtn.click();
       await page.waitForTimeout(500);
     }
+    const raw2 = await page.screenshot();
     const bTutFolder = await boxOf(tutFolderBtn);
-    const bMoreBtn = await boxOf(page.locator('[title="Tuỳ chọn"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: { x: 8, y: 74, width: 162, height: 225 }, badgeCorner: "right" },
-        { num: 2, box: bTutFolder || { x: 10, y: 242, width: 155, height: 38 }, badgeCorner: "right" },
-        { num: 3, box: { x: 185, y: 74, width: 1235, height: 440 }, badgeCorner: "bl" },
-        { num: 4, box: bMoreBtn || { x: 1325, y: 18, width: 42, height: 38 }, badgeCorner: "bottom" },
-      ],
-      shotPath("02-home-notebooks-folders")
-    );
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bTutFolder || { x: 10, y: 242, width: 155, height: 38 }, badgeCorner: "right" }], stepShot("02-home-notebooks-folders", 2));
+    await annotateAndSaveWebp(raw2, [{ num: 3, box: { x: 185, y: 74, width: 1235, height: 440 }, badgeCorner: "bl" }], stepShot("02-home-notebooks-folders", 3));
+
+    const moreBtn = page.locator('[title="Tuỳ chọn"]').first();
+    if (await moreBtn.isVisible()) {
+      await moreBtn.click();
+      await page.waitForTimeout(350);
+    }
+    const raw4 = await page.screenshot();
+    const bMoreBtn = await boxOf(moreBtn);
+    const bMoreDrop = { x: 1105, y: 58, width: 278, height: 390 };
+    await annotateAndSaveWebp(raw4, [{ num: 4, box: unionBoxes(bMoreBtn, bMoreDrop) || bMoreDrop, badgeCorner: "left" }], stepShot("02-home-notebooks-folders", 4));
+
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(200);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
-    console.log("✓ Captured 02-home-notebooks-folders");
+    console.log("✓ Captured 02-home-notebooks-folders (4 step images)");
   }
 
-  // 03. Pages, A4 Portrait, Backgrounds & Lock
+  // 03. Pages, A4 Portrait, Backgrounds & Lock (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_09_exam_a4");
     await page.waitForTimeout(550);
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: { x: 4, y: 44, width: 136, height: 250 }, badgeCorner: "right" }], stepShot("03-pages-backgrounds-lock", 1));
+
+    await page.locator('button[data-action-open-settings="true"]').first().click();
+    await page.waitForTimeout(350);
+    const bgTab = page.locator('button:has-text("Khổ & Nền bảng")').first();
+    if (await bgTab.isVisible()) {
+      await bgTab.click();
+      await page.waitForTimeout(350);
+    }
+    const raw2 = await page.screenshot();
+    const bSettingsPanel = await boxOf(page.locator('[data-board-format-option="a4_portrait"]').first().locator("..").locator(".."));
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bSettingsPanel || { x: 420, y: 120, width: 680, height: 610 }, badgeCorner: "tr" }], stepShot("03-pages-backgrounds-lock", 2));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+
     await page.locator('button[data-tool="select"]').first().click();
     await page.waitForTimeout(200);
     await clickCenter(page, page.locator('[data-id="tut9_sample_q"] [data-wb-katex="true"]').first());
     await page.waitForTimeout(350);
-    const bSidebarPages = { x: 4, y: 68, width: 142, height: 250 };
-    const bA4Sheet = { x: 240, y: 60, width: 760, height: 730 };
+    const raw3 = await page.screenshot();
     const lockBar = await boxOf(page.locator('[data-wb-selection-bar="true"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bSidebarPages, badgeCorner: "right" },
-        { num: 2, box: bA4Sheet, badgeCorner: "tr", dashed: true },
-        { num: 3, box: lockBar || { x: 240, y: 830, width: 740, height: 52 }, badgeCorner: "top" },
-      ],
-      shotPath("03-pages-backgrounds-lock")
-    );
-    console.log("✓ Captured 03-pages-backgrounds-lock");
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: lockBar || { x: 240, y: 830, width: 740, height: 52 }, badgeCorner: "top" }], stepShot("03-pages-backgrounds-lock", 3));
+    console.log("✓ Captured 03-pages-backgrounds-lock (3 step images)");
   }
 
-  // 04. 6 Pens, Ink-to-Shape, Pen-Only & Eraser
+  // 04. 6 Pens, Ink-to-Shape, Pen-Only & Eraser (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_01_basics");
     await page.waitForTimeout(500);
     await page.locator('button[data-dropdown="pen"]').first().click();
     await page.waitForTimeout(400);
-    const bPenPopover = { x: 78, y: 44, width: 324, height: 365 };
-    const bEraser = await boxOf(page.locator('button[data-tool="erase"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bPenPopover, badgeCorner: "right" },
-        { num: 2, box: { x: 390, y: 315, width: 490, height: 185 }, badgeCorner: "br", dashed: true },
-        { num: 3, box: bEraser || { x: 180, y: 4, width: 64, height: 34 }, badgeCorner: "bottom" },
-      ],
-      shotPath("04-pens-inktoshape-stylus")
-    );
+    const raw1 = await page.screenshot();
+    const bPenPopover = (await boxOf(page.locator('[data-wb-portal-menu="true"]').first())) || { x: 135, y: 44, width: 324, height: 365 };
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bPenPopover, badgeCorner: "right" }], stepShot("04-pens-inktoshape-stylus", 1));
+
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 04-pens-inktoshape-stylus");
+    await page.waitForTimeout(250);
+    const raw2 = await page.screenshot();
+    const bInkGroup = (await boxOf(page.locator('[data-element-type="Ink"]').first())) || { x: 460, y: 230, width: 420, height: 170 };
+    const bPenOnly = await boxOf(page.locator('button[data-action="toggle-pen-only"]').first());
+    const bEraser = await boxOf(page.locator('button[data-tool="erase"]').first());
+    const bEraserCluster = unionBoxes(bPenOnly, bEraser);
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bInkGroup, badgeCorner: "tr", dashed: true }], stepShot("04-pens-inktoshape-stylus", 2));
+    await annotateAndSaveWebp(raw2, [{ num: 3, box: bEraserCluster || { x: 270, y: 4, width: 96, height: 34 }, badgeCorner: "bottom" }], stepShot("04-pens-inktoshape-stylus", 3));
+    console.log("✓ Captured 04-pens-inktoshape-stylus (3 step images)");
   }
 
-  // 05. Laser & Instruction Guide Bar
+  // 05. Laser & Instruction Guide Bar (3 separate step shots)
   {
     await page.locator('button[data-tool="ink:laser"]').first().click();
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(300);
+    const raw1 = await page.screenshot();
+    const bLaserBtn = await boxOf(page.locator('button[data-tool="ink:laser"]').first());
+    const bLaserGear = await boxOf(page.locator('button[data-action="laser-settings"]').first());
+    const bGuideBar = await boxOf(page.locator('[data-wb-instruction-guide="true"]').first());
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: unionBoxes(bLaserBtn, bLaserGear) || { x: 345, y: 4, width: 96, height: 34 }, badgeCorner: "bottom" }], stepShot("05-laser-guidebar", 1));
+    await annotateAndSaveWebp(raw1, [{ num: 3, box: bGuideBar || { x: 420, y: 50, width: 620, height: 34 }, badgeCorner: "bottom" }], stepShot("05-laser-guidebar", 3));
+
     await page.locator('button[data-action="laser-settings"]').first().click();
     await page.waitForTimeout(400);
-    const bLaserBtn = await boxOf(page.locator('button[data-tool="ink:laser"]').first());
-    const bGuideBar = await boxOf(page.locator('[data-wb-instruction-guide="true"]').first());
-    const bLaserModal = await boxOf(page.locator('[role="dialog"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bLaserBtn || { x: 365, y: 4, width: 95, height: 34 }, badgeCorner: "bottom" },
-        { num: 2, box: bLaserModal || { x: 460, y: 200, width: 520, height: 420 }, badgeCorner: "tr" },
-        { num: 3, box: bGuideBar || { x: 420, y: 50, width: 620, height: 34 }, badgeCorner: "bottom" },
-      ],
-      shotPath("05-laser-guidebar")
-    );
+    const raw2 = await page.screenshot();
+    const bLaserModal = await boxOf(page.locator('[role="dialog"] > div').first());
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bLaserModal || { x: 525, y: 215, width: 390, height: 470 }, badgeCorner: "tr" }], stepShot("05-laser-guidebar", 2));
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 05-laser-guidebar");
+    console.log("✓ Captured 05-laser-guidebar (3 step images)");
   }
 
-  // 06. Plane Basic: Point (A+/A-), Live Segment/Circle Measurement
+  // 06. Plane Basic: Point (A+/A-), Live Segment/Circle Measurement (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_02_plane_2d");
     await page.waitForTimeout(500);
-    // Draw a live segment preview in mid-drag (mousedown + mousemove without mouseup) to showcase live d = ... measurement!
+    const bPointBtn = await boxOf(page.locator('button[data-tool="point"]').first());
+    const bSegBtn = await boxOf(page.locator('button[data-tool="segment"]').first());
+    const bCircleBtn = await boxOf(page.locator('button[data-tool="circle"]').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: unionBoxes(bPointBtn, bSegBtn, bCircleBtn) || { x: 520, y: 4, width: 210, height: 34 }, badgeCorner: "bottom" }], stepShot("06-plane-points-lines-circles", 1));
+
     await page.locator('button[data-tool="segment"]').first().click();
     await page.mouse.move(900, 320);
     await page.mouse.down();
     await page.mouse.move(1140, 440, { steps: 10 });
     await page.waitForTimeout(250);
-    const bSegGroup = await boxOf(page.locator('button[data-tool="segment"]').first());
-    const bCircle = await boxOf(page.locator('[data-element-type="GeomCircle"]').first());
-    const raw = await page.screenshot();
+    const raw2 = await page.screenshot();
     await page.mouse.up();
     await page.waitForTimeout(200);
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bSegGroup || { x: 560, y: 4, width: 150, height: 34 }, badgeCorner: "bottom" },
-        { num: 2, box: { x: 890, y: 310, width: 270, height: 150 }, badgeCorner: "tr", dashed: true },
-        { num: 3, box: bCircle || { x: 785, y: 205, width: 215, height: 215 }, badgeCorner: "tl", dashed: true },
-      ],
-      shotPath("06-plane-points-lines-circles")
-    );
-    console.log("✓ Captured 06-plane-points-lines-circles");
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: { x: 890, y: 310, width: 270, height: 150 }, badgeCorner: "tr", dashed: true }], stepShot("06-plane-points-lines-circles", 2));
+
+    await page.locator('button[data-tool="select"]').first().click();
+    await page.waitForTimeout(200);
+    const ptLoc = page.locator('[data-element-type="Point"]').first();
+    if (await ptLoc.count()) {
+      await clickCenter(page, ptLoc);
+      await page.waitForTimeout(350);
+    }
+    const raw3 = await page.screenshot();
+    const bSelBar = await boxOf(page.locator('[data-wb-selection-bar="true"]').first());
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: bSelBar || { x: 350, y: 830, width: 700, height: 52 }, badgeCorner: "top" }], stepShot("06-plane-points-lines-circles", 3));
+    console.log("✓ Captured 06-plane-points-lines-circles (3 step images)");
   }
 
-  // 07. Polygons, Special Triangles/Quads & Flood Fill
+  // 07. Polygons, Special Triangles/Quads & Flood Fill (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_02_plane_2d");
-    await page.waitForTimeout(400);
-    await page.locator('button[data-dropdown="planeGeometry"]').first().click();
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(450);
     const bPoly = await boxOf(page.locator('button[data-tool="polygon"]').first());
-    const bMenu = await boxOf(page.locator('[data-wb-plane-menu="true"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bPoly || { x: 640, y: 4, width: 120, height: 34 }, badgeCorner: "bottom" },
-        { num: 2, box: bMenu || { x: 740, y: 48, width: 272, height: 420 }, badgeCorner: "right" },
-        { num: 3, box: { x: 460, y: 240, width: 280, height: 240 }, badgeCorner: "bl", dashed: true },
-      ],
-      shotPath("07-plane-polygons-fill")
-    );
-    await page.keyboard.press("Escape");
-    console.log("✓ Captured 07-plane-polygons-fill");
-  }
+    const bFill = await boxOf(page.locator('button[data-tool="floodFill"]').first());
+    const raw13 = await page.screenshot();
+    await annotateAndSaveWebp(raw13, [{ num: 1, box: unionBoxes(bPoly, bFill) || bPoly || { x: 660, y: 4, width: 140, height: 34 }, badgeCorner: "bottom" }], stepShot("07-plane-polygons-fill", 1));
+    await annotateAndSaveWebp(raw13, [{ num: 3, box: { x: 465, y: 205, width: 340, height: 255 }, badgeCorner: "bl", dashed: true }], stepShot("07-plane-polygons-fill", 3));
 
-  // 08. Triangle Lines, Centers & SGK Marks
-  {
-    await openRoom(page, baseUrl, "tut_02_plane_2d");
-    await page.waitForTimeout(450);
-    await page.locator('button[data-dropdown="planeGeometry"]').first().click();
-    await page.waitForTimeout(350);
-    const bMarks = await boxOf(page.locator('[data-wb-construct-marks="true"]').first());
-    const bMenu = await boxOf(page.locator('[data-wb-plane-menu="true"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bMenu ? { x: bMenu.x, y: bMenu.y + 80, width: bMenu.width, height: 170 } : { x: 740, y: 120, width: 272, height: 170 }, badgeCorner: "right" },
-        { num: 2, box: bMarks ? { x: bMarks.x - 10, y: bMarks.y - 6, width: 250, height: 28 } : { x: 745, y: 540, width: 250, height: 32 }, badgeCorner: "bottom" },
-        { num: 3, box: { x: 480, y: 230, width: 320, height: 260 }, badgeCorner: "left", dashed: true },
-      ],
-      shotPath("08-plane-centers-relations")
-    );
-    await page.keyboard.press("Escape");
-    console.log("✓ Captured 08-plane-centers-relations");
-  }
-
-  // 09. Plane Constructions (Intersect, Tangent, Bisector, Angle)
-  {
-    await openRoom(page, baseUrl, "tut_02_plane_2d");
-    await page.waitForTimeout(450);
     await page.locator('button[data-dropdown="planeGeometry"]').first().click();
     await page.waitForTimeout(350);
     const bMenu = await boxOf(page.locator('[data-wb-plane-menu="true"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bMenu ? { x: bMenu.x, y: bMenu.y + 230, width: bMenu.width, height: 250 } : { x: 740, y: 280, width: 272, height: 250 }, badgeCorner: "right" },
-        { num: 2, box: { x: 960, y: 310, width: 210, height: 210 }, badgeCorner: "br", dashed: true },
-        { num: 3, box: { x: 420, y: 50, width: 580, height: 34 }, badgeCorner: "bottom" },
-      ],
-      shotPath("09-plane-constructions")
-    );
+    const raw2 = await page.screenshot();
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bMenu ? { x: bMenu.x, y: bMenu.y, width: bMenu.width, height: 155 } : { x: 740, y: 48, width: 272, height: 155 }, badgeCorner: "right" }], stepShot("07-plane-polygons-fill", 2));
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 09-plane-constructions");
+    console.log("✓ Captured 07-plane-polygons-fill (3 step images)");
   }
 
-  // 10. Space 3D Solids & OrbitBar
+  // 08. Triangle Lines, Centers & SGK Marks (3 separate step shots)
+  {
+    await openRoom(page, baseUrl, "tut_02_plane_2d");
+    await page.waitForTimeout(450);
+    const raw3 = await page.screenshot();
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: { x: 465, y: 205, width: 340, height: 255 }, badgeCorner: "left", dashed: true }], stepShot("08-plane-centers-relations", 3));
+
+    await page.locator('button[data-dropdown="planeGeometry"]').first().click();
+    await page.waitForTimeout(350);
+    const bMenu = await boxOf(page.locator('[data-wb-plane-menu="true"]').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bMenu ? { x: bMenu.x, y: bMenu.y + 150, width: bMenu.width, height: 220 } : { x: 740, y: 195, width: 272, height: 220 }, badgeCorner: "right" }], stepShot("08-plane-centers-relations", 1));
+
+    const marksLoc = page.locator('[data-wb-construct-marks="true"]').first();
+    if (await marksLoc.count()) {
+      await marksLoc.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(200);
+    }
+    const bMarks = await boxOf(marksLoc);
+    const raw2 = await page.screenshot();
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bMarks ? { x: bMarks.x - 6, y: bMarks.y - 6, width: bMarks.width + 12, height: Math.max(30, bMarks.height + 12) } : { x: 745, y: 540, width: 250, height: 34 }, badgeCorner: "left" }], stepShot("08-plane-centers-relations", 2));
+    await page.keyboard.press("Escape");
+    console.log("✓ Captured 08-plane-centers-relations (3 step images)");
+  }
+
+  // 09. Plane Constructions (Intersect, Tangent, Bisector, Angle) (3 separate step shots)
+  {
+    await openRoom(page, baseUrl, "tut_02_plane_2d");
+    await page.waitForTimeout(450);
+    const raw3 = await page.screenshot();
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: { x: 760, y: 195, width: 240, height: 245 }, badgeCorner: "tr", dashed: true }], stepShot("09-plane-constructions", 3));
+
+    await page.locator('button[data-dropdown="planeGeometry"]').first().click();
+    await page.waitForTimeout(350);
+    const bMenu = await boxOf(page.locator('[data-wb-plane-menu="true"]').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bMenu ? { x: bMenu.x, y: bMenu.y + 290, width: bMenu.width, height: 320 } : { x: 740, y: 330, width: 272, height: 320 }, badgeCorner: "right" }], stepShot("09-plane-constructions", 1));
+
+    const angleMenuBtn = page.locator('[data-wb-plane-menu="true"] button:has-text("Góc theo số đo")').first();
+    if (await angleMenuBtn.count()) {
+      await angleMenuBtn.scrollIntoViewIfNeeded();
+      await angleMenuBtn.click();
+      await page.waitForTimeout(300);
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    const raw2 = await page.screenshot();
+    const bGuideBar = await boxOf(page.locator('[data-wb-instruction-guide="true"]').first());
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bGuideBar || { x: 360, y: 50, width: 620, height: 36 }, badgeCorner: "bottom" }], stepShot("09-plane-constructions", 2));
+    console.log("✓ Captured 09-plane-constructions (3 step images)");
+  }
+
+  // 10. Space 3D Solids & OrbitBar (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_03_space_3d");
     await page.waitForTimeout(550);
+    const solidLoc = page.locator('[data-element-type="Solid3D"]').first();
+    const bSolid = await boxOf(solidLoc);
+    const raw2 = await page.screenshot();
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bSolid || { x: 430, y: 220, width: 240, height: 260 }, badgeCorner: "bl", dashed: true }], stepShot("10-space-solids-orbit", 2));
+
+    await page.locator('button[data-dropdown="spaceGeometry"]').first().click();
+    await page.waitForTimeout(350);
+    const bSpaceMenu = await boxOf(page.locator('[data-wb-space-menu="true"]').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bSpaceMenu ? { x: bSpaceMenu.x, y: bSpaceMenu.y, width: bSpaceMenu.width, height: 260 } : { x: 780, y: 48, width: 340, height: 260 }, badgeCorner: "left" }], stepShot("10-space-solids-orbit", 1));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+
     await page.locator('button[data-tool="select"]').first().click();
     await page.waitForTimeout(200);
-    const solidLoc = page.locator('[data-element-type="Solid3D"]').first();
     if (await solidLoc.count()) {
       await clickCenter(page, solidLoc.locator("rect").first());
       await page.waitForTimeout(350);
     }
-    await page.locator('button[data-dropdown="spaceGeometry"]').first().click();
-    await page.waitForTimeout(350);
-    const bSpaceMenu = await boxOf(page.locator('[data-wb-space-menu="true"]').first());
+    const raw3 = await page.screenshot();
     const bOrbit = await boxOf(page.locator('[data-wb-orbit-bar="true"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bSpaceMenu ? { x: bSpaceMenu.x, y: bSpaceMenu.y, width: bSpaceMenu.width, height: 230 } : { x: 780, y: 48, width: 340, height: 230 }, badgeCorner: "left" },
-        { num: 2, box: (await boxOf(solidLoc)) || { x: 430, y: 240, width: 240, height: 250 }, badgeCorner: "bl", dashed: true },
-        { num: 3, box: bOrbit || { x: 1255, y: 270, width: 170, height: 340 }, badgeCorner: "left" },
-      ],
-      shotPath("10-space-solids-orbit")
-    );
-    await page.keyboard.press("Escape");
-    console.log("✓ Captured 10-space-solids-orbit");
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: bOrbit || { x: 1255, y: 270, width: 170, height: 340 }, badgeCorner: "left" }], stepShot("10-space-solids-orbit", 3));
+    console.log("✓ Captured 10-space-solids-orbit (3 step images)");
   }
 
-  // 11. Face/Edge Selection & Unfold Net 2D
+  // 11. Face/Edge Selection & Unfold Net 2D (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_03_space_3d");
     await page.waitForTimeout(500);
     await page.locator('button[data-tool="select"]').first().click();
     await page.waitForTimeout(200);
     const solids = page.locator('[data-element-type="Solid3D"]');
+
+    if (await solids.count()) {
+      await clickCenter(page, solids.first().locator("rect").first());
+      await page.waitForTimeout(350);
+    }
+    const raw12 = await page.screenshot();
+    const bSolidFirst = await boxOf(solids.first());
+    const bSelBar = await boxOf(page.locator('[data-wb-selection-bar="true"]').first());
+    await annotateAndSaveWebp(raw12, [{ num: 1, box: bSolidFirst || { x: 430, y: 240, width: 220, height: 230 }, badgeCorner: "tl", dashed: true }], stepShot("11-space-face-edge-unfold", 1));
+    await annotateAndSaveWebp(raw12, [{ num: 2, box: bSelBar || { x: 350, y: 830, width: 700, height: 52 }, badgeCorner: "top" }], stepShot("11-space-face-edge-unfold", 2));
+
     let netBox = null;
     if ((await solids.count()) >= 2) {
       const cubeRectBox = await boxOf(solids.nth(1).locator("rect").first());
       if (cubeRectBox) {
-        // Click top-left corner inside hit rect (outside faces) to select the WHOLE cube
         await page.mouse.click(cubeRectBox.x + 6, cubeRectBox.y + 6);
         await page.waitForTimeout(350);
       }
       let unfoldBtn = page.locator('button[data-action="solid-unfold"]').first();
-      if (!(await unfoldBtn.isVisible())) {
-        // Fallback: select via bottom-right corner of cube hit rect
-        if (cubeRectBox) {
-          await page.mouse.click(cubeRectBox.x + cubeRectBox.width - 6, cubeRectBox.y + cubeRectBox.height - 6);
-          await page.waitForTimeout(350);
-        }
+      if (!(await unfoldBtn.isVisible()) && cubeRectBox) {
+        await page.mouse.click(cubeRectBox.x + cubeRectBox.width - 6, cubeRectBox.y + cubeRectBox.height - 6);
+        await page.waitForTimeout(350);
       }
       unfoldBtn = page.locator('button[data-action="solid-unfold"]').first();
       if (await unfoldBtn.isVisible()) {
         await unfoldBtn.click();
         await page.waitForTimeout(450);
         netBox = await boxOf(page.locator('[data-element-type="GeomPolygon"]').last());
-      } else {
-        const flattenBtn = page.locator('button[data-action="solid-face-flatten"]').first();
-        if (await flattenBtn.isVisible()) {
-          await flattenBtn.click();
-          await page.waitForTimeout(450);
-          netBox = await boxOf(page.locator('[data-element-type="GeomPolygon"]').last());
-        }
       }
-      // Select pyramid face SDA to highlight SelectionBar + selected face
-      await clickCenter(page, solids.first().locator("rect").first());
-      await page.waitForTimeout(350);
     }
-    const bSelBar = await boxOf(page.locator('[data-wb-selection-bar="true"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: (await boxOf(solids.first())) || { x: 430, y: 240, width: 220, height: 230 }, badgeCorner: "tl", dashed: true },
-        { num: 2, box: bSelBar || { x: 350, y: 830, width: 700, height: 52 }, badgeCorner: "top" },
-        { num: 3, box: netBox || { x: 960, y: 200, width: 320, height: 360 }, badgeCorner: "tl", dashed: true },
-      ],
-      shotPath("11-space-face-edge-unfold")
-    );
-    console.log("✓ Captured 11-space-face-edge-unfold");
+    await page.mouse.click(220, 760);
+    await page.waitForTimeout(250);
+    const raw3 = await page.screenshot();
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: netBox || { x: 950, y: 180, width: 360, height: 390 }, badgeCorner: "tl", dashed: true }], stepShot("11-space-face-edge-unfold", 3));
+    console.log("✓ Captured 11-space-face-edge-unfold (3 step images)");
   }
 
-  // 12. 3D Cross-Section, Distances & Angles
+  // 12. 3D Cross-Section, Distances & Angles (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_04_section_3d");
     await page.waitForTimeout(550);
+    const raw2 = await page.screenshot();
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: { x: 540, y: 270, width: 320, height: 295 }, badgeCorner: "tl", dashed: true }], stepShot("12-space-sections-distances", 2));
+
     await page.locator('button[data-dropdown="spaceGeometry"]').first().click();
     await page.waitForTimeout(350);
     const bSpaceMenu = await boxOf(page.locator('[data-wb-space-menu="true"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bSpaceMenu ? { x: bSpaceMenu.x, y: bSpaceMenu.y + 210, width: bSpaceMenu.width, height: 350 } : { x: 780, y: 230, width: 340, height: 340 }, badgeCorner: "left" },
-        { num: 2, box: { x: 560, y: 310, width: 280, height: 270 }, badgeCorner: "tl", dashed: true },
-        { num: 3, box: { x: 350, y: 50, width: 520, height: 34 }, badgeCorner: "bottom" },
-      ],
-      shotPath("12-space-sections-distances")
-    );
-    await page.keyboard.press("Escape");
-    console.log("✓ Captured 12-space-sections-distances");
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bSpaceMenu ? { x: bSpaceMenu.x, y: bSpaceMenu.y + 210, width: bSpaceMenu.width, height: 360 } : { x: 780, y: 230, width: 340, height: 360 }, badgeCorner: "left" }], stepShot("12-space-sections-distances", 1));
+
+    const secBtn = page.locator('[data-wb-space-menu="true"] button:has-text("Thiết diện")').first();
+    if (await secBtn.count()) {
+      await secBtn.scrollIntoViewIfNeeded();
+      await secBtn.click();
+      await page.waitForTimeout(300);
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    const raw3 = await page.screenshot();
+    const bGuideBar = await boxOf(page.locator('[data-wb-instruction-guide="true"]').first());
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: bGuideBar || { x: 350, y: 50, width: 620, height: 36 }, badgeCorner: "bottom" }], stepShot("12-space-sections-distances", 3));
+    console.log("✓ Captured 12-space-sections-distances (3 step images)");
   }
 
-  // 13. Oxyz 3D Coordinates
+  // 13. Oxyz 3D Coordinates (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_05_oxyz");
     await page.waitForTimeout(550);
+    await page.locator('button[data-dropdown="spaceGeometry"]').first().click();
+    await page.waitForTimeout(300);
+    const oxyzBtn = page.locator('[data-wb-space-menu="true"] button:has-text("Hệ trục Oxyz")').first();
+    const bOxyzItem = await boxOf(oxyzBtn);
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bOxyzItem || { x: 880, y: 275, width: 280, height: 34 }, badgeCorner: "left" }], stepShot("13-oxyz-analytics", 1));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+
     await page.locator('button[data-tool="select"]').first().click();
     await page.waitForTimeout(200);
     const axes3d = page.locator('[data-element-type="Axes3D"]').first();
@@ -616,25 +662,23 @@ async function captureAllScenes(browser, baseUrl) {
       await clickCenter(page, axes3d.locator("line").first());
       await page.waitForTimeout(400);
     }
+    const raw23 = await page.screenshot();
     const bSelBar = await boxOf(page.locator('[data-wb-selection-bar="true"]').first());
+    const bAxes3d = await boxOf(axes3d);
     const bOrbit = await boxOf(page.locator('[data-wb-orbit-bar="true"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bOrbit || { x: 1255, y: 270, width: 170, height: 340 }, badgeCorner: "left" },
-        { num: 2, box: bSelBar || { x: 350, y: 830, width: 760, height: 54 }, badgeCorner: "top" },
-        { num: 3, box: (await boxOf(axes3d)) || { x: 460, y: 210, width: 420, height: 380 }, badgeCorner: "tl", dashed: true },
-      ],
-      shotPath("13-oxyz-analytics")
-    );
-    console.log("✓ Captured 13-oxyz-analytics");
+    await annotateAndSaveWebp(raw23, [{ num: 2, box: bSelBar || { x: 240, y: 830, width: 880, height: 54 }, badgeCorner: "top" }], stepShot("13-oxyz-analytics", 2));
+    await annotateAndSaveWebp(raw23, [{ num: 3, box: unionBoxes(bAxes3d, bOrbit) || bAxes3d || { x: 460, y: 210, width: 420, height: 380 }, badgeCorner: "tl", dashed: true }], stepShot("13-oxyz-analytics", 3));
+    console.log("✓ Captured 13-oxyz-analytics (3 step images)");
   }
 
-  // 14. MathEditor + VirtualKeyboard + Smart Actions
+  // 14. MathEditor + VirtualKeyboard + Smart Actions (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_06_calculus_oxy");
     await page.waitForTimeout(550);
+    const bFormulaBtn = await boxOf(page.locator('button[data-tool="formula"]').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bFormulaBtn || { x: 455, y: 4, width: 92, height: 34 }, badgeCorner: "bottom" }], stepShot("14-math-editor-solver", 1));
+
     await page.locator('button[data-tool="select"]').first().click();
     await page.waitForTimeout(200);
     const mathEl = page.locator('[data-id="tut6_eq"] [data-wb-katex="true"], [data-element-type="MathText"][data-latex*="x^2"] [data-wb-katex="true"]').first();
@@ -647,115 +691,96 @@ async function captureAllScenes(browser, baseUrl) {
         await page.waitForTimeout(600);
       }
     }
-    const bFormulaBtn = await boxOf(page.locator('button[data-tool="formula"]').first());
+    const raw23 = await page.screenshot();
     const bQuickRow = await boxOf(page.locator('[data-action="formula-quick-solve"]').first().locator(".."));
-    const bEditor = await boxOf(page.locator('[data-action="formula-quick-solve"]').first().locator("..").locator(".."));
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bFormulaBtn || { x: 470, y: 4, width: 92, height: 34 }, badgeCorner: "bottom" },
-        { num: 2, box: bEditor || { x: 240, y: 240, width: 340, height: 145 }, badgeCorner: "tr" },
-        { num: 3, box: bQuickRow || { x: 245, y: 340, width: 330, height: 42 }, badgeCorner: "bottom" },
-      ],
-      shotPath("14-math-editor-solver")
-    );
+    const bEditor = await boxOf(page.locator('[data-wb-inplace="true"]').first());
+    const bVkBox = bEditor ? { x: bEditor.x, y: bEditor.y + 135, width: Math.max(430, bEditor.width), height: 155 } : { x: 200, y: 390, width: 440, height: 155 };
+    await annotateAndSaveWebp(raw23, [{ num: 2, box: bVkBox, badgeCorner: "right" }], stepShot("14-math-editor-solver", 2));
+    await annotateAndSaveWebp(raw23, [{ num: 3, box: bQuickRow || { x: 205, y: 340, width: 460, height: 42 }, badgeCorner: "top" }], stepShot("14-math-editor-solver", 3));
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 14-math-editor-solver");
+    console.log("✓ Captured 14-math-editor-solver (3 step images)");
   }
 
-  // 15. Oxy Plots, Sliders & Conics
+  // 15. Oxy Plots, Sliders & Conics (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_06_calculus_oxy");
     await page.waitForTimeout(500);
+    const bPlot = await boxOf(page.locator('[data-element-type="Axes2D"]').first());
+    const bSlider = await boxOf(page.locator('[data-element-type="Slider"]').first());
+    const raw23 = await page.screenshot();
+    await annotateAndSaveWebp(raw23, [{ num: 2, box: bPlot || { x: 360, y: 200, width: 380, height: 420 }, badgeCorner: "bl", dashed: true }], stepShot("15-oxy-plots-conics", 2));
+    await annotateAndSaveWebp(raw23, [{ num: 3, box: bSlider || { x: 265, y: 270, width: 250, height: 55 }, badgeCorner: "top", dashed: true }], stepShot("15-oxy-plots-conics", 3));
+
     await page.locator('button[data-dropdown="functions"]').first().click();
     await page.waitForTimeout(350);
     const bFuncMenu = await boxOf(page.locator('[data-wb-menu="functions"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bFuncMenu || { x: 860, y: 48, width: 290, height: 340 }, badgeCorner: "left" },
-        { num: 2, box: { x: 360, y: 360, width: 380, height: 350 }, badgeCorner: "bl", dashed: true },
-        { num: 3, box: { x: 185, y: 350, width: 170, height: 75 }, badgeCorner: "top", dashed: true },
-      ],
-      shotPath("15-oxy-plots-conics")
-    );
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bFuncMenu || { x: 860, y: 48, width: 290, height: 340 }, badgeCorner: "left" }], stepShot("15-oxy-plots-conics", 1));
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 15-oxy-plots-conics");
+    console.log("✓ Captured 15-oxy-plots-conics (3 step images)");
   }
 
-  // 16. VarTable, Sign Table, TrigCircle & Integral
+  // 16. VarTable, Sign Table, TrigCircle & Integral (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_06_calculus_oxy");
     await page.waitForTimeout(500);
-    // Also place a TrigCircle for clear visual showcase
+    const bVarTable = await boxOf(page.locator('[data-element-type="VarTable"]').first());
+    const raw2 = await page.screenshot();
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bVarTable || { x: 790, y: 240, width: 420, height: 190 }, badgeCorner: "tr" }], stepShot("16-vartable-trig-integral", 2));
+
     await page.locator('button[data-dropdown="functions"]').first().click();
-    await page.waitForTimeout(250);
+    await page.waitForTimeout(300);
+    const bFuncMenu = await boxOf(page.locator('[data-wb-menu="functions"]').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bFuncMenu ? { x: bFuncMenu.x, y: bFuncMenu.y + 150, width: bFuncMenu.width, height: 190 } : { x: 1060, y: 190, width: 280, height: 190 }, badgeCorner: "left" }], stepShot("16-vartable-trig-integral", 1));
+
     const trigItem = page.locator('[data-menu-item="trig-circle"]').first();
     if (await trigItem.isVisible()) {
       await trigItem.click();
       await page.mouse.click(1120, 620);
       await page.waitForTimeout(400);
+    } else {
+      await page.keyboard.press("Escape");
     }
-    const bFuncBtn = await boxOf(page.locator('button[data-dropdown="functions"]').first());
-    const bVarTable = await boxOf(page.locator('[data-element-type="VarTable"]').first());
     const bTrig = await boxOf(page.locator('[data-element-type="TrigCircle"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bFuncBtn || { x: 1080, y: 4, width: 95, height: 34 }, badgeCorner: "bottom" },
-        { num: 2, box: bVarTable || { x: 790, y: 270, width: 420, height: 190 }, badgeCorner: "tr" },
-        { num: 3, box: bTrig || { x: 960, y: 480, width: 290, height: 270 }, badgeCorner: "br" },
-      ],
-      shotPath("16-vartable-trig-integral")
-    );
-    console.log("✓ Captured 16-vartable-trig-integral");
+    const raw3 = await page.screenshot();
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: bTrig || { x: 960, y: 480, width: 290, height: 270 }, badgeCorner: "tl", dashed: true }], stepShot("16-vartable-trig-integral", 3));
+    console.log("✓ Captured 16-vartable-trig-integral (3 step images)");
   }
 
-  // 17. Stats, Bayes Tree, Venn, Network & RealWorld
+  // 17. Stats, Bayes Tree, Venn, Network & RealWorld (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_07_stats_bayes");
     await page.waitForTimeout(550);
+    const bTree = await boxOf(page.locator('[data-element-type="TreeDiagram"]').first());
+    const bVenn = await boxOf(page.locator('[data-element-type="Venn"]').first());
+    const bNumLine = await boxOf(page.locator('[data-element-type="NumberLine"]').first());
+    const raw23 = await page.screenshot();
+    await annotateAndSaveWebp(raw23, [{ num: 2, box: bTree || { x: 250, y: 270, width: 320, height: 220 }, badgeCorner: "bl" }], stepShot("17-stats-bayes-sets-realworld", 2));
+    await annotateAndSaveWebp(raw23, [{ num: 3, box: unionBoxes(bVenn, bNumLine) || bVenn || { x: 600, y: 260, width: 380, height: 310 }, badgeCorner: "right" }], stepShot("17-stats-bayes-sets-realworld", 3));
+
     await page.locator('button[data-dropdown="statistics"]').first().click();
     await page.waitForTimeout(350);
     const bStatsMenu = await boxOf(page.locator('[data-wb-menu="statistics"]').first());
-    const bTree = await boxOf(page.locator('[data-element-type="TreeDiagram"]').first());
-    const bVenn = await boxOf(page.locator('[data-element-type="Venn"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: bStatsMenu || { x: 920, y: 48, width: 280, height: 380 }, badgeCorner: "left" },
-        { num: 2, box: bTree || { x: 250, y: 270, width: 320, height: 220 }, badgeCorner: "bl" },
-        { num: 3, box: bVenn || { x: 640, y: 290, width: 340, height: 240 }, badgeCorner: "br" },
-      ],
-      shotPath("17-stats-bayes-sets-realworld")
-    );
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bStatsMenu || { x: 920, y: 48, width: 280, height: 380 }, badgeCorner: "left" }], stepShot("17-stats-bayes-sets-realworld", 1));
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 17-stats-bayes-sets-realworld");
+    console.log("✓ Captured 17-stats-bayes-sets-realworld (3 step images)");
   }
 
-  // 18. 3 Formula Drawers, Periodic Table 118 & Casio fx-580VN
+  // 18. 3 Formula Drawers, Periodic Table 118 & Casio fx-580VN (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_08_realworld_stem");
     await page.waitForTimeout(550);
-    await page.locator('button[data-action="open-calculator"]').first().click();
-    await page.waitForTimeout(450);
-    // Drag Casio calculator cleanly to left side (using empty spacer right of dropdown/color dots so drag isn't blocked)
-    const calcWidget = page.locator('[data-calc-panel="true"]').first();
-    const calcHeader = page.locator('[title="Kéo để di chuyển máy tính"]').first();
-    const hb = await boxOf(calcHeader);
-    if (hb) {
-      const startX = hb.x + hb.width - 56;
-      const startY = hb.y + hb.height / 2;
-      await page.mouse.move(startX, startY);
-      await page.mouse.down();
-      await page.mouse.move(startX - (hb.x - 165), 115, { steps: 12 });
-      await page.mouse.up();
-      await page.waitForTimeout(300);
-    }
+    await page.locator('button[data-action="open-calculator"]').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const bCalcBtn = await boxOf(page.locator('button[data-action="open-calculator"]').first());
+    const bChemBtn = await boxOf(page.locator('button[data-action="open-chemistry-drawer"]').first());
+    const bPhysBtn = await boxOf(page.locator('button[data-action="open-physics-drawer"]').first());
+    const bMathDrawerBtn = await boxOf(page.locator('button[data-action="open-math-drawer"]').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: unionBoxes(bMathDrawerBtn, bPhysBtn, bChemBtn, bCalcBtn) || { x: 860, y: 4, width: 320, height: 34 }, badgeCorner: "bottom" }], stepShot("18-drawers-periodic-casio", 1));
+
     await page.locator('button[data-action="open-chemistry-drawer"]').first().click();
     await page.waitForTimeout(450);
     const ptTab = page.getByRole("button", { name: /Bảng Tuần Hoàn/i }).first();
@@ -763,49 +788,62 @@ async function captureAllScenes(browser, baseUrl) {
       await ptTab.click();
       await page.waitForTimeout(350);
     }
+    const raw2 = await page.screenshot();
     const bChem = await boxOf(page.locator('[data-wb-drawer="chemistry"]').first());
-    const bCalc = await boxOf(calcWidget);
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: { x: 1090, y: 4, width: 260, height: 34 }, badgeCorner: "bottom" },
-        { num: 2, box: bChem || { x: 900, y: 50, width: 520, height: 830 }, badgeCorner: "left" },
-        { num: 3, box: bCalc || { x: 190, y: 120, width: 340, height: 580 }, badgeCorner: "right" },
-      ],
-      shotPath("18-drawers-periodic-casio")
-    );
+    const chemCardBox = bChem ? { x: Math.max(560, bChem.x - 285), y: 48, width: 1435 - Math.max(560, bChem.x - 285), height: 840 } : { x: 568, y: 48, width: 864, height: 840 };
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: chemCardBox, badgeCorner: "left" }], stepShot("18-drawers-periodic-casio", 2));
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 18-drawers-periodic-casio");
+    await page.waitForTimeout(250);
+
+    await page.locator('button[data-action="open-calculator"]').first().click();
+    await page.waitForTimeout(450);
+    const raw3 = await page.screenshot();
+    const bCalc = await boxOf(page.locator('[data-calc-panel="true"]').first());
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: bCalc || { x: 540, y: 120, width: 340, height: 580 }, badgeCorner: "right" }], stepShot("18-drawers-periodic-casio", 3));
+    await page.keyboard.press("Escape");
+    console.log("✓ Captured 18-drawers-periodic-casio (3 step images)");
   }
 
-  // 19. PhET Online & Offline HTML Simulations
+  // 19. PhET Online & Offline HTML Simulations (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_08_realworld_stem");
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(450);
+    await page.locator('button[data-action="open-sim-launcher"]').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    const bSimBtn = await boxOf(page.locator('button[data-action="open-sim-launcher"]').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bSimBtn || { x: 1090, y: 4, width: 95, height: 34 }, badgeCorner: "bottom" }], stepShot("19-phet-simulations", 1));
+
     await page.locator('button[data-action="open-sim-launcher"]').first().click();
     await page.waitForTimeout(500);
     const bSimModal = await boxOf(page.locator('[role="dialog"]').first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: { x: 1255, y: 4, width: 95, height: 34 }, badgeCorner: "bottom" },
-        { num: 2, box: bSimModal || { x: 220, y: 80, width: 1000, height: 730 }, badgeCorner: "tl" },
-        { num: 3, box: bSimModal ? { x: bSimModal.x + 20, y: bSimModal.y + 52, width: bSimModal.width - 40, height: 48 } : { x: 250, y: 135, width: 940, height: 48 }, badgeCorner: "tr" },
-      ],
-      shotPath("19-phet-simulations")
-    );
+    const raw23 = await page.screenshot();
+    await annotateAndSaveWebp(raw23, [{ num: 2, box: bSimModal || { x: 220, y: 80, width: 1000, height: 730 }, badgeCorner: "tl" }], stepShot("19-phet-simulations", 2));
+    await annotateAndSaveWebp(raw23, [{ num: 3, box: bSimModal ? { x: bSimModal.x + 20, y: bSimModal.y + 52, width: bSimModal.width - 40, height: 50 } : { x: 250, y: 135, width: 940, height: 50 }, badgeCorner: "tr" }], stepShot("19-phet-simulations", 3));
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 19-phet-simulations");
+    console.log("✓ Captured 19-phet-simulations (3 step images)");
   }
 
-  // 20. Cropper, Export PDF, Classroom Tools, Ctrl+K & Settings Feedback (Zalo)
+  // 20. Cropper, Export PDF, Classroom Tools, Ctrl+K & Settings Feedback (Zalo) (3 separate step shots)
   {
     await openRoom(page, baseUrl, "tut_09_exam_a4");
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(450);
+    await page.locator('button:has-text("Cắt đề")').first().click();
+    await page.waitForTimeout(450);
+    const bCropModal = await boxOf(page.locator('[data-testid="question-crop-modal"] > div').first());
+    const raw1 = await page.screenshot();
+    await annotateAndSaveWebp(raw1, [{ num: 1, box: bCropModal || { x: 225, y: 185, width: 990, height: 525 }, badgeCorner: "tl" }], stepShot("20-pdf-crop-classroom-settings", 1));
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+
     await page.locator('button[data-action="open-classroom-tools"]').first().click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(350);
+    const bClassWidget = await boxOf(page.getByTestId("classroom-tools-widget"));
+    const raw2 = await page.screenshot();
+    await annotateAndSaveWebp(raw2, [{ num: 2, box: bClassWidget || { x: 1040, y: 70, width: 340, height: 420 }, badgeCorner: "left" }], stepShot("20-pdf-crop-classroom-settings", 2));
+    await page.locator('button[data-action="open-classroom-tools"]').first().click();
+    await page.waitForTimeout(200);
+
     await page.locator('button[data-action="open-feedback"]').first().click();
     await page.waitForTimeout(450);
     const pdfManualBtn = page.locator('[data-testid="settings-open-pdf-manual-btn"]').first();
@@ -814,20 +852,10 @@ async function captureAllScenes(browser, baseUrl) {
       await page.waitForTimeout(250);
     }
     const bZalo = await boxOf(page.getByText(/Gửi qua Zalo \(0853769246\)/).first());
-    const bPdfCard = await boxOf(pdfManualBtn);
-    const bSettingsRail = await boxOf(page.getByText("Cài Đặt Hệ Thống").first());
-    const raw = await page.screenshot();
-    await annotateAndSaveWebp(
-      raw,
-      [
-        { num: 1, box: { x: 6, y: 690, width: 140, height: 140 }, badgeCorner: "right" },
-        { num: 2, box: bPdfCard || bSettingsRail || { x: 860, y: 620, width: 180, height: 42 }, badgeCorner: "left" },
-        { num: 3, box: bZalo || { x: 420, y: 200, width: 220, height: 42 }, badgeCorner: "right" },
-      ],
-      shotPath("20-pdf-crop-classroom-settings")
-    );
+    const raw3 = await page.screenshot();
+    await annotateAndSaveWebp(raw3, [{ num: 3, box: bZalo || { x: 525, y: 485, width: 220, height: 50 }, badgeCorner: "top" }], stepShot("20-pdf-crop-classroom-settings", 3));
     await page.keyboard.press("Escape");
-    console.log("✓ Captured 20-pdf-crop-classroom-settings");
+    console.log("✓ Captured 20-pdf-crop-classroom-settings (3 step images)");
   }
 
   await context.close();
@@ -870,12 +898,15 @@ async function generatePdfManual(browser) {
     ? `data:image/png;base64,${fs.readFileSync(logoPath).toString("base64")}`
     : "";
 
-  // Pre-compress all 20 guide screenshots to compact JPEG data URIs
+  // Pre-compress all 62 per-step screenshots to compact JPEG data URIs
   const shotDataUris = new Map();
   for (const ch of IN_APP_GUIDE_CHAPTERS) {
-    const webpPath = path.join(GUIDE_SHOTS_DIR, `${ch.id}.webp`);
-    if (fs.existsSync(webpPath)) {
-      shotDataUris.set(`${ch.id}.webp`, await imageFileToJpegDataUri(webpPath));
+    for (const c of ch.callouts) {
+      const fileName = `${ch.id}-s${c.num}.webp`;
+      const webpPath = path.join(GUIDE_SHOTS_DIR, fileName);
+      if (fs.existsSync(webpPath)) {
+        shotDataUris.set(fileName, await imageFileToJpegDataUri(webpPath, 960, 74));
+      }
     }
   }
 
@@ -897,25 +928,28 @@ async function generatePdfManual(browser) {
 
     const figuresHtml = ch.screenshots
       .map((fig) => {
-        const uri = shotDataUris.get(fig.file) || "";
-        const legendItems = fig.callouts
-          .map(
-            (c) => `
-            <div class="legend-item">
-              <span class="badge-num">${c.num}</span>
-              <div>
-                <div class="legend-lbl">${escapeHtml(c.label)}</div>
-                <div class="legend-desc">${escapeHtml(c.desc)}</div>
+        const baseId = fig.file.replace(/\.webp$/, "");
+        const stepCards = fig.callouts
+          .map((c) => {
+            const stepUri = shotDataUris.get(`${baseId}-s${c.num}.webp`) || "";
+            return `
+              <div class="step-figure">
+                <div class="step-fig-head">
+                  <span class="badge-num">${c.num}</span>
+                  <div>
+                    <div class="legend-lbl">Bước ${c.num}: ${escapeHtml(c.label)}</div>
+                    <div class="legend-desc">${escapeHtml(c.desc)}</div>
+                  </div>
+                </div>
+                ${stepUri ? `<img class="shot-img" src="${stepUri}" alt="Bước ${c.num}: ${escapeHtml(c.label)}" />` : ""}
               </div>
-            </div>
-          `
-          )
-          .join("");
+            `;
+          })
+          .join("\n");
         return `
           <div class="figure-block">
-            ${uri ? `<img class="shot-img" src="${uri}" alt="${escapeHtml(fig.caption)}" />` : ""}
-            <div class="fig-caption">Hình minh hoạ: ${escapeHtml(fig.caption)}</div>
-            <div class="legend-grid">${legendItems}</div>
+            <div class="fig-caption">Minh hoạ từng bước: ${escapeHtml(fig.caption)}</div>
+            ${stepCards}
           </div>
         `;
       })
@@ -1154,12 +1188,25 @@ async function generatePdfManual(browser) {
     .chapter-intro { margin: 0 0 8px; color: #334155; font-size: 9.5pt; }
 
     .figure-block {
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 8px;
-      background: #f8fafc;
       margin-bottom: 10px;
+    }
+    .step-figure {
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      padding: 7px 8px;
+      background: #f8fafc;
+      margin-bottom: 8px;
       break-inside: avoid;
+    }
+    .step-fig-head {
+      display: flex;
+      gap: 7px;
+      align-items: flex-start;
+      margin-bottom: 6px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 7px;
+      padding: 5px 8px;
     }
     .shot-img {
       width: 100%;
@@ -1169,11 +1216,10 @@ async function generatePdfManual(browser) {
       border: 1px solid #e2e8f0;
     }
     .fig-caption {
-      font-size: 8.5pt;
+      font-size: 9pt;
       font-weight: 700;
-      color: #1e293b;
-      margin: 6px 0 5px;
-      text-align: center;
+      color: #1e3a8a;
+      margin: 4px 0 6px;
     }
     .legend-grid {
       display: grid;
