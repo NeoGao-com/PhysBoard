@@ -515,11 +515,12 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
       <div
         data-export-skip="true"
         data-wb-selection-bar="true"
+        data-portrait={isPortrait ? "true" : "false"}
         className="wb-selection-scroll"
         style={{
           position: "fixed",
-          left: isPortrait ? 12 : barLeft,
-          bottom: 12,
+          left: barLeft,
+          bottom: isPortrait ? 56 : 12,
           zIndex: 70,
           display: "flex",
           flexWrap: isPortrait ? "nowrap" : "wrap",
@@ -528,7 +529,7 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
           paddingBottom: isPortrait ? 4 : 0,
           alignItems: "center",
           gap: 8,
-          maxWidth: isPortrait ? "calc(100vw - 24px)" : `calc(100vw - ${barLeft + 170}px)`,
+          maxWidth: isPortrait ? `calc(100vw - ${barLeft + 12}px)` : `calc(100vw - ${barLeft + 170}px)`,
           transition: "left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
           scrollbarWidth: "none",
         }}

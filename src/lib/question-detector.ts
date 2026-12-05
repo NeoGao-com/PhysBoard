@@ -56,6 +56,13 @@ function isSectionBannerLine(text: string): boolean {
   return SECTION_BANNER_RE.test(trimmed) || (trimmed.length <= 50 && INLINE_BANNER_RE.test(trimmed));
 }
 
+function isAllCapsHeadingLine(text: string): boolean {
+  const t = text.trim();
+  if (t.length < 4) return false;
+  if (/(?:^|\b)(?:c[aâ]u|b[aà]i|v[ií]\s*d[uụ]|vd|question|problem)\s*\d+/i.test(t)) return false;
+  return t === t.toUpperCase() && /[A-ZÀ-Ỹ]{3,}/.test(t);
+}
+
 interface InkAnalysis {
   width: number;
   height: number;
@@ -132,19 +139,34 @@ function analyzeImageInk(imgEl: HTMLImageElement): InkAnalysis | null {
   const inkThreshold = Math.min(224, Math.max(92, bgLuma - 36));
   const ignoredCols = new Uint8Array(w);
   const scanHeight = Math.max(1, yEnd - yStart);
-  const leftZoneLimit = Math.floor(w * 0.18);
-  const rightZoneStart = Math.ceil(w * 0.82);
+  const leftZoneLimit = Math.floor(w * 0.14);
+  const rightZoneStart = Math.ceil(w * 0.86);
 
-  // Detect continuous vertical photocopy border lines & book-spine shadows in outer 18% margins
+  // Detect continuous vertical photocopy border lines & book-spine shadows in outer 14% margins.
+  // Require both high density (>58%) AND a long contiguous vertical run (>=25% of page height)
+  // so left-aligned text columns ("Câu 1", "A.", "B.", "C.", "D.") are NEVER mistaken for borders.
   let lastLeftBorder = -1;
   let firstRightBorder = -1;
   for (let x = 0; x < w; x++) {
     if (x >= leftZoneLimit && x <= rightZoneStart) continue;
     let colDark = 0;
+    let curRun = 0;
+    let maxRun = 0;
+    let gapAllowance = 0;
     for (let y = yStart; y < yEnd; y++) {
-      if (luma[y * w + x] < inkThreshold) colDark++;
+      if (luma[y * w + x] < inkThreshold) {
+        colDark++;
+        curRun += 1 + gapAllowance;
+        gapAllowance = 0;
+        if (curRun > maxRun) maxRun = curRun;
+      } else if (curRun > 0 && gapAllowance < 2) {
+        gapAllowance++;
+      } else {
+        curRun = 0;
+        gapAllowance = 0;
+      }
     }
-    if (colDark / scanHeight > 0.28) {
+    if (colDark / scanHeight > 0.58 && maxRun / scanHeight >= 0.25) {
       const padLo = Math.max(0, x - 3);
       const padHi = Math.min(w - 1, x + 3);
       for (let k = padLo; k <= padHi; k++) {
@@ -746,7 +768,8 @@ function collectQuestionAnchors(
     if (sawChoiceEnd && !isChoiceLine) {
       if (
         line.normTop > 0.91 ||
-        SECTION_BANNER_RE.test(cleanText) ||
+        isSectionBannerLine(cleanText) ||
+        isAllCapsHeadingLine(cleanText) ||
         FOOTER_NOISE_RE.test(cleanText)
       ) {
         continue;
@@ -768,7 +791,7 @@ function collectQuestionAnchors(
       const enteredNewAiBlock =
         curRegion !== null && lastChoiceRegion !== null && curRegion !== lastChoiceRegion;
       const verticalGap = line.normTop - Math.max(usable[i - 1].normBottom, lastChoiceBottom);
-      const substantialText = cleanText.length >= 6;
+      const substantialText = cleanText.length >= 16 && cleanText.split(/\s+/).length >= 3;
       const outdentedLeft = lastChoiceLeft >= 0 && line.normLeft < lastChoiceLeft - 0.012;
 
       if (
@@ -819,6 +842,7 @@ function collectQuestionAnchors(
         cleanT.length >= 4 &&
         /^[A-ZÀ-Ỹ]/.test(cleanT) &&
         !isSectionBannerLine(rawT) &&
+        !isAllCapsHeadingLine(cleanT) &&
         !FOOTER_NOISE_RE.test(cleanT)
       ) {
         anchorByLine.set(i, {
@@ -849,8 +873,13 @@ function collectQuestionAnchors(
       for (let k = searchStart; k < firstAnchorIdx; k++) {
         const rawT = usable[k].text.trim();
         const cleanT = stripLeadingNoise(rawT);
+        const looksLikeMisreadHeader =
+          /(?:^|\b)(?:c[aâ]u|b[aà]i)\s*\d+/i.test(rawT) ||
+          /^(?:\S{1,6}\s+)?[^\s:]{1,3}\s*:/.test(cleanT);
         if (
-          cleanT.length >= 8 &&
+          cleanT.length >= 20 &&
+          cleanT.split(/\s+/).length >= 4 &&
+          (!/^[a-zà-ỹ]/.test(cleanT) || looksLikeMisreadHeader) &&
           !isSectionBannerLine(rawT) &&
           !FOOTER_NOISE_RE.test(cleanT) &&
           !CHOICE_LINE_RE.test(rawT) &&
@@ -1224,6 +1253,23 @@ function buildBoxesFromLines(
       ? trimBoxToInk(analysis, rawBox, { minNormY, maxNormY })
       : rawBox;
     if (trimmed.h < 0.018 || trimmed.w < 0.08) continue;
+
+    if (!anchors[i].explicit) {
+      const hasVisualInside = visualAttachments.some((vis) => {
+        const cy = vis.y + vis.h * 0.5;
+        return cy >= minNormY && cy <= maxNormY;
+      });
+      if (!hasVisualInside) {
+        const boxLines = usable
+          .slice(startLineIdx, endLineIdx)
+          .filter((l) => l.normBottom >= minNormY && l.normTop <= maxNormY);
+        const combinedText = boxLines.map((l) => l.text.trim()).join(" ").trim();
+        const onlyHeadings =
+          boxLines.length > 0 &&
+          boxLines.every((l) => isAllCapsHeadingLine(l.text) || isSectionBannerLine(l.text));
+        if (combinedText.length < 15 || onlyHeadings) continue;
+      }
+    }
 
     boxes.push({
       id: `q-${source}-${i + 1}-${Math.round(trimmed.y * 1000)}`,

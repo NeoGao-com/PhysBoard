@@ -774,7 +774,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
 
         {dividerV}
 
-        {/* --- GROUP 1: Chọn, Bút, Tẩy | Màu & Nét | Công thức & Chèn --- */}
+        {/* --- GROUP 1: Chọn, Bút, Tẩy, Màu & Nét, Chỉ bút, Hoàn tác, Laser, Công thức --- */}
         <div style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
         {/* Select Split */}
         {vis.groupSelection && vis.toolSelect && (
@@ -842,7 +842,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </div>
         )}
 
-        {/* Pen Split (6 pen types via dropdown + quick fountain shortcut) */}
+        {/* Pen Split (6 pen types via dropdown) */}
         {vis.groupDrawing && vis.toolPen && (
         <div
           ref={penBtnRef}
@@ -897,6 +897,93 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             ▾
           </button>
         </div>
+        )}
+
+        {/* Eraser */}
+        {vis.groupSelection && vis.toolEraser && (
+        <button
+          type="button"
+          data-tool="erase"
+          data-active={isEraserActive ? "true" : undefined}
+          aria-pressed={isEraserActive}
+          onClick={() => onSelectTool(isEraserActive ? "select" : "erase")}
+          style={isEraserActive ? activeStyle : btnBaseStyle}
+          title={withShortcut("Tẩy nét vẽ", "tool:erase")}
+        >
+          <IconEraser size={14} />
+          <span>Tẩy</span>
+        </button>
+        )}
+
+        {/* StylePicker (Color & Width) */}
+        <StylePicker
+          current={styleState.current}
+          selection={styleState.selection}
+          onPick={onPickStyle}
+          iconOnly={true}
+          buttonStyle={{
+            height: 24,
+            paddingLeft: 4, paddingRight: 4,
+            border: "1px solid #e2e8f0",
+            borderRadius: 6,
+            gap: 3,
+          }}
+        />
+
+        {/* Stylus-only vs Hand-drawing quick toggle */}
+        {onTogglePenOnly && (
+          <button
+            type="button"
+            data-action="toggle-pen-only"
+            data-active={penOnlyMode ? "true" : "false"}
+            aria-pressed={penOnlyMode}
+            onClick={() => onTogglePenOnly(!penOnlyMode)}
+            title={
+              penOnlyMode
+                ? "Chế độ chỉ bút: Đang BẬT (chặn tay vẽ dính mực)"
+                : "Chế độ chỉ bút: Đang TẮT (cho phép vẽ cả tay và bút)"
+            }
+            style={
+              penOnlyMode
+                ? {
+                    ...activeStyle,
+                    border: "1px solid #3b82f6",
+                    background: "#eff6ff",
+                    color: "#1d4ed8",
+                  }
+                : btnBaseStyle
+            }
+          >
+            {penOnlyMode ? <IconStylusOnly size={14} /> : <IconHandTouch size={14} />}
+          </button>
+        )}
+
+        {/* Undo & Redo */}
+        {vis.groupSelection && vis.toolUndoRedo && (
+          <div style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+            <button
+              type="button"
+              data-action="undo"
+              onClick={onUndo}
+              disabled={!canUndo}
+              title="Hoàn tác (Ctrl+Z)"
+              aria-label="Hoàn tác"
+              style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canUndo ? "#334155" : "#cbd5e1" }}
+            >
+              <IconUndo size={14} />
+            </button>
+            <button
+              type="button"
+              data-action="redo"
+              onClick={onRedo}
+              disabled={!canRedo}
+              title="Làm lại (Ctrl+Y)"
+              aria-label="Làm lại"
+              style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canRedo ? "#334155" : "#cbd5e1" }}
+            >
+              <IconRedo size={14} />
+            </button>
+          </div>
         )}
 
         {/* Laser Quick Tool Button with Split Setting Caret */}
@@ -989,93 +1076,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             ⚙
           </button>
         </div>
-
-        {/* Eraser */}
-        {vis.groupSelection && vis.toolEraser && (
-        <button
-          type="button"
-          data-tool="erase"
-          data-active={isEraserActive ? "true" : undefined}
-          aria-pressed={isEraserActive}
-          onClick={() => onSelectTool(isEraserActive ? "select" : "erase")}
-          style={isEraserActive ? activeStyle : btnBaseStyle}
-          title={withShortcut("Tẩy nét vẽ", "tool:erase")}
-        >
-          <IconEraser size={14} />
-          <span>Tẩy</span>
-        </button>
-        )}
-
-        {/* Undo & Redo */}
-        {vis.groupSelection && vis.toolUndoRedo && (
-          <div style={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
-            <button
-              type="button"
-              data-action="undo"
-              onClick={onUndo}
-              disabled={!canUndo}
-              title="Hoàn tác (Ctrl+Z)"
-              aria-label="Hoàn tác"
-              style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canUndo ? "#334155" : "#cbd5e1" }}
-            >
-              <IconUndo size={14} />
-            </button>
-            <button
-              type="button"
-              data-action="redo"
-              onClick={onRedo}
-              disabled={!canRedo}
-              title="Làm lại (Ctrl+Y)"
-              aria-label="Làm lại"
-              style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canRedo ? "#334155" : "#cbd5e1" }}
-            >
-              <IconRedo size={14} />
-            </button>
-          </div>
-        )}
-
-        {/* StylePicker (Color & Width) */}
-        <StylePicker
-          current={styleState.current}
-          selection={styleState.selection}
-          onPick={onPickStyle}
-          iconOnly={true}
-          buttonStyle={{
-            height: 24,
-            paddingLeft: 4, paddingRight: 4,
-            border: "1px solid #e2e8f0",
-            borderRadius: 6,
-            gap: 3,
-          }}
-        />
-
-        {/* Stylus-only vs Hand-drawing quick toggle */}
-        {onTogglePenOnly && (
-          <button
-            type="button"
-            data-action="toggle-pen-only"
-            data-active={penOnlyMode ? "true" : "false"}
-            aria-pressed={penOnlyMode}
-            onClick={() => onTogglePenOnly(!penOnlyMode)}
-            title={
-              penOnlyMode
-                ? "Chế độ chỉ bút: Đang BẬT (chặn tay vẽ dính mực)"
-                : "Chế độ chỉ bút: Đang TẮT (cho phép vẽ cả tay và bút)"
-            }
-            style={
-              penOnlyMode
-                ? {
-                    ...activeStyle,
-                    border: "1px solid #3b82f6",
-                    background: "#eff6ff",
-                    color: "#1d4ed8",
-                  }
-                : btnBaseStyle
-            }
-          >
-            {penOnlyMode ? <IconStylusOnly size={14} /> : <IconHandTouch size={14} />}
-          </button>
-        )}
 
         {/* Formula */}
         {vis.groupDrawing && vis.toolFormula && (
@@ -1284,7 +1284,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         {dividerV}
         </div>
 
-        {/* --- GROUP 3: Không gian, Giải tích & Thí nghiệm --- */}
+        {/* --- GROUP 3: Không gian, Hàm số, Thống kê & Đồ vật thực tế --- */}
         {vis.groupSpaceGeometry && (
         <div style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
         {vis.toolSpaceMenu && (
@@ -1359,14 +1359,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           />
         </div>
         )}
-        </div>
-        )}
 
-        {/* --- GROUP 4: Vật lý & Dụng cụ --- */}
-        {vis.groupPhysics && (
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
         {/* Real-World Menu */}
-        {vis.toolRealWorld && (
+        {vis.groupPhysics && vis.toolRealWorld && (
         <div
           ref={realworldWrapRef}
           style={{ position: "relative", display: "inline-flex" }}
@@ -1399,21 +1394,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         </div>
         )}
 
-        {/* Physics Drawer Button (Mở thư viện Công thức Vật lý) */}
-        {vis.toolPhysics && onOpenPhysicsDrawer && (
-          <button
-            type="button"
-            data-tool="physics"
-            data-action="open-physics-drawer"
-            onClick={onOpenPhysicsDrawer}
-            style={btnBaseStyle}
-            title="Bảng công thức, hằng số Vật lý 10–11–12 & Đổi đơn vị"
-          >
-            <IconPhysics size={14} color="#7c3aed" />
-            <span>Vật lý</span>
-          </button>
+        {dividerV}
+        </div>
         )}
 
+        {/* --- GROUP 4: Tra cứu Công thức (Toán - Lý - Hoá) & Công cụ tương tác --- */}
+        {vis.groupPhysics && (
+        <div style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
         {/* Math Formulas Drawer Button */}
         {vis.toolMathFormulas && onOpenMathDrawer && (
           <button
@@ -1426,6 +1413,21 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           >
             <IconMath size={15} />
             <span>Toán</span>
+          </button>
+        )}
+
+        {/* Physics Drawer Button (Mở thư viện Công thức Vật lý) */}
+        {vis.toolPhysics && onOpenPhysicsDrawer && (
+          <button
+            type="button"
+            data-tool="physics"
+            data-action="open-physics-drawer"
+            onClick={onOpenPhysicsDrawer}
+            style={btnBaseStyle}
+            title="Bảng công thức, hằng số Vật lý 10–11–12 & Đổi đơn vị"
+          >
+            <IconPhysics size={14} color="#7c3aed" />
+            <span>Vật lý</span>
           </button>
         )}
 

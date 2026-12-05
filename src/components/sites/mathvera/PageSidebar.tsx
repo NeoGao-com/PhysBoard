@@ -202,16 +202,16 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
       data-wb-page-sidebar="true"
       style={{
         position: "fixed",
-        top: isPortrait ? 0 : 42,
+        top: 42,
         left: 0,
         bottom: 0,
         width: 140,
         background: "#f8fafc",
         borderRight: "1px solid #e2e8f0",
-        zIndex: isPortrait ? 120 : 80,
+        zIndex: 80,
         display: "flex",
         flexDirection: "column",
-        boxShadow: isPortrait ? "4px 0 24px rgba(15,23,42,0.22)" : "none",
+        boxShadow: isPortrait ? "4px 0 24px rgba(15,23,42,0.16)" : "none",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
