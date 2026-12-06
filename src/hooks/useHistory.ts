@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, useCallback } from "react";
-import { WhiteboardCommandDispatcher } from "@/lib/dispatcher";
+import { WhiteboardCommandDispatcher } from "@/lib/canvas/dispatcher";
 
 export interface UseHistoryReturn {
   canUndo: boolean;

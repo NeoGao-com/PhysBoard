@@ -89,30 +89,6 @@ const LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1
   </g>
 </svg>`;
 
-const FOREGROUND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="fgPrimary" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="100%" stop-color="#6366f1" />
-    </linearGradient>
-    <linearGradient id="fgAccent" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#34d399" />
-      <stop offset="100%" stop-color="#0284c7" />
-    </linearGradient>
-  </defs>
-  <g transform="translate(512 512) scale(0.74) translate(-512 -512)">
-    <ellipse cx="512" cy="512" rx="340" ry="135" transform="rotate(-30 512 512)" fill="none" stroke="url(#fgAccent)" stroke-width="40" stroke-linecap="round" />
-    <ellipse cx="512" cy="512" rx="340" ry="135" transform="rotate(35 512 512)" fill="none" stroke="url(#fgPrimary)" stroke-width="42" stroke-linecap="round" />
-    <path d="M 390 260 L 390 770" stroke="#ffffff" stroke-width="56" stroke-linecap="round" />
-    <path d="M 390 260 C 620 260, 680 340, 680 440 C 680 540, 600 600, 390 600" fill="none" stroke="#ffffff" stroke-width="56" stroke-linecap="round" stroke-linejoin="round" />
-    <polygon points="362,770 418,770 390,832" fill="#38bdf8" />
-    <circle cx="512" cy="512" r="38" fill="#f59e0b" />
-    <circle cx="512" cy="512" r="16" fill="#fffbeb" />
-    <circle cx="750" cy="380" r="22" fill="#38bdf8" />
-    <circle cx="280" cy="650" r="20" fill="#34d399" />
-  </g>
-</svg>`;
-
 const BACKGROUND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <defs>
     <linearGradient id="androidBg" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -126,41 +102,57 @@ const BACKGROUND_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" hei
 
 async function main() {
   const assetsDir = path.join(ROOT, 'assets');
-  const buildDir = path.join(ROOT, 'build');
   const publicDir = path.join(ROOT, 'public');
   const appDir = path.join(ROOT, 'src', 'app');
   const tauriIconsDir = path.join(ROOT, 'src-tauri', 'icons');
 
   await fs.mkdir(assetsDir, { recursive: true });
-  await fs.mkdir(buildDir, { recursive: true });
   await fs.mkdir(publicDir, { recursive: true });
   await fs.mkdir(appDir, { recursive: true });
   await fs.mkdir(tauriIconsDir, { recursive: true });
 
-  const svgBuf = Buffer.from(LOGO_SVG);
-  const fgBuf = Buffer.from(FOREGROUND_SVG);
+  const masterLogoPath = path.join(assetsDir, 'logo.png');
+  let masterBuf;
+  try {
+    masterBuf = await fs.readFile(masterLogoPath);
+    console.log('Using master logo from assets/logo.png...');
+  } catch {
+    masterBuf = Buffer.from(LOGO_SVG);
+    console.log('Rendering master logo from SVG...');
+    await sharp(masterBuf).resize(1024, 1024).ensureAlpha().png().toFile(masterLogoPath);
+  }
+
   const bgBuf = Buffer.from(BACKGROUND_SVG);
+  const fgInnerBuf = await sharp(masterBuf).resize(740, 740).ensureAlpha().png().toBuffer();
+  const fgBuf = await sharp({
+    create: {
+      width: 1024,
+      height: 1024,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .composite([{ input: fgInnerBuf, gravity: 'center' }])
+    .png()
+    .toBuffer();
 
   console.log('Rendering modern master icons (1024x1024)...');
-  await sharp(svgBuf).resize(1024, 1024).ensureAlpha().png().toFile(path.join(assetsDir, 'logo.png'));
-  await sharp(svgBuf).resize(512, 512).ensureAlpha().png().toFile(path.join(buildDir, 'icon.png'));
-  await sharp(svgBuf).resize(256, 256).ensureAlpha().png().toFile(path.join(publicDir, 'logo.png'));
+  await sharp(masterBuf).resize(256, 256).ensureAlpha().png().toFile(path.join(publicDir, 'logo.png'));
   await sharp(fgBuf).resize(1024, 1024).ensureAlpha().png().toFile(path.join(assetsDir, 'icon-foreground.png'));
   await sharp(bgBuf).resize(1024, 1024).ensureAlpha().png().toFile(path.join(assetsDir, 'icon-background.png'));
 
   console.log('Generating Tauri RGBA icons in src-tauri/icons/...');
-  await sharp(svgBuf).resize(32, 32).ensureAlpha().png().toFile(path.join(tauriIconsDir, '32x32.png'));
-  await sharp(svgBuf).resize(128, 128).ensureAlpha().png().toFile(path.join(tauriIconsDir, '128x128.png'));
-  await sharp(svgBuf).resize(256, 256).ensureAlpha().png().toFile(path.join(tauriIconsDir, '128x128@2x.png'));
-  await sharp(svgBuf).resize(512, 512).ensureAlpha().png().toFile(path.join(tauriIconsDir, 'icon.png'));
+  await sharp(masterBuf).resize(32, 32).ensureAlpha().png().toFile(path.join(tauriIconsDir, '32x32.png'));
+  await sharp(masterBuf).resize(128, 128).ensureAlpha().png().toFile(path.join(tauriIconsDir, '128x128.png'));
+  await sharp(masterBuf).resize(256, 256).ensureAlpha().png().toFile(path.join(tauriIconsDir, '128x128@2x.png'));
+  await sharp(masterBuf).resize(512, 512).ensureAlpha().png().toFile(path.join(tauriIconsDir, 'icon.png'));
 
   console.log('Generating Windows multi-resolution icon.ico...');
   const pngSizes = [16, 24, 32, 48, 64, 128, 256];
   const pngBuffers = await Promise.all(
-    pngSizes.map((sz) => sharp(svgBuf).resize(sz, sz).ensureAlpha().png().toBuffer())
+    pngSizes.map((sz) => sharp(masterBuf).resize(sz, sz).ensureAlpha().png().toBuffer())
   );
   const icoBuf = await pngToIco(pngBuffers);
-  await fs.writeFile(path.join(buildDir, 'icon.ico'), icoBuf);
   await fs.writeFile(path.join(tauriIconsDir, 'icon.ico'), icoBuf);
   await fs.writeFile(path.join(appDir, 'favicon.ico'), icoBuf);
   await fs.writeFile(path.join(publicDir, 'favicon.ico'), icoBuf);
@@ -179,8 +171,8 @@ async function main() {
     const targetDir = path.join(androidResDir, m.dir);
     try {
       await fs.mkdir(targetDir, { recursive: true });
-      await sharp(svgBuf).resize(m.size, m.size).ensureAlpha().png().toFile(path.join(targetDir, 'ic_launcher.png'));
-      await sharp(svgBuf).resize(m.size, m.size).ensureAlpha().png().toFile(path.join(targetDir, 'ic_launcher_round.png'));
+      await sharp(masterBuf).resize(m.size, m.size).ensureAlpha().png().toFile(path.join(targetDir, 'ic_launcher.png'));
+      await sharp(masterBuf).resize(m.size, m.size).ensureAlpha().png().toFile(path.join(targetDir, 'ic_launcher_round.png'));
       await sharp(fgBuf).resize(m.fgSize, m.fgSize).ensureAlpha().png().toFile(path.join(targetDir, 'ic_launcher_foreground.png'));
     } catch {
       // Ignore if directory does not exist

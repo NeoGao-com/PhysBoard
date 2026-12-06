@@ -11,14 +11,14 @@ import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
 import { WebsocketProvider } from "y-websocket";
 import { Awareness } from "y-protocols/awareness";
-import { WhiteboardCommandDispatcher } from "@/lib/dispatcher";
+import { WhiteboardCommandDispatcher } from "@/lib/canvas/dispatcher";
 import {
   getClientId,
   getPeerColor,
   getPeerDisplayName,
   getTabId,
   sanitizeRoomId,
-} from "@/lib/room";
+} from "@/lib/canvas/room";
 
 export interface PeerCursor {
   clientId: number;

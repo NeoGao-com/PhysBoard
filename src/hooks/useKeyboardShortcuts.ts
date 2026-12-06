@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
-import { matchCommandForKeyEvent, type ShortcutMap } from "@/lib/commands";
+import { matchCommandForKeyEvent, type ShortcutMap } from "@/lib/canvas/commands";
 import type { CanvasElement, WhiteboardTool } from "@/types/whiteboard";
 
 function isEditableTarget(el: Element | null): boolean {
@@ -221,17 +221,17 @@ export function useKeyboardShortcuts(opts: UseKeyboardShortcutsOptions): void {
         }
         return;
       }
-      if (isModifier && lower === "c") {
+      if (isModifier && (lower === "c" || e.code === "KeyC")) {
         e.preventDefault();
         opts.handleCopySelected();
         return;
       }
-      if (isModifier && lower === "x") {
+      if (isModifier && (lower === "x" || e.code === "KeyX")) {
         e.preventDefault();
         opts.handleCutSelected();
         return;
       }
-      if (isModifier && lower === "v") {
+      if (isModifier && (lower === "v" || e.code === "KeyV")) {
         e.preventDefault();
         opts.handlePaste();
         return;

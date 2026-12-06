@@ -100,15 +100,16 @@ test.describe('Tier 2: 03 Shortcut Conflict & Keystroke Isolation', () => {
     // Style picker should be dismissed
     await expect(stylePicker).not.toBeVisible();
 
-    // Open More menu
-    await toolbar.openMoreMenu();
-    await expect(toolbar.moreMenu).toBeVisible();
+    // Open Settings Modal
+    await page.locator('button[data-action-open-settings="true"]').first().click();
+    const settingsModal = page.locator('[data-testid="settings-modal"]');
+    await expect(settingsModal).toBeVisible();
 
     // Press Escape
     await page.keyboard.press('Escape');
 
-    // More menu should be dismissed
-    await expect(toolbar.moreMenu).not.toBeVisible();
+    // Settings Modal should be dismissed
+    await expect(settingsModal).not.toBeVisible();
 
     // Canvas remains fully operational: draw a stroke to verify
     await toolbar.selectTool('ink');

@@ -6,8 +6,8 @@ import type {
   Style,
   WhiteboardTool,
 } from "@/types/whiteboard";
-import type { ViewportTransform } from "@/lib/coordinates";
-import type { WhiteboardCommandDispatcher } from "@/lib/dispatcher";
+import type { ViewportTransform } from "@/lib/canvas/coordinates";
+import type { WhiteboardCommandDispatcher } from "@/lib/canvas/dispatcher";
 import {
   bisectorFoot2D,
   centroid2D,
@@ -33,7 +33,7 @@ import {
   type EmbeddedVertex,
   type Point2D,
   type PointConstraint,
-} from "@/lib/geometry";
+} from "@/lib/geometry/geometry";
 import {
   buildSpatialConstructionElements,
   computeFlattenedFace,
@@ -44,7 +44,7 @@ import {
   skewLineClosest,
   type Solved3DScene,
   type Solid3DKind,
-} from "@/lib/geometry3d";
+} from "@/lib/geometry/geometry3d";
 
 export interface PickedGeometryItem {
   kind: "point" | "segment" | "circle" | "solidFace";

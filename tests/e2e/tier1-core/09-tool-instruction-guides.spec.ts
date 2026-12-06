@@ -1,7 +1,7 @@
 import {
   getToolGuide,
   getSelectionGuide,
-} from "../../../src/lib/tool-guides";
+} from "../../../src/lib/content/tool-guides";
 import { test, expect } from "@playwright/test";
 
 test.describe("Tool Instruction Guides Coverage Audit", () => {

@@ -53,10 +53,15 @@ function loadTsModule(relPathFromRoot) {
   tsModuleCache.set(absPath, mod);
 
   const localRequire = (spec) => {
-    if (spec.startsWith(".")) {
-      const candidateTs = path.resolve(path.dirname(absPath), `${spec}.ts`);
-      if (fs.existsSync(candidateTs)) {
-        return loadTsModule(path.relative(ROOT, candidateTs));
+    if (spec.startsWith(".") || spec.startsWith("@/")) {
+      const basePath = spec.startsWith("@/")
+        ? path.resolve(ROOT, "src", spec.slice(2))
+        : path.resolve(path.dirname(absPath), spec);
+      for (const ext of ["", ".ts", ".tsx"]) {
+        const candidate = `${basePath}${ext}`;
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return loadTsModule(path.relative(ROOT, candidate));
+        }
       }
     }
     return require(spec);
@@ -72,8 +77,8 @@ function loadTsModule(relPathFromRoot) {
   return mod.exports;
 }
 
-const commandsMod = loadTsModule("src/lib/commands.ts");
-const manualMod = loadTsModule("src/lib/manual-catalog.ts");
+const commandsMod = loadTsModule("src/lib/canvas/commands.ts");
+const manualMod = loadTsModule("src/lib/content/manual-catalog.ts");
 
 const WHITEBOARD_COMMANDS = commandsMod.WHITEBOARD_COMMANDS;
 const COMMAND_CATEGORY_LABELS = commandsMod.COMMAND_CATEGORY_LABELS;

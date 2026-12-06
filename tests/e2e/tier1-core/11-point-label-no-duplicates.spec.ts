@@ -4,9 +4,9 @@ import { ToolbarDriver } from '../helpers/toolbar-driver';
 import {
   collectUsedPointNames,
   getNextPointName,
-} from '../../../src/lib/geometry';
+} from '../../../src/lib/geometry/geometry';
 import type { CanvasElement } from '../../../src/types/whiteboard';
-import { createSolid3DElement } from '../../../src/lib/geometry3d';
+import { createSolid3DElement } from '../../../src/lib/geometry/geometry3d';
 
 test.describe('Point tool automatic naming: No duplicate letters on existing shapes', () => {
   test('collectUsedPointNames and getNextPointName never duplicate 3D solid or 2D polygon vertices', () => {

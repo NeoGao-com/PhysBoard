@@ -1,15 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { test, expect } from "@playwright/test";
-import { WHITEBOARD_COMMANDS } from "../../../src/lib/commands";
-import { TOOL_GUIDE_CATALOG } from "../../../src/lib/tool-guides";
+import { WHITEBOARD_COMMANDS } from "../../../src/lib/canvas/commands";
+import { TOOL_GUIDE_CATALOG } from "../../../src/lib/content/tool-guides";
 import {
   COMPLETE_FEATURE_CATALOG,
   IN_APP_GUIDE_CHAPTERS,
   INDIVIDUAL_TOOL_REFERENCE,
   MANUAL_BOOK_CHAPTERS,
-} from "../../../src/lib/manual-catalog";
-import { TUTORIAL_NOTEBOOKS } from "../../../src/lib/tutorial-notebooks";
+} from "../../../src/lib/content/manual-catalog";
+import { TUTORIAL_NOTEBOOKS } from "../../../src/lib/content/tutorial-notebooks";
 import { CanvasDriver } from "../helpers/canvas-driver";
 
 const ROOT = path.resolve(__dirname, "../../..");

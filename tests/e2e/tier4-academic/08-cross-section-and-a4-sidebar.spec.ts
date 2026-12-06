@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { CanvasDriver } from '../helpers/canvas-driver';
-import { computePolyhedronSection, liftSolidTo3D, type Point3D, type Point2D } from '../../../src/lib/geometry3d';
+import { computePolyhedronSection, liftSolidTo3D, type Point3D, type Point2D } from '../../../src/lib/geometry/geometry3d';
 
 test.describe('Verification of 3 Core User Issues: 3D Polyhedron Cross-Section, A4 Clean Grid, and Sidebar Auto-Shrink', () => {
   let canvas: CanvasDriver;
@@ -45,7 +45,7 @@ test.describe('Verification of 3 Core User Issues: 3D Polyhedron Cross-Section, 
 
   test('Issue 2: A4 mode displays clean chosen pattern inside paper without gray grid lines', async ({ page }) => {
     // Open Settings Modal via PageSidebar settings button
-    const settingsBtn = page.locator('button[title*="Cài đặt hệ thống"]');
+    const settingsBtn = page.locator('button[data-action-open-settings="true"]').first();
     await expect(settingsBtn).toBeVisible();
     await settingsBtn.click();
 

@@ -17,7 +17,7 @@ const eslintConfig = defineConfig([
     "public/pdfjs/**",
     "public/tesseract/**",
     "public/onnx/**",
-    "src/components/sites/mathvera/CasioFx580Panel.jsx",
+    "src/components/whiteboard/drawers/CasioFx580Panel.jsx",
     "next-env.d.ts",
   ]),
   {

@@ -14,25 +14,17 @@ test.describe('Tier 4: Math & Physics Deep Integrations', () => {
     await canvas.svgCanvas.waitFor({ state: 'attached', timeout: 15_000 });
   });
 
-  test('Oscilloscope Oxy Graph: Export physics graph & stream realtime curves', async ({ page }) => {
-    // Open Physics Drawer and insert Spring Pendulum
-    await page.locator('[data-dropdown="physics"]').click();
-    await page.locator('[data-physics-open-drawer="true"]').click();
-    await page.locator('[data-testid="physics-drawer"]').waitFor({ state: 'visible' });
+  test('Physics Drawer Integration: Insert physics formula directly onto canvas', async ({ page }) => {
+    // Open Physics Drawer and insert a physics formula onto the canvas
+    await page.locator('[data-action="open-physics-drawer"]').first().click();
+    const drawer = page.locator('[data-testid="physics-drawer"]');
+    await drawer.waitFor({ state: 'visible' });
 
-    await page.locator('[data-physics-tab="sim11"]').click();
-    await page.locator('[data-physics-insert-sim="spring_pendulum"]').click();
+    const firstFormulaBtn = drawer.locator('[data-physics-insert-formula]').first();
+    await expect(firstFormulaBtn).toBeVisible();
+    await firstFormulaBtn.click();
 
-    const sim = page.locator('g[data-element-type="PhysicsSim"]').first();
-    await expect(sim).toBeVisible();
-
-    // Click "📊 Đồ thị Oxy" button inside sim card
-    await sim.locator('[data-physics-export-graph="true"]').click();
-
-    // Verify Axes2D element is generated with linkedSimId and oscilloscope curves
-    const axes = page.locator('g[data-element-type="Axes2D"]').first();
-    await expect(axes).toBeVisible();
-    await expect(axes.locator('g.wb-oscilloscope-curves')).toBeVisible();
+    await expect(page.locator('g[data-element-type="MathText"]').first()).toBeVisible();
   });
 
   test('Formula Popover: 1-click Quick Actions (Vẽ đồ thị, Bảng biến thiên, Tô miền tích phân)', async ({

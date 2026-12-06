@@ -185,4 +185,102 @@ test.describe('Tier 1: 06 Selection, Transform & Action Bar', () => {
     // One object removed
     await canvas.waitForObjectCount(1);
   });
+
+  test('TC-06-06: Copy (Ctrl+C) and Paste (Ctrl+V) places pasted object centered at current cursor position', async ({ page }) => {
+    const canvas = new CanvasDriver(page);
+    const toolbar = new ToolbarDriver(page);
+
+    // Draw a horizontal Ink stroke near (260, 260) -> (340, 260)
+    await toolbar.selectTool('ink');
+    await canvas.drawStroke(
+      [
+        { x: 260, y: 260 },
+        { x: 340, y: 260 },
+      ],
+      { steps: 4 }
+    );
+    await canvas.waitForObjectCount(1);
+
+    // Select the stroke and copy it with Ctrl+C
+    await toolbar.selectTool('select');
+    await canvas.clickAt({ x: 300, y: 260 });
+    await expect(canvas.selectionBox.first()).toBeVisible();
+    await page.keyboard.press('Control+c');
+
+    // Move mouse cursor to (800, 460) and paste with Ctrl+V
+    await page.mouse.move(800, 460);
+    await page.keyboard.press('Control+v');
+    await canvas.waitForObjectCount(2);
+
+    const box1 = await canvas.selectionBox.first().boundingBox();
+    expect(box1).toBeTruthy();
+    const center1X = box1!.x + box1!.width / 2;
+    const center1Y = box1!.y + box1!.height / 2;
+    expect(Math.abs(center1X - 800)).toBeLessThan(25);
+    expect(Math.abs(center1Y - 460)).toBeLessThan(25);
+
+    // Paste a second time at the same cursor spot -> gentle cascade down-right
+    await page.keyboard.press('Control+v');
+    await canvas.waitForObjectCount(3);
+    const box2 = await canvas.selectionBox.first().boundingBox();
+    expect(box2).toBeTruthy();
+    expect(box2!.x).toBeGreaterThan(box1!.x);
+    expect(box2!.y).toBeGreaterThan(box1!.y);
+
+    // Move cursor to (480, 220) and paste -> lands centered at new cursor spot
+    await page.mouse.move(480, 220);
+    await page.keyboard.press('Control+v');
+    await canvas.waitForObjectCount(4);
+
+    const box3 = await canvas.selectionBox.first().boundingBox();
+    expect(box3).toBeTruthy();
+    const center3X = box3!.x + box3!.width / 2;
+    const center3Y = box3!.y + box3!.height / 2;
+    expect(Math.abs(center3X - 480)).toBeLessThan(25);
+    expect(Math.abs(center3Y - 220)).toBeLessThan(25);
+  });
+
+  test('TC-06-07: Repeated Ctrl+V on inline-vertex geometry (GeomPolygon) pastes each copy at its new cursor position without ID collision', async ({ page }) => {
+    const canvas = new CanvasDriver(page);
+    const toolbar = new ToolbarDriver(page);
+
+    // Draw a polygon (embedded vertices) around x:240..340, y:180..260
+    await toolbar.selectTool('polygon');
+    await canvas.clickAt({ x: 240, y: 180 });
+    await canvas.clickAt({ x: 340, y: 180 });
+    await canvas.clickAt({ x: 290, y: 260 });
+    await canvas.clickAt({ x: 240, y: 180 });
+    await canvas.waitForObjectCount(1);
+
+    // Select polygon by clicking its top edge and copy once with Ctrl+C
+    await toolbar.selectTool('select');
+    await canvas.clickAt({ x: 290, y: 180 });
+    await expect(canvas.selectionBox.first()).toBeVisible();
+    await page.keyboard.press('Control+c');
+
+    // Paste #1 at Spot 1 (780, 440)
+    await page.mouse.move(780, 440);
+    await page.keyboard.press('Control+v');
+    await canvas.waitForObjectCount(2);
+
+    const box1 = await canvas.selectionBox.first().boundingBox();
+    expect(box1).toBeTruthy();
+    const center1X = box1!.x + box1!.width / 2;
+    const center1Y = box1!.y + box1!.height / 2;
+    expect(Math.abs(center1X - 780)).toBeLessThan(25);
+    expect(Math.abs(center1Y - 440)).toBeLessThan(25);
+
+    // Move mouse to Spot 2 (500, 240) and press Ctrl+V (#2 without re-copying)
+    await page.mouse.move(500, 240);
+    await page.keyboard.press('Control+v');
+    await canvas.waitForObjectCount(3);
+
+    const box2 = await canvas.selectionBox.first().boundingBox();
+    expect(box2).toBeTruthy();
+    const center2X = box2!.x + box2!.width / 2;
+    const center2Y = box2!.y + box2!.height / 2;
+    expect(Math.abs(center2X - 500)).toBeLessThan(25);
+    expect(Math.abs(center2Y - 240)).toBeLessThan(25);
+    expect(Math.hypot(center2X - center1X, center2Y - center1Y)).toBeGreaterThan(200);
+  });
 });

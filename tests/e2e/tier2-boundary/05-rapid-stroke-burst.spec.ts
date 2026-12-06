@@ -32,7 +32,7 @@ test.describe('Tier 2: 05 Rapid High-Frequency Stroke Burst', () => {
 
     // Rapidly inject 50 short distinct strokes with zero wait delays
     for (let i = 0; i < totalStrokes; i++) {
-      const startX = 100 + (i % 25) * 20;
+      const startX = 180 + (i % 25) * 20;
       const startY = i < 25 ? 200 : 350;
       await canvas.drawStroke(
         [
@@ -59,7 +59,7 @@ test.describe('Tier 2: 05 Rapid High-Frequency Stroke Burst', () => {
 
     // Burst 25 rapid strokes
     for (let i = 0; i < 25; i++) {
-      const x = 120 + i * 15;
+      const x = 180 + i * 15;
       await canvas.drawStroke([{ x, y: 150 }, { x, y: 180 }], { steps: 1 });
     }
 

@@ -3,7 +3,7 @@ import {
   StylusToolStateMachine,
   isStylusTipInContact,
   normalizeStylusEvent,
-} from "../../../src/lib/stylus-adapter";
+} from "../../../src/lib/canvas/stylus-adapter";
 import { DEFAULT_SPEN_CONFIG, type SPenConfig } from "../../../src/types/whiteboard";
 import { CanvasDriver } from "../helpers/canvas-driver";
 import { ToolbarDriver } from "../helpers/toolbar-driver";

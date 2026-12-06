@@ -6,8 +6,8 @@ import {
   MIN_SCALE,
   MAX_SCALE,
   ContainerRect,
-} from '@/lib/coordinates';
-import { checkEraserCollision } from '@/lib/eraser';
+} from '@/lib/canvas/coordinates';
+import { checkEraserCollision } from '@/lib/canvas/eraser';
 import { CanvasElement } from '@/types/whiteboard';
 import { CanvasDriver } from '../helpers/canvas-driver';
 import { ToolbarDriver } from '../helpers/toolbar-driver';

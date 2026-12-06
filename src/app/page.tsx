@@ -2,8 +2,8 @@
 
 import React, { Suspense, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
-import { Whiteboard } from "@/components/sites/mathvera/Whiteboard";
-import { sanitizeRoomId } from "@/lib/room";
+import { Whiteboard } from "@/components/whiteboard/Whiteboard";
+import { sanitizeRoomId } from "@/lib/canvas/room";
 
 const ACTIVE_BOARD_STORAGE_KEY = "physboard_active_board";
 const emptySubscribe = () => () => {};

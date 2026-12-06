@@ -12,7 +12,7 @@ import {
   calculateZoomAtPoint,
   calculatePinchTransform,
   screenToWorld,
-} from "@/lib/coordinates";
+} from "@/lib/canvas/coordinates";
 
 export interface UseCanvasNavigationOptions {
   initialTx?: number;
