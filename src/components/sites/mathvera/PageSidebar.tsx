@@ -4,7 +4,7 @@ import React, { useRef, useState } from "react";
 import { PageBoardConfig } from "@/lib/board-themes";
 import { importPdfPages, ImportedPdfPage } from "@/lib/pdf-import";
 import { IconPdf, IconTrash, IconUndo, IconRedo, IconSettings, IconCommand, IconSimLab } from "./ToolbarIcons";
-import { Folder } from "lucide-react";
+import { Folder, Files, ChevronRight, ChevronLeft } from "lucide-react";
 
 export interface PageSidebarProps {
   currentPage: number;
@@ -94,6 +94,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
           paddingTop: 8,
           gap: 12,
           userSelect: "none",
+          fontFamily: '"Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
         }}
       >
         <button
@@ -116,27 +117,49 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
           }}
         >
-          ▶
+          <ChevronRight size={14} strokeWidth={2.2} />
         </button>
 
         <div
           onClick={onToggleOpen}
           title="Mở sổ tay trang"
           style={{
-            writingMode: "vertical-rl",
-            textOrientation: "mixed",
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: "0.08em",
-            color: "#64748b",
             cursor: "pointer",
             display: "flex",
+            flexDirection: "column",
             alignItems: "center",
-            gap: 6,
+            gap: 8,
+            paddingTop: 2,
           }}
         >
-          <span style={{ fontSize: 11 }}>📑</span>
-          <span>SỔ TAY ({currentPage}/{totalPages})</span>
+          <Files size={14} strokeWidth={1.85} color="#475569" />
+          <div
+            style={{
+              width: 18,
+              height: 116,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              overflow: "visible",
+            }}
+          >
+            <span
+              style={{
+                display: "inline-block",
+                transform: "rotate(90deg)",
+                transformOrigin: "center",
+                whiteSpace: "nowrap",
+                fontFamily: "inherit",
+                fontSize: 10.5,
+                fontWeight: 700,
+                letterSpacing: "0.05em",
+                color: "#475569",
+                lineHeight: 1,
+              }}
+            >
+              SỔ TAY ({currentPage}/{totalPages})
+            </span>
+          </div>
         </div>
 
         {onOpenBoardManager && (
@@ -216,7 +239,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
         display: "flex",
         flexDirection: "column",
         boxShadow: isPortrait ? "4px 0 24px rgba(15,23,42,0.16)" : "none",
-        fontFamily: "system-ui, -apple-system, sans-serif",
+        fontFamily: '"Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       }}
     >
       {/* Sidebar Header */}
@@ -256,9 +279,12 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 fontSize: 14,
                 cursor: "pointer",
                 padding: 2,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
-              📑
+              <Files size={14} strokeWidth={1.85} />
             </button>
           )}
           <button
@@ -272,9 +298,12 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               fontSize: 15,
               cursor: "pointer",
               padding: 2,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
-            ◀
+            <ChevronLeft size={15} strokeWidth={2.2} />
           </button>
         </div>
       </div>
@@ -890,7 +919,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               gap: 4,
             }}
           >
-            <span>📑</span>
+            <Files size={13} strokeWidth={1.85} />
             <span>Quản lý trang</span>
           </button>
         )}
