@@ -3,6 +3,7 @@ package com.physboard.app;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
@@ -20,7 +21,10 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     private long lastBackPressMs = 0L;
     private boolean isImmersiveFullscreen = false;
-    private int lastNativeStylusMask = 0;
+    private volatile int nativeStylusMask = 0;
+    private volatile long nativeStylusUptimeMs = 0L;
+    private int lastPushedStylusMask = 0;
+    private long lastPushedStylusUptimeMs = 0L;
 
     private void syncNativeStylusState(MotionEvent ev) {
         if (ev == null || ev.getPointerCount() == 0) return;
@@ -29,17 +33,28 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         int action = ev.getActionMasked();
-        boolean ended = action == MotionEvent.ACTION_UP
-            || action == MotionEvent.ACTION_CANCEL
-            || action == MotionEvent.ACTION_HOVER_EXIT
-            || action == MotionEvent.ACTION_POINTER_UP;
-        boolean isEraserTail = !ended && toolType == MotionEvent.TOOL_TYPE_ERASER;
-        int btnState = ended ? 0 : ev.getButtonState();
-        boolean isPrimaryBarrel = (btnState & MotionEvent.BUTTON_STYLUS_PRIMARY) != 0;
-        boolean isSecondaryBarrel = (btnState & MotionEvent.BUTTON_STYLUS_SECONDARY) != 0;
+        boolean isCancel = action == MotionEvent.ACTION_CANCEL;
+        boolean tipEnded = isCancel
+            || action == MotionEvent.ACTION_UP
+            || action == MotionEvent.ACTION_POINTER_UP
+            || action == MotionEvent.ACTION_HOVER_EXIT;
+        boolean isEraserTail = !tipEnded && toolType == MotionEvent.TOOL_TYPE_ERASER;
+        int btnState = isCancel ? 0 : ev.getButtonState();
+        boolean isPrimaryBarrel =
+            (btnState & (MotionEvent.BUTTON_STYLUS_PRIMARY | MotionEvent.BUTTON_SECONDARY)) != 0;
+        boolean isSecondaryBarrel =
+            (btnState & (MotionEvent.BUTTON_STYLUS_SECONDARY | MotionEvent.BUTTON_TERTIARY)) != 0;
         int mask = (isEraserTail ? 1 : 0) | (isPrimaryBarrel ? 2 : 0) | (isSecondaryBarrel ? 4 : 0);
-        if (mask == lastNativeStylusMask) return;
-        lastNativeStylusMask = mask;
+
+        long nowUptime = SystemClock.uptimeMillis();
+        nativeStylusMask = mask;
+        nativeStylusUptimeMs = nowUptime;
+
+        boolean shouldPush = mask != lastPushedStylusMask
+            || (mask != 0 && (nowUptime - lastPushedStylusUptimeMs) >= 250L);
+        if (!shouldPush) return;
+        lastPushedStylusMask = mask;
+        lastPushedStylusUptimeMs = nowUptime;
 
         WebView wv = getBridge() != null ? getBridge().getWebView() : null;
         if (wv == null) return;
@@ -120,6 +135,14 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public boolean isFullscreen() {
             return isImmersiveFullscreen;
+        }
+
+        @JavascriptInterface
+        public String getStylusState() {
+            int mask = nativeStylusMask;
+            long ts = nativeStylusUptimeMs;
+            long ageMs = ts > 0L ? Math.max(0L, SystemClock.uptimeMillis() - ts) : 999999L;
+            return mask + ":" + ageMs;
         }
     }
 

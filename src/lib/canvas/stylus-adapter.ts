@@ -36,15 +36,47 @@ export interface StylusTransition {
   overrideReason: StylusOverrideReason;
 }
 
-const NATIVE_HINT_STALE_MS = 1200;
+const NATIVE_HINT_STALE_MS = 1500;
 
 /**
- * Reads the latest native Android stylus hint injected by MainActivity
+ * Reads the latest native Android stylus hint exposed synchronously by MainActivity
+ * (PhysBoardAndroid.getStylusState) or injected via window.__physboardNativeStylusState
  * when MotionEvent exposes TOOL_TYPE_ERASER or BUTTON_STYLUS_PRIMARY/SECONDARY.
  */
 export function readNativeStylusHint(now = Date.now()): NativeStylusHint | null {
   if (typeof window === "undefined") return null;
-  const win = window as unknown as { __physboardNativeStylusState?: Partial<NativeStylusHint> };
+  const win = window as unknown as {
+    PhysBoardAndroid?: { getStylusState?: () => string };
+    __physboardNativeStylusState?: Partial<NativeStylusHint>;
+  };
+
+  const getStylusState = win.PhysBoardAndroid?.getStylusState;
+  if (typeof getStylusState === "function") {
+    try {
+      const rawState = getStylusState.call(win.PhysBoardAndroid);
+      if (typeof rawState === "string") {
+        const parts = rawState.split(":");
+        if (parts.length === 2) {
+          const mask = Number.parseInt(parts[0], 10);
+          const ageMs = Number.parseInt(parts[1], 10);
+          if (Number.isFinite(mask) && Number.isFinite(ageMs) && ageMs >= 0 && ageMs <= NATIVE_HINT_STALE_MS) {
+            return {
+              isEraserTail: (mask & 1) !== 0,
+              isPrimaryBarrel: (mask & 2) !== 0,
+              isSecondaryBarrel: (mask & 4) !== 0,
+              ts: now - ageMs,
+            };
+          }
+          if (Number.isFinite(ageMs) && ageMs > NATIVE_HINT_STALE_MS) {
+            return null;
+          }
+        }
+      }
+    } catch {
+      // fall through to injected hint
+    }
+  }
+
   const raw = win.__physboardNativeStylusState;
   if (!raw || typeof raw !== "object") return null;
   const ts = typeof raw.ts === "number" ? raw.ts : 0;
@@ -55,6 +87,23 @@ export function readNativeStylusHint(now = Date.now()): NativeStylusHint | null 
     isSecondaryBarrel: Boolean(raw.isSecondaryBarrel),
     ts,
   };
+}
+
+function hasContinuousSignalForReason(
+  e: StylusPointerEventLike,
+  reason: StylusOverrideReason,
+  nativeHint: NativeStylusHint | null
+): boolean {
+  if (reason === "hardware-eraser") {
+    return (e.buttons & 32) !== 0 || Boolean(nativeHint?.isEraserTail);
+  }
+  if (reason === "primary-barrel") {
+    return (e.buttons & 2) !== 0 || Boolean(nativeHint?.isPrimaryBarrel);
+  }
+  if (reason === "secondary-barrel") {
+    return (e.buttons & 4) !== 0 || Boolean(nativeHint?.isSecondaryBarrel);
+  }
+  return false;
 }
 
 /**
@@ -171,6 +220,8 @@ export class StylusToolStateMachine {
   private activeOverrideTool: WhiteboardTool | null = null;
   private activeReason: StylusOverrideReason = "none";
   private pendingReturnAfterAction = false;
+  private latchedUntilLift = false;
+  private wasToggleModifierPressed = false;
 
   get isOverridden(): boolean {
     return this.activeOverrideTool !== null;
@@ -193,6 +244,8 @@ export class StylusToolStateMachine {
     this.activeOverrideTool = null;
     this.activeReason = "none";
     this.pendingReturnAfterAction = false;
+    this.latchedUntilLift = false;
+    this.wasToggleModifierPressed = false;
     return restore;
   }
 
@@ -201,9 +254,11 @@ export class StylusToolStateMachine {
     phase: StylusEventPhase,
     currentActiveTool: WhiteboardTool,
     config: SPenConfig,
-    nativeHint?: NativeStylusHint | null
+    nativeHint?: NativeStylusHint | null,
+    isContactDown?: boolean
   ): StylusTransition {
-    const signal = normalizeStylusEvent(e, phase, nativeHint);
+    const resolvedNativeHint = nativeHint === undefined ? readNativeStylusHint() : nativeHint;
+    const signal = normalizeStylusEvent(e, phase, resolvedNativeHint);
     if (!signal) {
       return {
         effectiveTool: currentActiveTool,
@@ -219,7 +274,13 @@ export class StylusToolStateMachine {
     const target = resolveStylusTarget(signal, config);
 
     if (phase === "cancel" || phase === "leave") {
-      if (this.activeOverrideTool !== null || this.pendingReturnAfterAction) {
+      this.latchedUntilLift = false;
+      this.wasToggleModifierPressed = false;
+      const shouldRestoreOnExit =
+        config.behavior === "hold" ||
+        this.activeReason === "hardware-eraser" ||
+        this.pendingReturnAfterAction;
+      if ((this.activeOverrideTool !== null || this.pendingReturnAfterAction) && shouldRestoreOnExit) {
         const restore = this.previousTool ?? currentActiveTool;
         this.previousTool = null;
         this.activeOverrideTool = null;
@@ -235,12 +296,12 @@ export class StylusToolStateMachine {
         };
       }
       return {
-        effectiveTool: currentActiveTool,
+        effectiveTool: this.activeOverrideTool ?? currentActiveTool,
         changed: false,
         enteredTemporary: false,
         exitedTemporary: false,
         nextActiveTool: null,
-        overrideReason: "none",
+        overrideReason: this.activeReason,
       };
     }
 
@@ -249,11 +310,13 @@ export class StylusToolStateMachine {
 
     if (isHoldMode) {
       if (target.tool && (phase === "down" || phase === "move")) {
+        const hasContinuous = hasContinuousSignalForReason(e, target.reason, resolvedNativeHint);
         if (this.activeOverrideTool === null) {
           this.previousTool = currentActiveTool;
           this.activeOverrideTool = target.tool;
           this.activeReason = target.reason;
           this.pendingReturnAfterAction = false;
+          this.latchedUntilLift = phase === "down" && !hasContinuous;
           return {
             effectiveTool: target.tool,
             changed: target.tool !== currentActiveTool,
@@ -267,6 +330,9 @@ export class StylusToolStateMachine {
         if (this.activeOverrideTool !== target.tool || this.activeReason !== target.reason) {
           this.activeOverrideTool = target.tool;
           this.activeReason = target.reason;
+          if (phase === "down") {
+            this.latchedUntilLift = !hasContinuous;
+          }
           return {
             effectiveTool: target.tool,
             changed: target.tool !== currentActiveTool,
@@ -275,6 +341,9 @@ export class StylusToolStateMachine {
             nextActiveTool: target.tool,
             overrideReason: target.reason,
           };
+        }
+        if (phase === "down") {
+          this.latchedUntilLift = !hasContinuous;
         }
         return {
           effectiveTool: this.activeOverrideTool,
@@ -286,6 +355,39 @@ export class StylusToolStateMachine {
         };
       }
 
+      // If pointerdown entered override solely via e.button (without e.buttons bit or native hint),
+      // keep it latched while the tip remains in contact so stroke sweeps aren't dropped on first move.
+      if (phase === "move" && !target.tool && this.activeOverrideTool !== null && this.latchedUntilLift) {
+        if (isContactDown ?? signal.isTipContact) {
+          return {
+            effectiveTool: this.activeOverrideTool,
+            changed: false,
+            enteredTemporary: false,
+            exitedTemporary: false,
+            nextActiveTool: null,
+            overrideReason: this.activeReason,
+          };
+        }
+      }
+
+      if (phase === "up") {
+        const wasLatched = this.latchedUntilLift;
+        this.latchedUntilLift = false;
+        // If barrel button is still physically held after lifting tip, keep override active for next stroke
+        if (!wasLatched && target.tool && target.reason !== "hardware-eraser" && this.activeOverrideTool !== null) {
+          this.activeOverrideTool = target.tool;
+          this.activeReason = target.reason;
+          return {
+            effectiveTool: this.activeOverrideTool,
+            changed: false,
+            enteredTemporary: false,
+            exitedTemporary: false,
+            nextActiveTool: null,
+            overrideReason: this.activeReason,
+          };
+        }
+      }
+
       // Modifier released (either during move, or upon pointerup) -> restore previousTool immediately
       if (this.activeOverrideTool !== null) {
         const restore = this.previousTool ?? currentActiveTool;
@@ -293,6 +395,7 @@ export class StylusToolStateMachine {
         this.activeOverrideTool = null;
         this.activeReason = "none";
         this.pendingReturnAfterAction = false;
+        this.latchedUntilLift = false;
         return {
           effectiveTool: restore,
           changed: restore !== currentActiveTool,
@@ -314,15 +417,20 @@ export class StylusToolStateMachine {
     }
 
     // Toggle mode (barrel press toggles override on/off; returnAfterAction restores on pointerup)
-    if (phase === "down" && target.tool) {
-      if (currentActiveTool !== target.tool) {
+    const hasTogglePress = target.tool !== null;
+    const isRisingEdge = hasTogglePress && !this.wasToggleModifierPressed;
+    this.wasToggleModifierPressed = hasTogglePress;
+
+    if ((phase === "down" || phase === "move") && isRisingEdge && target.tool) {
+      const effectiveCurrent = this.activeOverrideTool ?? currentActiveTool;
+      if (effectiveCurrent !== target.tool) {
         this.previousTool = currentActiveTool;
         this.activeOverrideTool = target.tool;
         this.activeReason = target.reason;
         this.pendingReturnAfterAction = Boolean(config.returnAfterAction);
         return {
           effectiveTool: target.tool,
-          changed: true,
+          changed: target.tool !== currentActiveTool,
           enteredTemporary: true,
           exitedTemporary: false,
           nextActiveTool: target.tool,
@@ -363,12 +471,12 @@ export class StylusToolStateMachine {
     }
 
     return {
-      effectiveTool: currentActiveTool,
+      effectiveTool: this.activeOverrideTool ?? currentActiveTool,
       changed: false,
       enteredTemporary: false,
       exitedTemporary: false,
       nextActiveTool: null,
-      overrideReason: "none",
+      overrideReason: this.activeReason,
     };
   }
 }

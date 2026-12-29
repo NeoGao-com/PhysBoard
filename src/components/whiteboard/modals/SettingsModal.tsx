@@ -1341,38 +1341,40 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       </div>
                     </div>
 
-                    {/* 3. Tùy chọn quay lại */}
-                    <label
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                        cursor: "pointer",
-                        padding: "8px 0",
-                        borderTop: "1px solid #f1f5f9",
-                        marginTop: 4,
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={spenConfig.returnAfterAction}
-                        onChange={(e) =>
-                          onChangeSPenConfig?.({
-                            ...spenConfig,
-                            returnAfterAction: e.target.checked,
-                          })
-                        }
-                        style={{ accentColor: "#2563eb", width: 18, height: 18 }}
-                      />
-                      <div>
-                        <div style={{ fontSize: 12.5, fontWeight: 600, color: "#1e293b" }}>
-                          Tự động quay lại công cụ vẽ cũ sau khi thao tác xong
+                    {/* 3. Tùy chọn quay lại (chỉ áp dụng cho chế độ Bấm 1 lần / toggle) */}
+                    {spenConfig.behavior === "toggle" && (
+                      <label
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                          cursor: "pointer",
+                          padding: "8px 0",
+                          borderTop: "1px solid #f1f5f9",
+                          marginTop: 4,
+                        }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={spenConfig.returnAfterAction}
+                          onChange={(e) =>
+                            onChangeSPenConfig?.({
+                              ...spenConfig,
+                              returnAfterAction: e.target.checked,
+                            })
+                          }
+                          style={{ accentColor: "#2563eb", width: 18, height: 18 }}
+                        />
+                        <div>
+                          <div style={{ fontSize: 12.5, fontWeight: 600, color: "#1e293b" }}>
+                            Tự động quay lại công cụ vẽ cũ sau khi thao tác xong
+                          </div>
+                          <div style={{ fontSize: 11.5, color: "#64748b" }}>
+                            Nếu bật, sau khi tẩy hoặc vẽ xong 1 nét, ứng dụng tự động trả về loại bút trước đó.
+                          </div>
                         </div>
-                        <div style={{ fontSize: 11.5, color: "#64748b" }}>
-                          Sau khi nhấc bút tẩy xong hoặc vẽ xong 1 nét laze/dạ quang, ứng dụng tự động trả về loại bút trước đó.
-                        </div>
-                      </div>
-                    </label>
+                      </label>
+                    )}
                   </div>
                 </div>
 

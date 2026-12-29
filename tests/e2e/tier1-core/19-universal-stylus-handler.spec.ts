@@ -3,6 +3,7 @@ import {
   StylusToolStateMachine,
   isStylusTipInContact,
   normalizeStylusEvent,
+  readNativeStylusHint,
 } from "../../../src/lib/canvas/stylus-adapter";
 import { DEFAULT_SPEN_CONFIG, type SPenConfig } from "../../../src/types/whiteboard";
 import { CanvasDriver } from "../helpers/canvas-driver";
@@ -137,6 +138,124 @@ test.describe("Universal Stylus Adapter — Unit State Machine & Normalization",
     const t2 = fsm.processEvent({ pointerType: "pen", button: 2, buttons: 1, pressure: 0.5 }, "move", "erase", cfg, null);
     expect(t2).toMatchObject({ effectiveTool: "ink", enteredTemporary: false, exitedTemporary: true, nextActiveTool: "ink" });
     expect(fsm.isOverridden).toBe(false);
+  });
+
+  test("latches eraser until pointerup when driver reports button=2 without bit 2 in buttons", () => {
+    const fsm = new StylusToolStateMachine();
+    const cfg: SPenConfig = { ...DEFAULT_SPEN_CONFIG, behavior: "hold", action: "erase" };
+
+    const down = fsm.processEvent(
+      { pointerType: "pen", button: 2, buttons: 1, pressure: 0.6 },
+      "down",
+      "ink",
+      cfg,
+      null,
+      true
+    );
+    expect(down).toMatchObject({ effectiveTool: "erase", enteredTemporary: true, nextActiveTool: "erase" });
+
+    // Driver drops bit 2 during move while tip stays down
+    const move1 = fsm.processEvent(
+      { pointerType: "pen", button: -1, buttons: 1, pressure: 0.6 },
+      "move",
+      "erase",
+      cfg,
+      null,
+      true
+    );
+    expect(move1).toMatchObject({ effectiveTool: "erase", exitedTemporary: false, nextActiveTool: null });
+
+    // Tip lifts -> restores ink immediately
+    const up = fsm.processEvent(
+      { pointerType: "pen", button: 0, buttons: 0, pressure: 0 },
+      "up",
+      "erase",
+      cfg,
+      null,
+      false
+    );
+    expect(up).toMatchObject({ effectiveTool: "ink", exitedTemporary: true, nextActiveTool: "ink" });
+    expect(fsm.isOverridden).toBe(false);
+  });
+
+  test("hold mode keeps eraser active across pointerup while barrel button stays held", () => {
+    const fsm = new StylusToolStateMachine();
+    const cfg: SPenConfig = { ...DEFAULT_SPEN_CONFIG, behavior: "hold", action: "erase" };
+
+    // Stroke 1 erase with barrel held
+    const d1 = fsm.processEvent({ pointerType: "pen", button: 2, buttons: 3, pressure: 0.6 }, "down", "ink", cfg, null, true);
+    expect(d1).toMatchObject({ effectiveTool: "erase", enteredTemporary: true });
+
+    // Lift tip while barrel remains held (buttons = 2)
+    const u1 = fsm.processEvent({ pointerType: "pen", button: 0, buttons: 2, pressure: 0 }, "up", "erase", cfg, null, false);
+    expect(u1).toMatchObject({ effectiveTool: "erase", exitedTemporary: false, nextActiveTool: null });
+    expect(fsm.isOverridden).toBe(true);
+
+    // Stroke 2 erase while barrel still held
+    const d2 = fsm.processEvent({ pointerType: "pen", button: 0, buttons: 3, pressure: 0.6 }, "down", "erase", cfg, null, true);
+    expect(d2).toMatchObject({ effectiveTool: "erase", exitedTemporary: false });
+
+    // Release barrel button during hover move (buttons = 0) -> restores ink
+    const hoverRelease = fsm.processEvent({ pointerType: "pen", button: 2, buttons: 0, pressure: 0 }, "move", "erase", cfg, null, false);
+    expect(hoverRelease).toMatchObject({ effectiveTool: "ink", exitedTemporary: true, nextActiveTool: "ink" });
+    expect(fsm.isOverridden).toBe(false);
+  });
+
+  test("toggle mode handles hover press without double-toggling and stays active across pointerup and leave", () => {
+    const fsm = new StylusToolStateMachine();
+    const cfg: SPenConfig = {
+      ...DEFAULT_SPEN_CONFIG,
+      behavior: "toggle",
+      action: "erase",
+      returnAfterAction: false,
+    };
+
+    // Hover barrel press switches to erase
+    const h1 = fsm.processEvent({ pointerType: "pen", button: -1, buttons: 2, pressure: 0 }, "move", "ink", cfg, null, false);
+    expect(h1).toMatchObject({ effectiveTool: "erase", enteredTemporary: true, nextActiveTool: "erase" });
+
+    // Touching down while same press is still held must NOT double-toggle back to ink
+    const d1 = fsm.processEvent({ pointerType: "pen", button: 0, buttons: 3, pressure: 0.6 }, "down", "ink", cfg, null, true);
+    expect(d1).toMatchObject({ effectiveTool: "erase", exitedTemporary: false, nextActiveTool: null });
+
+    // Lifting tip keeps erase active when returnAfterAction is false
+    const u1 = fsm.processEvent({ pointerType: "pen", button: 0, buttons: 0, pressure: 0 }, "up", "erase", cfg, null, false);
+    expect(u1).toMatchObject({ effectiveTool: "erase", exitedTemporary: false, nextActiveTool: null });
+
+    // Pointerleave does not revert persistent toggle
+    const lv = fsm.processEvent({ pointerType: "pen", button: 0, buttons: 0, pressure: 0 }, "leave", "erase", cfg, null, false);
+    expect(lv).toMatchObject({ effectiveTool: "erase", exitedTemporary: false, nextActiveTool: null });
+    expect(fsm.isOverridden).toBe(true);
+
+    // Second barrel press returns to ink
+    const h2 = fsm.processEvent({ pointerType: "pen", button: -1, buttons: 2, pressure: 0 }, "move", "erase", cfg, null, false);
+    expect(h2).toMatchObject({ effectiveTool: "ink", exitedTemporary: true, nextActiveTool: "ink" });
+    expect(fsm.isOverridden).toBe(false);
+  });
+
+  test("readNativeStylusHint reads synchronous PhysBoardAndroid.getStylusState and rejects stale data", () => {
+    const g = globalThis as unknown as {
+      window?: { PhysBoardAndroid?: { getStylusState: () => string } };
+    };
+    const prevWindow = g.window;
+    try {
+      g.window = {
+        PhysBoardAndroid: { getStylusState: () => "2:15" },
+      };
+      expect(readNativeStylusHint(1000)).toMatchObject({
+        isEraserTail: false,
+        isPrimaryBarrel: true,
+        isSecondaryBarrel: false,
+        ts: 985,
+      });
+
+      g.window = {
+        PhysBoardAndroid: { getStylusState: () => "2:2000" },
+      };
+      expect(readNativeStylusHint(5000)).toBeNull();
+    } finally {
+      g.window = prevWindow;
+    }
   });
 });
 
@@ -507,5 +626,295 @@ test.describe("Tier 1: 19 Universal Stylus Handler E2E", () => {
 
     // All 3 strokes must be erased in one continuous sweep and active tool restored to ink
     await canvas.waitForObjectCount(initialCount);
+  });
+
+  test("hold mode erases 3 separate strokes while keeping barrel button held across lifts, then restores ink", async ({
+    page,
+  }) => {
+    const canvas = new CanvasDriver(page);
+    const toolbar = new ToolbarDriver(page);
+    const center = await canvas.getCanvasCenter();
+
+    await toolbar.selectTool("ink");
+    const ys = [center.y - 80, center.y, center.y + 80];
+    for (const y of ys) {
+      await canvas.drawStroke(
+        [
+          { x: center.x - 90, y },
+          { x: center.x + 90, y },
+        ],
+        { steps: 4 }
+      );
+    }
+    await canvas.waitForObjectCount(3);
+
+    // Erase stroke 1, 2, 3 while keeping primary barrel held (buttons=2 on pointerup)
+    for (const [idx, y] of ys.entries()) {
+      await dispatchPenPointer(page, "pointerdown", {
+        x: center.x,
+        y: y - 16,
+        button: idx === 0 ? 2 : 0,
+        buttons: 3,
+        pressure: 0.7,
+      });
+      await dispatchPenPointer(page, "pointermove", {
+        x: center.x,
+        y,
+        button: -1,
+        buttons: 3,
+        pressure: 0.7,
+      });
+      await dispatchPenPointer(page, "pointermove", {
+        x: center.x,
+        y: y + 16,
+        button: -1,
+        buttons: 3,
+        pressure: 0.7,
+      });
+      await dispatchPenPointer(page, "pointerup", {
+        x: center.x,
+        y: y + 16,
+        button: 0,
+        buttons: 2,
+        pressure: 0,
+      });
+      await canvas.waitForObjectCount(2 - idx);
+    }
+
+    // Release barrel button in hover -> restores ink
+    await dispatchPenPointer(page, "pointermove", {
+      x: center.x,
+      y: center.y + 120,
+      button: 2,
+      buttons: 0,
+      pressure: 0,
+    });
+
+    // Next normal stroke draws immediately with ink
+    await dispatchPenPointer(page, "pointerdown", {
+      x: center.x - 60,
+      y: center.y + 120,
+      button: 0,
+      buttons: 1,
+      pressure: 0.7,
+    });
+    await dispatchPenPointer(page, "pointermove", {
+      x: center.x + 60,
+      y: center.y + 120,
+      button: -1,
+      buttons: 1,
+      pressure: 0.7,
+    });
+    await dispatchPenPointer(page, "pointerup", {
+      x: center.x + 60,
+      y: center.y + 120,
+      button: 0,
+      buttons: 0,
+      pressure: 0,
+    });
+    await canvas.waitForObjectCount(1);
+  });
+
+  test("erases all 3 strokes in one sweep when driver drops bit 2 during move, then restores ink", async ({
+    page,
+  }) => {
+    const canvas = new CanvasDriver(page);
+    const toolbar = new ToolbarDriver(page);
+    const center = await canvas.getCanvasCenter();
+
+    await toolbar.selectTool("ink");
+    const xs = [center.x - 90, center.x, center.x + 90];
+    for (const x of xs) {
+      await canvas.drawStroke(
+        [
+          { x, y: center.y - 50 },
+          { x, y: center.y + 50 },
+        ],
+        { steps: 4 }
+      );
+    }
+    await canvas.waitForObjectCount(3);
+
+    // Driver sets button=2 on pointerdown but omits bit 2 in buttons during down & move
+    await dispatchPenPointer(page, "pointerdown", {
+      x: center.x - 130,
+      y: center.y,
+      button: 2,
+      buttons: 1,
+      pressure: 0.65,
+    });
+    for (let x = center.x - 110; x <= center.x + 130; x += 20) {
+      await dispatchPenPointer(page, "pointermove", {
+        x,
+        y: center.y,
+        button: -1,
+        buttons: 1,
+        pressure: 0.65,
+      });
+    }
+    await dispatchPenPointer(page, "pointerup", {
+      x: center.x + 130,
+      y: center.y,
+      button: 0,
+      buttons: 0,
+      pressure: 0,
+    });
+
+    await canvas.waitForObjectCount(0);
+
+    // Next normal stroke draws immediately with ink
+    await dispatchPenPointer(page, "pointerdown", {
+      x: center.x - 50,
+      y: center.y + 90,
+      button: 0,
+      buttons: 1,
+      pressure: 0.65,
+    });
+    await dispatchPenPointer(page, "pointermove", {
+      x: center.x + 50,
+      y: center.y + 90,
+      button: -1,
+      buttons: 1,
+      pressure: 0.65,
+    });
+    await dispatchPenPointer(page, "pointerup", {
+      x: center.x + 50,
+      y: center.y + 90,
+      button: 0,
+      buttons: 0,
+      pressure: 0,
+    });
+    await canvas.waitForObjectCount(1);
+  });
+
+  test("toggle mode with returnAfterAction=false erases 3 strokes without auto-switching to select, then toggles back to ink", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("physboard_auto_switch_target", "select");
+      window.localStorage.setItem(
+        "physboard_spen_config",
+        JSON.stringify({
+          action: "erase",
+          secondaryAction: "pan",
+          behavior: "toggle",
+          returnAfterAction: false,
+          hardwareEraserEnabled: true,
+        })
+      );
+    });
+
+    const room = `stylus-toggle-multi-${Date.now()}`;
+    await page.goto(`/?room=${room}`);
+    await page.waitForSelector('svg[data-wb-canvas="true"], svg.wb-canvas', {
+      state: "attached",
+      timeout: 10_000,
+    });
+
+    const canvas = new CanvasDriver(page);
+    const toolbar = new ToolbarDriver(page);
+    const center = await canvas.getCanvasCenter();
+
+    await toolbar.selectTool("ink");
+    const ys = [center.y - 80, center.y, center.y + 80];
+    for (const y of ys) {
+      await canvas.drawStroke(
+        [
+          { x: center.x - 90, y },
+          { x: center.x + 90, y },
+        ],
+        { steps: 4 }
+      );
+    }
+    await canvas.waitForObjectCount(3);
+
+    // Hover barrel click toggles into erase
+    await dispatchPenPointer(page, "pointermove", {
+      x: center.x,
+      y: center.y - 110,
+      button: -1,
+      buttons: 2,
+      pressure: 0,
+    });
+    await dispatchPenPointer(page, "pointermove", {
+      x: center.x,
+      y: center.y - 110,
+      button: 2,
+      buttons: 0,
+      pressure: 0,
+    });
+
+    // Erase all 3 strokes in separate touch-down/lift gestures without auto-switching to select
+    for (const [idx, y] of ys.entries()) {
+      await dispatchPenPointer(page, "pointerdown", {
+        x: center.x,
+        y: y - 16,
+        button: 0,
+        buttons: 1,
+        pressure: 0.7,
+      });
+      await dispatchPenPointer(page, "pointermove", {
+        x: center.x,
+        y,
+        button: -1,
+        buttons: 1,
+        pressure: 0.7,
+      });
+      await dispatchPenPointer(page, "pointermove", {
+        x: center.x,
+        y: y + 16,
+        button: -1,
+        buttons: 1,
+        pressure: 0.7,
+      });
+      await dispatchPenPointer(page, "pointerup", {
+        x: center.x,
+        y: y + 16,
+        button: 0,
+        buttons: 0,
+        pressure: 0,
+      });
+      await canvas.waitForObjectCount(2 - idx);
+    }
+
+    // Second hover barrel click toggles back to ink
+    await dispatchPenPointer(page, "pointermove", {
+      x: center.x,
+      y: center.y + 120,
+      button: -1,
+      buttons: 2,
+      pressure: 0,
+    });
+    await dispatchPenPointer(page, "pointermove", {
+      x: center.x,
+      y: center.y + 120,
+      button: 2,
+      buttons: 0,
+      pressure: 0,
+    });
+
+    // Draw new stroke with ink to verify toggle restored ink cleanly
+    await dispatchPenPointer(page, "pointerdown", {
+      x: center.x - 60,
+      y: center.y + 120,
+      button: 0,
+      buttons: 1,
+      pressure: 0.7,
+    });
+    await dispatchPenPointer(page, "pointermove", {
+      x: center.x + 60,
+      y: center.y + 120,
+      button: -1,
+      buttons: 1,
+      pressure: 0.7,
+    });
+    await dispatchPenPointer(page, "pointerup", {
+      x: center.x + 60,
+      y: center.y + 120,
+      button: 0,
+      buttons: 0,
+      pressure: 0,
+    });
+    await canvas.waitForObjectCount(1);
   });
 });

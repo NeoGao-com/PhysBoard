@@ -367,7 +367,7 @@ export const DEFAULT_SPEN_CONFIG: SPenConfig = {
   secondaryAction: "pan",
   hardwareEraserEnabled: true,
   behavior: "hold",
-  returnAfterAction: true,
+  returnAfterAction: false,
 };
 
 // --- Selection & Bounding Box ---

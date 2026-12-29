@@ -691,6 +691,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
   const previousToolBeforeEraserRef = useRef<WhiteboardTool>("ink");
   const eraserDidEraseRef = useRef<boolean>(false);
+  const stylusUsedEraserThisGestureRef = useRef<boolean>(false);
   const penTipContactDownRef = useRef<boolean>(false);
   const lastEraserWorldRef = useRef<Point2D | null>(null);
 
@@ -3359,6 +3360,9 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         return;
       }
       if (e.pointerType === "pen") {
+        if (stylusMachineRef.current.isOverridden) {
+          return;
+        }
         const stylusSig = normalizeStylusEvent(e, "down");
         if (stylusSig && resolveStylusTarget(stylusSig, spenConfig).tool !== null) {
           return;
@@ -3548,6 +3552,12 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const resetStylusOverride = () => {
+      if (
+        spenConfig.behavior !== "hold" &&
+        stylusMachineRef.current.currentReason !== "hardware-eraser"
+      ) {
+        return;
+      }
       const restore = stylusMachineRef.current.forceReset();
       if (restore !== null) {
         navStopPan();
@@ -3563,7 +3573,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       window.removeEventListener("blur", resetStylusOverride);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [navStopPan]);
+  }, [navStopPan, spenConfig.behavior]);
 
   const finishActiveMarquee = useCallback(() => {
     if (!marqueeRectRef.current) return;
@@ -3885,11 +3895,22 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       let currentActiveTool = activeTool;
       if (e.pointerType === "pen") {
         penTipContactDownRef.current = true;
-        const stylusTr = stylusMachineRef.current.processEvent(e, "down", activeTool, spenConfig);
+        const stylusTr = stylusMachineRef.current.processEvent(
+          e,
+          "down",
+          activeTool,
+          spenConfig,
+          undefined,
+          true
+        );
         currentActiveTool = stylusTr.effectiveTool;
+        stylusUsedEraserThisGestureRef.current =
+          stylusMachineRef.current.isOverridden && currentActiveTool === "erase";
         if (stylusTr.nextActiveTool !== null) {
           setActiveTool(stylusTr.nextActiveTool);
         }
+      } else {
+        stylusUsedEraserThisGestureRef.current = false;
       }
 
       const rect = containerRef.current?.getBoundingClientRect() ?? containerRectRef.current ?? undefined;
@@ -3953,6 +3974,11 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
       // Contact Eraser
       if (currentActiveTool === "erase") {
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // ignore synthetic / unsupported pointer capture errors
+        }
         lastEraserWorldRef.current = worldPos;
         checkEraserCollision(worldPos, pageElements, viewport.scale, (id) => {
           eraserDidEraseRef.current = true;
@@ -4618,8 +4644,22 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       // Universal Stylus Adapter mid-stroke / hover transition handling
       let currentActiveTool = activeTool;
       if (e.pointerType === "pen") {
-        const stylusTr = stylusMachineRef.current.processEvent(e, "move", activeTool, spenConfig);
+        const stylusTr = stylusMachineRef.current.processEvent(
+          e,
+          "move",
+          activeTool,
+          spenConfig,
+          undefined,
+          penTipContactDownRef.current
+        );
         currentActiveTool = stylusTr.effectiveTool;
+        if (
+          penTipContactDownRef.current &&
+          ((stylusMachineRef.current.isOverridden && currentActiveTool === "erase") ||
+            stylusTr.exitedTemporary)
+        ) {
+          stylusUsedEraserThisGestureRef.current = true;
+        }
         if (stylusTr.nextActiveTool !== null) {
           setActiveTool(stylusTr.nextActiveTool);
         }
@@ -4630,9 +4670,12 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
           if (marqueeRectRef.current) {
             finishActiveMarquee();
           }
+          if (stylusTr.exitedTemporary) {
+            lastEraserWorldRef.current = null;
+          }
           navStopPan();
 
-          if (isStylusTipInContact(e)) {
+          if (penTipContactDownRef.current || isStylusTipInContact(e)) {
             if (currentActiveTool === "pan") {
               navPointerDown(e, true);
               return;
@@ -5161,6 +5204,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   // --- Root Canvas Pointer Up ---
   const handleCanvasPointerUp = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
+      try {
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // ignore synthetic / unsupported pointer capture errors
+      }
       penTipContactDownRef.current = false;
       lastEraserWorldRef.current = null;
       navPointerUp(e);
@@ -5247,8 +5297,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
       const stylusTr = finishStylusUp();
       const exitedStylusOverride = Boolean(stylusTr && stylusTr.exitedTemporary);
+      const isStylusManagedEraser =
+        stylusMachineRef.current.isOverridden ||
+        exitedStylusOverride ||
+        stylusUsedEraserThisGestureRef.current;
+      stylusUsedEraserThisGestureRef.current = false;
 
-      if (activeTool === "erase" && !exitedStylusOverride) {
+      if (activeTool === "erase" && !isStylusManagedEraser) {
         if (eraserDidEraseRef.current) {
           eraserDidEraseRef.current = false;
           resetToolAfterEraser();
@@ -5276,8 +5331,16 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
   const handleCanvasPointerCancel = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
+      try {
+        if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // ignore synthetic / unsupported pointer capture errors
+      }
       penTipContactDownRef.current = false;
       lastEraserWorldRef.current = null;
+      stylusUsedEraserThisGestureRef.current = false;
       navPointerCancel(e);
       navStopPan();
       if (labelDragRef.current) {
@@ -5919,7 +5982,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         navPointerLeave();
         setLiveLaserScreenPos(null);
         setIsLaserPressed(false);
-        if (e.pointerType === "pen" && !isStylusTipInContact(e)) {
+        if (e.pointerType === "pen" && !penTipContactDownRef.current && !isStylusTipInContact(e)) {
           navStopPan();
           const tr = stylusMachineRef.current.processEvent(e, "leave", activeTool, spenConfig);
           if (tr.nextActiveTool !== null) {
