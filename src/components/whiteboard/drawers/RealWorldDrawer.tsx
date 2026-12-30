@@ -97,14 +97,16 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
       }}
       style={{
         position: "fixed",
-        top: 56,
-        right: 12,
-        bottom: 16,
-        width: 420,
-        maxWidth: "calc(100vw - 24px)",
+        top: "calc(56px + env(safe-area-inset-top, 0px))",
+        right: 8,
+        width: "min(calc(100vw - 16px), 440px)",
+        maxWidth: "min(calc(100vw - 16px), 440px)",
+        height: "calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+        maxHeight: "min(calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 820px)",
+        boxSizing: "border-box",
         background: "#ffffff",
         border: "1px solid #cbd5e1",
-        borderRadius: 14,
+        borderRadius: "var(--wb-radius-lg, 16px)",
         boxShadow: "0 14px 36px rgba(15, 23, 42, 0.16)",
         zIndex: 75,
         display: "flex",
@@ -113,16 +115,42 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
+      <style>{`
+        @media (max-width: 640px) {
+          [data-wb-drawer="realworld"] .wb-rw-tabs {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+          }
+        }
+        @media (max-height: 780px) {
+          [data-wb-drawer="realworld"] .wb-rw-header {
+            padding: 8px 12px !important;
+          }
+          [data-wb-drawer="realworld"] .wb-rw-controls {
+            padding: 0 12px 6px !important;
+            gap: 5px !important;
+          }
+        }
+        @media (max-width: 374px) {
+          [data-wb-drawer="realworld"] .wb-rw-grid {
+            grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)) !important;
+          }
+        }
+      `}</style>
       {/* Header */}
       <div
+        className="wb-rw-header"
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "12px 16px 8px",
+          padding: "var(--wb-card-pad, 14px)",
+          flexShrink: 0,
         }}
       >
-        <h2 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+        <h2 style={{ margin: 0, fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 700, color: "#0f172a" }}>
           Chọn vật
         </h2>
         <button
@@ -132,11 +160,15 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
           style={{
             border: "none",
             background: "transparent",
-            fontSize: 16,
+            fontSize: "var(--wb-font-lg, 15.5px)",
             color: "#64748b",
             cursor: "pointer",
-            padding: "2px 6px",
-            borderRadius: 6,
+            minWidth: "var(--wb-btn-h, 32px)",
+            minHeight: "var(--wb-btn-h, 32px)",
+            borderRadius: "var(--wb-radius-sm, 8px)",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
           ✕
@@ -144,7 +176,7 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
       </div>
 
       {/* Search + Custom Image Upload */}
-      <div style={{ padding: "0 16px 10px", display: "flex", flexDirection: "column", gap: 8 }}>
+      <div className="wb-rw-controls" style={{ padding: "0 var(--wb-card-pad, 14px) var(--wb-gap-md, 10px)", display: "flex", flexDirection: "column", gap: "var(--wb-gap-sm, 6px)", flexShrink: 0 }}>
         <input
           type="search"
           autoFocus
@@ -153,18 +185,19 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
           placeholder="Tìm: cây, tháp, thuyền, người..."
           style={{
             width: "100%",
-            height: 36,
+            boxSizing: "border-box",
+            height: "var(--wb-btn-h-lg, 38px)",
             padding: "0 12px",
-            borderRadius: 8,
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: "1.5px solid #1e293b",
-            fontSize: 13.5,
+            fontSize: "var(--wb-font-md, 13.5px)",
             outline: "none",
             color: "#0f172a",
             background: "#ffffff",
           }}
         />
 
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-sm, 6px)", flexWrap: "wrap" }}>
           <input
             ref={fileInputRef}
             type="file"
@@ -176,19 +209,21 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
             type="button"
             onClick={() => fileInputRef.current?.click()}
             style={{
-              padding: "5px 10px",
-              borderRadius: 7,
+              minHeight: "var(--wb-btn-h, 32px)",
+              padding: "0 11px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #cbd5e1",
               background: "#f8fafc",
               color: "#0f172a",
-              fontSize: 12.5,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 600,
               cursor: "pointer",
+              whiteSpace: "nowrap",
             }}
           >
             📷 Tải ảnh của mình
           </button>
-          <span style={{ fontSize: 12, color: "#64748b" }}>
+          <span style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b" }}>
             khi không có vật cần dùng
           </span>
         </div>
@@ -197,10 +232,11 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
         <div
           role="tablist"
           aria-label="Danh mục vật thể thực tế"
+          className="wb-rw-tabs"
           style={{
             display: "flex",
             flexWrap: "wrap",
-            gap: 4,
+            gap: "var(--wb-gap-sm, 6px)",
             paddingTop: 2,
           }}
         >
@@ -211,14 +247,17 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
             aria-selected={activeCategory === "all"}
             onClick={() => setActiveCategory("all")}
             style={{
-              padding: "3px 8px",
-              borderRadius: 6,
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "3px 10px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #e2e8f0",
               background: activeCategory === "all" ? "#e8f0fe" : "#f8fafc",
               color: activeCategory === "all" ? "#1a56db" : "#475569",
-              fontSize: 11,
+              fontSize: "var(--wb-font-xs, 11px)",
               fontWeight: 600,
               cursor: "pointer",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
             }}
           >
             Tất cả
@@ -234,14 +273,17 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
                 aria-selected={selected}
                 onClick={() => setActiveCategory(cat.id)}
                 style={{
-                  padding: "3px 8px",
-                  borderRadius: 6,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "3px 10px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #e2e8f0",
                   background: selected ? "#e8f0fe" : "#f8fafc",
                   color: selected ? "#1a56db" : "#475569",
-                  fontSize: 11,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
                 }}
               >
                 {cat.label}
@@ -255,11 +297,13 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
       <div
         style={{
           flex: 1,
+          minHeight: 0,
           overflowY: "auto",
-          padding: "4px 16px 16px",
+          WebkitOverflowScrolling: "touch",
+          padding: "4px var(--wb-card-pad, 14px) var(--wb-card-pad, 14px)",
           display: "flex",
           flexDirection: "column",
-          gap: 14,
+          gap: "var(--wb-gap-lg, 14px)",
         }}
       >
         {/* Recent Strip */}
@@ -267,20 +311,21 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
           <div>
             <div
               style={{
-                fontSize: 11,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 700,
                 color: "#64748b",
                 letterSpacing: "0.04em",
-                marginBottom: 6,
+                marginBottom: "var(--wb-gap-sm, 6px)",
               }}
             >
               DÙNG GẦN ĐÂY
             </div>
             <div
+              className="wb-rw-grid"
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-                gap: 8,
+                gridTemplateColumns: "repeat(auto-fill, minmax(78px, 1fr))",
+                gap: "var(--wb-gap-sm, 6px)",
               }}
             >
               {recentItems.map((item) => (
@@ -292,7 +337,7 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
 
         {/* Category Groups */}
         {groupedSections.length === 0 ? (
-          <div style={{ padding: 24, textAlign: "center", color: "#64748b", fontSize: 13 }}>
+          <div style={{ padding: 24, textAlign: "center", color: "#64748b", fontSize: "var(--wb-font-sm, 12.5px)" }}>
             Không tìm thấy vật nào khớp với “{query}”.
           </div>
         ) : (
@@ -300,11 +345,11 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
             <div key={sec.id}>
               <div
                 style={{
-                  fontSize: 11,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   color: "#64748b",
                   letterSpacing: "0.04em",
-                  marginBottom: 6,
+                  marginBottom: "var(--wb-gap-sm, 6px)",
                 }}
               >
                 {sec.label}
@@ -312,8 +357,8 @@ const RealWorldDrawerContent: React.FC<RealWorldDrawerProps> = ({
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-                  gap: 8,
+                  gridTemplateColumns: "repeat(auto-fill, minmax(78px, 1fr))",
+                  gap: "var(--wb-gap-sm, 6px)",
                 }}
               >
                 {sec.items.map((item) => (
@@ -346,11 +391,12 @@ const ArtTile: React.FC<ArtTileProps> = ({ item, onClick }) => (
       justifyContent: "center",
       gap: 4,
       padding: "8px 4px",
-      borderRadius: 10,
+      borderRadius: "var(--wb-radius-sm, 8px)",
       border: "1px solid #e2e8f0",
       background: "#ffffff",
       cursor: "pointer",
-      minHeight: 68,
+      minHeight: 72,
+      boxSizing: "border-box",
     }}
   >
     <svg
@@ -362,7 +408,7 @@ const ArtTile: React.FC<ArtTileProps> = ({ item, onClick }) => (
     />
     <span
       style={{
-        fontSize: 11.5,
+        fontSize: "var(--wb-font-xs, 11px)",
         color: "#1e293b",
         fontWeight: 500,
         maxWidth: "100%",

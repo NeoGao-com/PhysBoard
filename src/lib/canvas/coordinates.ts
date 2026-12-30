@@ -156,7 +156,8 @@ export function calculatePinchTransform(
   ty0: number,
   rect?: ContainerRect | null,
   minScale: number = MIN_SCALE,
-  maxScale: number = MAX_SCALE
+  maxScale: number = MAX_SCALE,
+  mid0?: Point | null
 ): ViewportTransform {
   const left = rect?.left ?? 0;
   const top = rect?.top ?? 0;
@@ -164,10 +165,12 @@ export function calculatePinchTransform(
   const currentDist = Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1;
   const midX = (p1.x + p2.x) / 2 - left;
   const midY = (p1.y + p2.y) / 2 - top;
+  const startMidX = mid0 ? mid0.x - left : midX;
+  const startMidY = mid0 ? mid0.y - top : midY;
 
   const newScale = clamp(scale0 * (currentDist / dist0), minScale, maxScale);
-  const qg = (midX - tx0) / scale0;
-  const gn = (midY - ty0) / scale0;
+  const qg = (startMidX - tx0) / scale0;
+  const gn = (startMidY - ty0) / scale0;
 
   return {
     scale: newScale,

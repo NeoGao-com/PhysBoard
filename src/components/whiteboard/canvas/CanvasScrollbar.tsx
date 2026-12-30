@@ -148,7 +148,7 @@ export function CanvasScrollbar({
   }, []);
 
   const topOffset = isToolbarCollapsed ? 14 : isPortrait ? 64 : 68;
-  const bottomOffset = 62;
+  const bottomOffset = isPortrait ? 92 : 64;
 
   const metrics = useMemo(() => {
     const viewH = Math.max(100, viewHeight);
@@ -389,9 +389,9 @@ export function CanvasScrollbar({
       onPointerLeave={() => setIsHovered(false)}
       style={{
         position: "fixed",
-        top: `${topOffset}px`,
-        bottom: `${bottomOffset}px`,
-        right: "2px",
+        top: `calc(${topOffset}px + var(--sai-top, 0px))`,
+        bottom: `calc(${bottomOffset}px + var(--sai-bottom, 0px))`,
+        right: "calc(2px + var(--sai-right, 0px))",
         width: "28px",
         zIndex: 55,
         display: "flex",
@@ -399,8 +399,9 @@ export function CanvasScrollbar({
         touchAction: "none",
         userSelect: "none",
         cursor: isDragging ? "grabbing" : "pointer",
+        boxSizing: "border-box",
       }}
-      className={`transition-opacity duration-200 ${
+      className={`wb-scrollbar-track transition-opacity duration-200 ${
         isHighlighted ? "opacity-100" : "opacity-50"
       }`}
       title="Kéo để cuộn nhanh lên/xuống"
@@ -435,8 +436,11 @@ export function CanvasScrollbar({
         <div
           style={{
             top: `${tooltipTop}px`,
+            fontSize: "var(--wb-font-xs, 11px)",
+            borderRadius: "var(--wb-radius-sm, 8px)",
+            padding: "4px 10px",
           }}
-          className="absolute right-8 px-2.5 py-1 rounded-lg bg-slate-800/90 text-white text-xs font-semibold whitespace-nowrap shadow-md pointer-events-none"
+          className="absolute right-8 bg-slate-800/90 text-white font-semibold whitespace-nowrap shadow-md pointer-events-none"
         >
           {isA4
             ? `Trang ${livePage}/${Math.max(1, totalPages)}`

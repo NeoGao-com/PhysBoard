@@ -16,7 +16,6 @@ import {
   getClientId,
   getPeerColor,
   getPeerDisplayName,
-  getTabId,
   sanitizeRoomId,
 } from "@/lib/canvas/room";
 
@@ -31,7 +30,6 @@ export interface UseWhiteboardSyncOptions {
   userName?: string;
   actorId?: string;
   wsUrl?: string;
-  enableTabLock?: boolean;
   onSync?: (synced: boolean) => void;
 }
 
@@ -42,34 +40,10 @@ export interface UseWhiteboardSyncReturn {
   dispatcher: WhiteboardCommandDispatcher;
   isConnected: boolean;
   isSynced: boolean;
-  isTabLocked: boolean;
-  releaseTabLock: () => void;
   peerCursors: PeerCursor[];
   peerCount: number;
   updateLocalCursor: (worldPos: { x: number; y: number } | null) => void;
 }
-
-type TabLockMessage =
-  | {
-      type: "probe";
-      tabId: string;
-      startedAt: number;
-    }
-  | {
-      type: "alive";
-      ownerTabId: string;
-      ownerStartedAt: number;
-      targetTabId?: string;
-    }
-  | {
-      type: "takeover";
-      tabId: string;
-      startedAt: number;
-    }
-  | {
-      type: "release";
-      tabId: string;
-    };
 
 const CURSOR_THROTTLE_MS = 45;
 
@@ -138,7 +112,6 @@ export function useWhiteboardSync(
   options: UseWhiteboardSyncOptions = {}
 ): UseWhiteboardSyncReturn {
   const safeRoomId = useMemo(() => sanitizeRoomId(roomId), [roomId]);
-  const enableTabLock = options.enableTabLock ?? true;
   const resolvedWsUrl =
     options.wsUrl ??
     process.env.NEXT_PUBLIC_WS_URL ??
@@ -166,15 +139,10 @@ export function useWhiteboardSync(
   );
   const [wsSynced, setWsSynced] = useState(false);
   const [idbSynced, setIdbSynced] = useState(false);
-  const [isTabLocked, setIsTabLocked] = useState(false);
   const [peerCursors, setPeerCursors] = useState<PeerCursor[]>([]);
   const [peerCount, setPeerCount] = useState(1);
 
   const awarenessRef = useRef<Awareness | null>(null);
-  const lockChannelRef = useRef<BroadcastChannel | null>(null);
-  const isLockedRef = useRef(false);
-  const tabIdRef = useRef<string>("");
-  const startedAtRef = useRef<number>(0);
   const lastCursorSentRef = useRef<number>(0);
   const pendingCursorRef = useRef<{ x: number; y: number } | null>(null);
   const cursorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -223,137 +191,13 @@ export function useWhiteboardSync(
     };
   }, [doc, safeRoomId]);
 
-  // 2. Single-Tab Lock across same-origin tabs via BroadcastChannel + sessionStorage["wb-tab"]
-  useEffect(() => {
-    if (
-      !enableTabLock ||
-      typeof window === "undefined" ||
-      typeof BroadcastChannel === "undefined"
-    ) {
-      isLockedRef.current = false;
-      return;
-    }
-
-    const tabId = getTabId();
-    tabIdRef.current = tabId;
-    const startedAt = performance.timeOrigin + performance.now();
-    startedAtRef.current = startedAt;
-    isLockedRef.current = false;
-
-    const channel = new BroadcastChannel(`wb-lock-${safeRoomId}`);
-    lockChannelRef.current = channel;
-
-    const setLockedState = (locked: boolean) => {
-      isLockedRef.current = locked;
-      setIsTabLocked(locked);
-    };
-
-    const handleMessage = (event: MessageEvent<TabLockMessage>) => {
-      const msg = event.data;
-      if (!msg || typeof msg !== "object") return;
-      if ("tabId" in msg && msg.tabId === tabId) return;
-
-      if (msg.type === "probe") {
-        if (!isLockedRef.current) {
-          const reply: TabLockMessage = {
-            type: "alive",
-            ownerTabId: tabId,
-            ownerStartedAt: startedAtRef.current,
-            targetTabId: msg.tabId,
-          };
-          channel.postMessage(reply);
-        }
-        return;
-      }
-
-      if (msg.type === "alive") {
-        if (msg.ownerTabId === tabId) return;
-        const otherIsOlder =
-          msg.ownerStartedAt < startedAtRef.current ||
-          (msg.ownerStartedAt === startedAtRef.current &&
-            msg.ownerTabId < tabId);
-        if (otherIsOlder) {
-          setLockedState(true);
-        } else if (!isLockedRef.current) {
-          const reply: TabLockMessage = {
-            type: "alive",
-            ownerTabId: tabId,
-            ownerStartedAt: startedAtRef.current,
-            targetTabId: msg.ownerTabId,
-          };
-          channel.postMessage(reply);
-        }
-        return;
-      }
-
-      if (msg.type === "takeover") {
-        if (msg.tabId !== tabId) {
-          setLockedState(true);
-        }
-      }
-    };
-
-    channel.addEventListener("message", handleMessage);
-
-    const probeMsg: TabLockMessage = {
-      type: "probe",
-      tabId,
-      startedAt,
-    };
-    channel.postMessage(probeMsg);
-
-    const releaseOnUnload = () => {
-      if (!isLockedRef.current) {
-        try {
-          channel.postMessage({ type: "release", tabId } satisfies TabLockMessage);
-        } catch {
-          // Ignore closed channel
-        }
-      }
-    };
-
-    window.addEventListener("pagehide", releaseOnUnload);
-    window.addEventListener("beforeunload", releaseOnUnload);
-
-    return () => {
-      releaseOnUnload();
-      window.removeEventListener("pagehide", releaseOnUnload);
-      window.removeEventListener("beforeunload", releaseOnUnload);
-      channel.removeEventListener("message", handleMessage);
-      channel.close();
-      if (lockChannelRef.current === channel) {
-        lockChannelRef.current = null;
-      }
-    };
-  }, [safeRoomId, enableTabLock]);
-
-  const releaseTabLock = useCallback(() => {
-    const tabId = tabIdRef.current || getTabId();
-    const nowTs = performance.timeOrigin + performance.now();
-    startedAtRef.current = nowTs;
-    isLockedRef.current = false;
-    setIsTabLocked(false);
-
-    if (lockChannelRef.current) {
-      try {
-        lockChannelRef.current.postMessage({
-          type: "takeover",
-          tabId,
-          startedAt: nowTs,
-        } satisfies TabLockMessage);
-      } catch {
-        // Ignore closed channel
-      }
-    }
-  }, []);
-
-  // 3. WebSocket Sync Provider & Awareness (Disabled by default in 100% Offline PhysBoard mode;
+  // 2. WebSocket Sync Provider & Awareness (Disabled by default in 100% Offline PhysBoard mode;
   // opt-in only when NEXT_PUBLIC_ENABLE_SYNC === "1" or an explicit wsUrl is provided)
   useEffect(() => {
     const syncEnabled =
       process.env.NEXT_PUBLIC_ENABLE_SYNC === "1" ||
       Boolean(options.wsUrl);
-    if (typeof window === "undefined" || isTabLocked || !syncEnabled) {
+    if (typeof window === "undefined" || !syncEnabled) {
       queueMicrotask(() => {
         setProvider(null);
         setAwareness(null);
@@ -475,13 +319,13 @@ export function useWhiteboardSync(
       localAwareness.destroy();
       awarenessRef.current = null;
     };
-  }, [doc, safeRoomId, resolvedWsUrl, isTabLocked, options.userName, options.wsUrl]);
+  }, [doc, safeRoomId, resolvedWsUrl, options.userName, options.wsUrl]);
 
-  // 4. Throttled local cursor awareness updater (~45ms with trailing flush)
+  // 3. Throttled local cursor awareness updater (~45ms with trailing flush)
   const updateLocalCursor = useCallback(
     (worldPos: { x: number; y: number } | null) => {
       const activeAwareness = awarenessRef.current;
-      if (!activeAwareness || isLockedRef.current) return;
+      if (!activeAwareness) return;
 
       if (worldPos === null) {
         pendingCursorRef.current = null;
@@ -520,7 +364,7 @@ export function useWhiteboardSync(
           cursorTimerRef.current = null;
           const target = pendingCursorRef.current;
           pendingCursorRef.current = null;
-          if (target && awarenessRef.current && !isLockedRef.current) {
+          if (target && awarenessRef.current) {
             lastCursorSentRef.current = performance.now();
             awarenessRef.current.setLocalStateField("cursor", {
               x: target.x,
@@ -533,7 +377,7 @@ export function useWhiteboardSync(
     []
   );
 
-  const isConnected = isOnline && wsConnected && !isTabLocked;
+  const isConnected = isOnline && wsConnected;
   const isSynced = wsSynced || (idbSynced && !isOnline);
 
   return {
@@ -543,8 +387,6 @@ export function useWhiteboardSync(
     dispatcher,
     isConnected,
     isSynced,
-    isTabLocked,
-    releaseTabLock,
     peerCursors,
     peerCount,
     updateLocalCursor,

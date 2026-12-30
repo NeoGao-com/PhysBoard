@@ -79,10 +79,11 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
         data-wb-page-sidebar-collapsed="true"
         style={{
           position: "fixed",
-          top: isToolbarCollapsed ? 0 : 42,
+          top: isToolbarCollapsed ? 0 : "calc(var(--wb-btn-h, 32px) + 10px)",
           left: 0,
           bottom: 0,
-          width: 32,
+          width: "var(--wb-sidebar-collapsed-w, 28px)",
+          boxSizing: "border-box",
           transition: "top 0.15s ease",
           background: "#f8fafc",
           borderRight: "1px solid #e2e8f0",
@@ -91,8 +92,10 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "flex-start",
-          paddingTop: 8,
-          gap: 12,
+          paddingTop: 6,
+          paddingBottom: 6,
+          gap: 8,
+          overflow: "hidden",
           userSelect: "none",
           fontFamily: '"Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
         }}
@@ -104,9 +107,11 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
           style={{
             background: "#ffffff",
             border: "1px solid #cbd5e1",
-            borderRadius: 4,
-            width: 26,
-            height: 30,
+            borderRadius: "var(--wb-radius-sm, 6px)",
+            width: "calc(100% - 4px)",
+            maxWidth: 24,
+            minWidth: 20,
+            height: "var(--wb-btn-h-sm, 28px)",
             fontSize: 10,
             color: "#475569",
             cursor: "pointer",
@@ -114,6 +119,8 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             alignItems: "center",
             justifyContent: "center",
             padding: 0,
+            flexShrink: 0,
+            boxSizing: "border-box",
             boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
           }}
         >
@@ -129,37 +136,35 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             flexDirection: "column",
             alignItems: "center",
             gap: 8,
-            paddingTop: 2,
+            paddingTop: 4,
+            flex: "1 1 auto",
+            minHeight: 0,
+            width: "100%",
+            overflowY: "auto",
+            overflowX: "hidden",
+            scrollbarWidth: "none",
           }}
         >
-          <Files size={14} strokeWidth={1.85} color="#475569" />
-          <div
+          <Files size={14} strokeWidth={1.85} color="#475569" style={{ flexShrink: 0 }} />
+          <span
             style={{
-              width: 18,
-              height: 116,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              overflow: "visible",
+              display: "block",
+              writingMode: "vertical-rl",
+              textOrientation: "mixed",
+              whiteSpace: "nowrap",
+              fontFamily: "inherit",
+              fontSize: "var(--wb-font-xs, 11px)",
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              color: "#475569",
+              lineHeight: 1,
+              WebkitFontSmoothing: "antialiased",
+              textRendering: "geometricPrecision",
+              flexShrink: 0,
             }}
           >
-            <span
-              style={{
-                display: "inline-block",
-                transform: "rotate(90deg)",
-                transformOrigin: "center",
-                whiteSpace: "nowrap",
-                fontFamily: "inherit",
-                fontSize: 10.5,
-                fontWeight: 700,
-                letterSpacing: "0.05em",
-                color: "#475569",
-                lineHeight: 1,
-              }}
-            >
-              SỔ TAY ({currentPage}/{totalPages})
-            </span>
-          </div>
+            SỔ TAY ({currentPage}/{totalPages})
+          </span>
         </div>
 
         {onOpenBoardManager && (
@@ -171,21 +176,24 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             aria-label="Quản lý bảng"
             style={{
               marginTop: "auto",
-              marginBottom: 6,
               background: "#ffffff",
               border: "1px solid #cbd5e1",
-              borderRadius: 6,
-              width: 26,
-              height: 30,
+              borderRadius: "var(--wb-radius-sm, 6px)",
+              width: "calc(100% - 4px)",
+              maxWidth: 24,
+              minWidth: 20,
+              height: "var(--wb-btn-h-sm, 28px)",
               color: "#0f172a",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               padding: 0,
+              flexShrink: 0,
+              boxSizing: "border-box",
             }}
           >
-            <Folder size={14} strokeWidth={1.75} color="#0284c7" />
+            <Folder size={13} strokeWidth={1.75} color="#0284c7" />
           </button>
         )}
 
@@ -200,12 +208,13 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             aria-label="Cài đặt"
             style={{
               marginTop: onOpenBoardManager ? 0 : "auto",
-              marginBottom: 8,
               background: "#ffffff",
               border: "1px solid #cbd5e1",
-              borderRadius: 4,
-              width: 26,
-              height: 30,
+              borderRadius: "var(--wb-radius-sm, 6px)",
+              width: "calc(100% - 4px)",
+              maxWidth: 24,
+              minWidth: 20,
+              height: "var(--wb-btn-h-sm, 28px)",
               fontSize: 11,
               color: "#2563eb",
               cursor: "pointer",
@@ -213,9 +222,11 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               alignItems: "center",
               justifyContent: "center",
               padding: 0,
+              flexShrink: 0,
+              boxSizing: "border-box",
             }}
           >
-            <IconSettings size={12} />
+            <IconSettings size={13} />
           </button>
         )}
       </aside>
@@ -226,12 +237,14 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
     <aside
       data-export-skip="true"
       data-wb-page-sidebar="true"
+      className="wb-page-sidebar"
       style={{
         position: "fixed",
-        top: isToolbarCollapsed ? 0 : 42,
+        top: isToolbarCollapsed ? 0 : "calc(var(--wb-btn-h, 32px) + 10px)",
         left: 0,
         bottom: 0,
-        width: 140,
+        width: "var(--wb-sidebar-w, 144px)",
+        boxSizing: "border-box",
         transition: "top 0.15s ease",
         background: "#f8fafc",
         borderRight: "1px solid #e2e8f0",
@@ -242,68 +255,95 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
         fontFamily: '"Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       }}
     >
+      <style>{`
+        @media (max-width: 374px) {
+          .wb-page-sidebar .wb-sidebar-header { padding: 0 3px 0 5px !important; gap: 1px !important; }
+          .wb-page-sidebar .wb-sidebar-page-count { display: none !important; }
+          .wb-page-sidebar .wb-sidebar-hdr-btn { min-width: 20px !important; min-height: 22px !important; padding: 0 !important; }
+          .wb-page-sidebar .wb-sidebar-footer { padding: 4px !important; gap: 4px !important; }
+          .wb-page-sidebar .wb-sidebar-sys-tools button { height: 26px !important; }
+        }
+        @media (max-height: 780px) {
+          .wb-page-sidebar .wb-sidebar-header { min-height: 34px !important; }
+          .wb-page-sidebar .wb-sidebar-footer { max-height: 62dvh !important; gap: 4px !important; padding: 5px !important; }
+        }
+      `}</style>
       {/* Sidebar Header */}
       <div
+        className="wb-sidebar-header"
         style={{
-          height: 36,
+          minHeight: 38,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          padding: "0 10px",
+          padding: "0 4px 0 6px",
           borderBottom: "1px solid #e2e8f0",
           background: "#f8fafc",
           color: "#475569",
+          flexShrink: 0,
+          gap: 2,
         }}
       >
         <span
           style={{
-            fontSize: 11,
+            fontSize: "var(--wb-font-xs, 11px)",
             fontWeight: 700,
-            letterSpacing: "0.05em",
+            letterSpacing: "0.01em",
             color: "#0f172a",
             whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            minWidth: 0,
           }}
         >
-          SỔ TAY ({totalPages})
+          SỔ TAY<span className="wb-sidebar-page-count"> ({totalPages})</span>
         </span>
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 1, flexShrink: 0 }}>
           {onOpenPageManager && (
             <button
               type="button"
+              className="wb-sidebar-hdr-btn"
               onClick={onOpenPageManager}
               title="Mở trình quản lý trang (chọn nhiều trang, xóa hàng loạt)"
               style={{
                 background: "transparent",
                 border: "none",
                 color: "#2563eb",
-                fontSize: 14,
+                fontSize: 13,
                 cursor: "pointer",
-                padding: 2,
+                minWidth: 22,
+                minHeight: 24,
+                padding: 1,
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
+                borderRadius: 6,
               }}
             >
-              <Files size={14} strokeWidth={1.85} />
+              <Files size={13} strokeWidth={1.85} />
             </button>
           )}
           <button
             type="button"
+            className="wb-sidebar-hdr-btn"
             onClick={onToggleOpen}
             title="Thu gọn thanh trang"
             style={{
               background: "transparent",
               border: "none",
               color: "#64748b",
-              fontSize: 15,
+              fontSize: 14,
               cursor: "pointer",
-              padding: 2,
+              minWidth: 22,
+              minHeight: 24,
+              padding: 1,
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
+              borderRadius: 6,
             }}
           >
-            <ChevronLeft size={15} strokeWidth={2.2} />
+            <ChevronLeft size={14} strokeWidth={2.2} />
           </button>
         </div>
       </div>
@@ -311,12 +351,13 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
       {/* Pages Vertical Thumbnails List */}
       <div
         style={{
-          flex: 1,
+          flex: "1 1 auto",
+          minHeight: 72,
           overflowY: "auto",
           padding: "10px 8px",
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          gap: "var(--wb-gap-md, 10px)",
         }}
       >
         {pages.map((p) => {
@@ -333,17 +374,18 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 alignItems: "center",
                 cursor: "pointer",
                 position: "relative",
+                width: "100%",
               }}
             >
               {/* Page Number Badge */}
               <div
                 style={{
                   alignSelf: "flex-start",
-                  fontSize: 11,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   color: isCur ? "#0284c7" : "#64748b",
                   marginBottom: 3,
-                  marginLeft: 4,
+                  marginLeft: 2,
                 }}
               >
                 {p}
@@ -352,9 +394,10 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               {/* Thumbnail Card (Scribble Ink styled sheet) */}
               <div
                 style={{
-                  width: 104,
-                  height: 136,
-                  borderRadius: 4,
+                  width: "100%",
+                  maxWidth: 108,
+                  aspectRatio: "104 / 136",
+                  borderRadius: "var(--wb-radius-sm, 6px)",
                   background: "#ffffff",
                   border: isCur ? "2.5px solid #0284c7" : "1px solid #cbd5e1",
                   boxShadow: isCur
@@ -365,6 +408,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                   display: "flex",
                   flexDirection: "column",
                   transition: "all 140ms ease",
+                  boxSizing: "border-box",
                 }}
               >
                 {/* Header box simulating note title */}
@@ -437,10 +481,12 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                   }
                   style={{
                     marginTop: 5,
-                    width: 104,
+                    width: "100%",
+                    maxWidth: 108,
+                    minHeight: "var(--wb-btn-h-sm, 26px)",
                     padding: "4px 6px",
-                    borderRadius: 6,
-                    fontSize: 11,
+                    borderRadius: "var(--wb-radius-sm, 6px)",
+                    fontSize: "var(--wb-font-xs, 11px)",
                     fontWeight: 600,
                     display: "flex",
                     alignItems: "center",
@@ -455,6 +501,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                     boxShadow: "0 1px 3px rgba(15,23,42,0.08)",
                     transition: "all 0.15s ease",
                     userSelect: "none",
+                    boxSizing: "border-box",
                   }}
                 >
                   <span>
@@ -479,17 +526,17 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                   style={{
                     position: "absolute",
                     top: 18,
-                    right: 4,
-                    background: "rgba(15,23,42,0.65)",
+                    right: 2,
+                    background: "rgba(15,23,42,0.7)",
                     color: "#f87171",
                     border: "none",
                     borderRadius: 999,
-                    width: 22,
-                    height: 22,
+                    width: 24,
+                    height: 24,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: 10,
+                    fontSize: 11,
                     cursor: "pointer",
                   }}
                 >
@@ -503,13 +550,18 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
 
       {/* Footer: Add Page & Page Manager Buttons */}
       <div
+        className="wb-sidebar-footer"
         style={{
-          padding: 8,
+          padding: 6,
           borderTop: "1px solid #e2e8f0",
           background: "#ffffff",
           display: "flex",
           flexDirection: "column",
-          gap: 6,
+          gap: "var(--wb-gap-sm, 6px)",
+          maxHeight: "58dvh",
+          overflowY: "auto",
+          flexShrink: 0,
+          boxSizing: "border-box",
         }}
       >
         {/* Hidden PDF Input */}
@@ -536,11 +588,11 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
 
         {/* System Tools: Delete, Undo, Redo, Settings */}
         <div
+          className="wb-sidebar-sys-tools"
           style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 4,
+            display: "grid",
+            gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+            gap: 2,
             padding: "4px 0",
             borderBottom: "1px solid #f1f5f9",
             marginBottom: 2,
@@ -553,8 +605,8 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               disabled={selectedCount === 0}
               title="Xoá đối tượng chọn (Delete)"
               style={{
-                flex: 1,
-                height: 28,
+                width: "100%",
+                height: "var(--wb-btn-h-sm, 28px)",
                 background: selectedCount > 0 ? "#fef2f2" : "#f8fafc",
                 color: selectedCount > 0 ? "#dc2626" : "#cbd5e1",
                 border: "1px solid #e2e8f0",
@@ -563,6 +615,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                padding: 0,
               }}
             >
               <IconTrash size={13} />
@@ -576,8 +629,8 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               disabled={!canUndo}
               title="Hoàn tác (Ctrl+Z)"
               style={{
-                flex: 1,
-                height: 28,
+                width: "100%",
+                height: "var(--wb-btn-h-sm, 28px)",
                 background: "#f8fafc",
                 color: canUndo ? "#334155" : "#cbd5e1",
                 border: "1px solid #e2e8f0",
@@ -586,6 +639,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                padding: 0,
               }}
             >
               <IconUndo size={13} />
@@ -599,8 +653,8 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               disabled={!canRedo}
               title="Làm lại (Ctrl+Shift+Z)"
               style={{
-                flex: 1,
-                height: 28,
+                width: "100%",
+                height: "var(--wb-btn-h-sm, 28px)",
                 background: "#f8fafc",
                 color: canRedo ? "#334155" : "#cbd5e1",
                 border: "1px solid #e2e8f0",
@@ -609,6 +663,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                padding: 0,
               }}
             >
               <IconRedo size={13} />
@@ -623,8 +678,8 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               title="Quản lý các bảng vẽ & thư mục (kiểu Samsung Notes)"
               aria-label="Quản lý bảng"
               style={{
-                flex: 1,
-                height: 28,
+                width: "100%",
+                height: "var(--wb-btn-h-sm, 28px)",
                 background: "#f8fafc",
                 color: "#0f172a",
                 border: "1px solid #cbd5e1",
@@ -633,9 +688,10 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                padding: 0,
               }}
             >
-              <Folder size={14} strokeWidth={1.75} color="#0284c7" />
+              <Folder size={13} strokeWidth={1.75} color="#0284c7" />
             </button>
           )}
 
@@ -649,8 +705,8 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               title="Cài đặt hệ thống & thanh công cụ"
               aria-label="Cài đặt"
               style={{
-                flex: 1,
-                height: 28,
+                width: "100%",
+                height: "var(--wb-btn-h-sm, 28px)",
                 background: "#eff6ff",
                 color: "#2563eb",
                 border: "1px solid #bfdbfe",
@@ -659,6 +715,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                padding: 0,
               }}
             >
               <IconSettings size={13} />
@@ -684,28 +741,30 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
               title="Cửa sổ lệnh & Phím tắt"
               style={{
                 width: "100%",
-                height: 28,
+                minHeight: "var(--wb-btn-h-sm, 28px)",
                 background: "#f8fafc",
                 color: "#334155",
                 border: "1px solid #e2e8f0",
-                borderRadius: 6,
+                borderRadius: "var(--wb-radius-sm, 6px)",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: 6,
-                fontSize: 11.5,
+                gap: 5,
+                padding: "4px 6px",
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 600,
+                boxSizing: "border-box",
               }}
             >
-              <IconCommand size={13} />
-              <span>Phím tắt &amp; Lệnh</span>
+              <IconCommand size={14} style={{ flexShrink: 0 }} />
+              <span style={{ whiteSpace: "nowrap" }}>Phím tắt</span>
             </button>
           </div>
         )}
 
         {(onOpenFeedback || onOpenFeatureGuide) && (
-          <div style={{ display: "flex", gap: 4, width: "100%" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, width: "100%" }}>
             {onOpenFeatureGuide && (
               <button
                 type="button"
@@ -713,23 +772,26 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 data-action="open-feature-guide"
                 title="Xem mẫu giới thiệu tính năng (Cách 1 & Cách 2)"
                 style={{
-                  flex: 1,
+                  flex: "1 1 48px",
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
                   background: "#f0fdf4",
                   color: "#15803d",
                   border: "1px solid #bbf7d0",
-                  borderRadius: 6,
-                  padding: "5px 2px",
-                  fontSize: 11,
+                  borderRadius: "var(--wb-radius-sm, 6px)",
+                  padding: "4px 4px",
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 3,
+                  whiteSpace: "nowrap",
+                  boxSizing: "border-box",
                 }}
               >
                 <span>🎓</span>
-                <span>Hướng dẫn</span>
+                <span>HD</span>
               </button>
             )}
             {onOpenFeedback && (
@@ -739,19 +801,22 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 data-action="open-feedback"
                 title="Báo lỗi hoặc góp ý cho tác giả"
                 style={{
-                  flex: 1,
+                  flex: "1 1 48px",
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
                   background: "#fff7ed",
                   color: "#c2410c",
                   border: "1px solid #fed7aa",
-                  borderRadius: 6,
-                  padding: "5px 2px",
-                  fontSize: 11,
+                  borderRadius: "var(--wb-radius-sm, 6px)",
+                  padding: "4px 4px",
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 3,
+                  whiteSpace: "nowrap",
+                  boxSizing: "border-box",
                 }}
               >
                 <span>🐛</span>
@@ -769,12 +834,13 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
           title="Chèn file PDF thành các trang sổ tay"
           style={{
             width: "100%",
+            minHeight: "var(--wb-btn-h-sm, 28px)",
             background: "#fff1f2",
             color: "#e11d48",
             border: "1px solid #fecdd3",
-            borderRadius: 6,
-            padding: "6px 0",
-            fontSize: 11.5,
+            borderRadius: "var(--wb-radius-sm, 6px)",
+            padding: "5px 6px",
+            fontSize: "var(--wb-font-xs, 11px)",
             fontWeight: 600,
             cursor: pdfImporting ? "wait" : "pointer",
             display: "flex",
@@ -782,9 +848,10 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             justifyContent: "center",
             gap: 4,
             opacity: pdfImporting ? 0.6 : 1,
+            boxSizing: "border-box",
           }}
         >
-          <IconPdf size={13} color="#e11d48" />
+          <IconPdf size={14} color="#e11d48" />
           <span>{pdfImporting ? "Đang nạp..." : "Chèn PDF"}</span>
         </button>
 
@@ -796,18 +863,20 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             title="Mở thư viện thí nghiệm PhET Online & File HTML Offline"
             style={{
               width: "100%",
+              minHeight: "var(--wb-btn-h-sm, 28px)",
               background: hasActiveSim ? "#ecfdf5" : "#f0fdfa",
               color: hasActiveSim ? "#047857" : "#0f766e",
               border: `1px solid ${hasActiveSim ? "#6ee7b7" : "#99f6e4"}`,
-              borderRadius: 6,
-              padding: "6px 0",
-              fontSize: 11.5,
+              borderRadius: "var(--wb-radius-sm, 6px)",
+              padding: "5px 6px",
+              fontSize: "var(--wb-font-xs, 11px)",
               fontWeight: 700,
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               gap: 4,
+              boxSizing: "border-box",
             }}
           >
             <IconSimLab size={14} />
@@ -816,7 +885,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
         )}
 
         {(onOpenQuestionCrop || onOpenClassroomTools) && (
-          <div style={{ display: "flex", gap: 4, width: "100%" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, width: "100%" }}>
             {onOpenQuestionCrop && (
               <button
                 type="button"
@@ -824,19 +893,22 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 data-action="open-question-crop"
                 title="Cắt câu hỏi từ PDF hoặc ảnh chụp ghim lên bảng"
                 style={{
-                  flex: 1,
+                  flex: "1 1 50px",
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
                   background: "#eef2ff",
                   color: "#4338ca",
                   border: "1px solid #c7d2fe",
-                  borderRadius: 6,
-                  padding: "5px 2px",
-                  fontSize: 11,
+                  borderRadius: "var(--wb-radius-sm, 6px)",
+                  padding: "4px 4px",
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 3,
+                  whiteSpace: "nowrap",
+                  boxSizing: "border-box",
                 }}
               >
                 <span>✂</span>
@@ -850,19 +922,22 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                 data-action="open-classroom-tools"
                 title="Đồng hồ đếm ngược & Gọi tên học sinh ngẫu nhiên"
                 style={{
-                  flex: 1,
+                  flex: "1 1 50px",
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
                   background: "#fdf2f8",
                   color: "#be185d",
                   border: "1px solid #fbcfe8",
-                  borderRadius: 6,
-                  padding: "5px 2px",
-                  fontSize: 11,
+                  borderRadius: "var(--wb-radius-sm, 6px)",
+                  padding: "4px 4px",
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 3,
+                  whiteSpace: "nowrap",
+                  boxSizing: "border-box",
                 }}
               >
                 <span>⏱</span>
@@ -879,12 +954,13 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
           data-action="add-page"
           style={{
             width: "100%",
+            minHeight: "var(--wb-btn-h, 32px)",
             background: "#2563eb",
             color: "#ffffff",
             border: "none",
-            borderRadius: 6,
-            padding: "7px 0",
-            fontSize: 12,
+            borderRadius: "var(--wb-radius-sm, 8px)",
+            padding: "6px 8px",
+            fontSize: "var(--wb-font-sm, 12px)",
             fontWeight: 700,
             cursor: "pointer",
             display: "flex",
@@ -892,6 +968,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             justifyContent: "center",
             gap: 4,
             boxShadow: "0 2px 6px rgba(37,99,235,0.25)",
+            boxSizing: "border-box",
           }}
         >
           <span>+</span>
@@ -905,22 +982,24 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
             data-wb-open-page-manager="true"
             style={{
               width: "100%",
+              minHeight: "var(--wb-btn-h-sm, 28px)",
               background: "#f1f5f9",
               color: "#334155",
               border: "1px solid #cbd5e1",
-              borderRadius: 6,
-              padding: "6px 0",
-              fontSize: 11.5,
+              borderRadius: "var(--wb-radius-sm, 6px)",
+              padding: "5px 6px",
+              fontSize: "var(--wb-font-xs, 11px)",
               fontWeight: 600,
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               gap: 4,
+              boxSizing: "border-box",
             }}
           >
-            <Files size={13} strokeWidth={1.85} />
-            <span>Quản lý trang</span>
+            <Files size={13} strokeWidth={1.85} style={{ flexShrink: 0 }} />
+            <span style={{ whiteSpace: "nowrap" }}>Quản lý trang</span>
           </button>
         )}
       </div>

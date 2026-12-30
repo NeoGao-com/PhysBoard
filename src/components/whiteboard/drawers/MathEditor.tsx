@@ -477,6 +477,25 @@ export const MathEditor: React.FC<MathEditorProps> = ({
     top = pt.screenY;
   }
 
+  const clampedLeft =
+    typeof window !== "undefined"
+      ? Math.max(8, Math.min(left, window.innerWidth - Math.min(460, window.innerWidth - 16) - 8))
+      : left;
+  const clampedTop =
+    typeof window !== "undefined"
+      ? Math.max(
+          52,
+          Math.min(
+            top,
+            window.innerHeight -
+              (keyboardOpen
+                ? Math.min(420, window.innerHeight - 80)
+                : 180) -
+              12
+          )
+        )
+      : top;
+
   return (
     <div
       ref={containerRef}
@@ -487,27 +506,63 @@ export const MathEditor: React.FC<MathEditorProps> = ({
       onKeyUp={(e) => e.stopPropagation()}
       style={{
         position: "fixed",
-        left: Math.max(12, Math.min(left, typeof window !== "undefined" ? window.innerWidth - 360 : left)),
-        top: Math.max(56, Math.min(top, typeof window !== "undefined" ? window.innerHeight - 240 : top)),
+        left: clampedLeft,
+        top: clampedTop,
+        width: "min(calc(100vw - 16px), 460px)",
+        maxWidth: "min(calc(100vw - 16px), 460px)",
+        maxHeight: "min(calc(100dvh - 76px), 560px)",
+        boxSizing: "border-box",
+        overflowY: "auto",
+        overflowX: "hidden",
         zIndex: 85,
         display: "flex",
         flexDirection: "column",
-        gap: 6,
+        gap: "var(--wb-gap-sm, 6px)",
         pointerEvents: "auto",
       }}
     >
+      <style>{`
+        @media (max-width: 640px) {
+          .wb-math-editor {
+            left: 8px !important;
+            right: 8px !important;
+            top: auto !important;
+            bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+            width: auto !important;
+            max-width: calc(100vw - 16px) !important;
+            max-height: calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+          }
+        }
+        @media (max-height: 780px) {
+          .wb-math-editor {
+            max-height: calc(100dvh - 76px) !important;
+            gap: 4px !important;
+          }
+          .wb-math-editor > div:first-of-type {
+            padding: 8px !important;
+            gap: 5px !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .wb-math-editor > div:first-of-type {
+            padding: 7px !important;
+          }
+        }
+      `}</style>
       {/* Inline Editor Card */}
       <div
         style={{
           background: "#ffffff",
           border: "1.5px solid #2563eb",
-          borderRadius: 10,
+          borderRadius: "var(--wb-radius-md, 12px)",
           boxShadow: "0 8px 24px rgba(15, 23, 42, 0.16)",
-          padding: 8,
+          padding: "var(--wb-gap-md, 10px)",
           display: "flex",
           flexDirection: "column",
-          gap: 6,
-          minWidth: 280,
+          gap: "var(--wb-gap-sm, 6px)",
+          width: "100%",
+          minWidth: 0,
+          boxSizing: "border-box",
         }}
       >
         {/* Mode & Formatting Strip */}
@@ -517,7 +572,7 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             alignItems: "center",
             gap: 4,
             flexWrap: "wrap",
-            fontSize: 12,
+            fontSize: "var(--wb-font-sm, 12.5px)",
           }}
         >
           <button
@@ -525,13 +580,18 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleToggleMode(false)}
             style={{
-              padding: "2px 7px",
-              borderRadius: 5,
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 9px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "none",
               background: !isTextMode ? "#e8f0fe" : "#f1f5f9",
               color: !isTextMode ? "#1a56db" : "#475569",
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 600,
               cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              whiteSpace: "nowrap",
             }}
           >
             ∑ Toán
@@ -541,13 +601,18 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleToggleMode(true)}
             style={{
-              padding: "2px 7px",
-              borderRadius: 5,
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 9px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "none",
               background: isTextMode ? "#e8f0fe" : "#f1f5f9",
               color: isTextMode ? "#1a56db" : "#475569",
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 600,
               cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              whiteSpace: "nowrap",
             }}
           >
             Aa Chữ
@@ -558,12 +623,18 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleStyleToggle("bold")}
             style={{
-              padding: "2px 7px",
-              borderRadius: 5,
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              minWidth: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 8px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #e2e8f0",
               background: isBold ? "#e8f0fe" : "#fff",
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 700,
               cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
             B
@@ -574,12 +645,18 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => handleStyleToggle("italic")}
             style={{
-              padding: "2px 7px",
-              borderRadius: 5,
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              minWidth: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 8px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #e2e8f0",
               background: isItalic ? "#e8f0fe" : "#fff",
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontStyle: "italic",
               cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
             I
@@ -590,12 +667,17 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleBackspace}
             style={{
-              padding: "2px 7px",
-              borderRadius: 5,
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 8px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #e2e8f0",
               background: "#fff",
               color: "#475569",
+              fontSize: "var(--wb-font-sm, 12.5px)",
               cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              whiteSpace: "nowrap",
             }}
           >
             ⌫ Xoá
@@ -606,12 +688,17 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={handleClearAll}
             style={{
-              padding: "2px 7px",
-              borderRadius: 5,
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 8px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #e2e8f0",
               background: "#fff",
               color: "#dc2626",
+              fontSize: "var(--wb-font-sm, 12.5px)",
               cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              whiteSpace: "nowrap",
             }}
           >
             Xoá hết
@@ -623,24 +710,26 @@ export const MathEditor: React.FC<MathEditorProps> = ({
         </div>
 
         {/* Real MathLive <math-field> Element */}
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-sm, 6px)", minWidth: 0 }}>
           {ready ? (
             <math-field
               ref={mfRef}
               style={{
-                minWidth: 230,
+                minWidth: 0,
+                minHeight: "var(--wb-btn-h-lg, 38px)",
                 fontSize,
                 flex: 1,
-                padding: "4px 8px",
-                borderRadius: 6,
+                padding: "6px 10px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #cbd5e1",
                 background: "#f8fafc",
                 color: "#0f172a",
                 outline: "none",
+                boxSizing: "border-box",
               }}
             />
           ) : (
-            <div style={{ minWidth: 230, height: 34, color: "#64748b", fontSize: 13 }}>
+            <div style={{ minWidth: 0, minHeight: "var(--wb-btn-h-lg, 38px)", flex: 1, display: "flex", alignItems: "center", color: "#64748b", fontSize: "var(--wb-font-sm, 12.5px)" }}>
               Đang tải trình soạn công thức…
             </div>
           )}
@@ -651,15 +740,20 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={commitNow}
             style={{
-              height: 30,
+              minWidth: "var(--wb-btn-h, 32px)",
+              height: "var(--wb-btn-h, 32px)",
               padding: "0 10px",
-              borderRadius: 6,
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "none",
               background: "#2563eb",
               color: "#ffffff",
-              fontSize: 13,
+              fontSize: "var(--wb-font-md, 13.5px)",
               fontWeight: 600,
               cursor: "pointer",
+              flexShrink: 0,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
             ✓
@@ -670,14 +764,19 @@ export const MathEditor: React.FC<MathEditorProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={cancelNow}
             style={{
-              height: 30,
-              padding: "0 8px",
-              borderRadius: 6,
+              minWidth: "var(--wb-btn-h, 32px)",
+              height: "var(--wb-btn-h, 32px)",
+              padding: "0 9px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #cbd5e1",
               background: "#ffffff",
               color: "#475569",
-              fontSize: 13,
+              fontSize: "var(--wb-font-md, 13.5px)",
               cursor: "pointer",
+              flexShrink: 0,
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
             }}
           >
             ✕
@@ -685,15 +784,15 @@ export const MathEditor: React.FC<MathEditorProps> = ({
         </div>
 
         {/* 1-Click Quick Actions: Đồ thị hàm, Bảng biến thiên, Tô miền tích phân */}
-        {(onPlotFunction || onBuildVarTable || onShadeIntegral) && (
+        {(onSolveEquation || onPlotFunction || onBuildVarTable || onShadeIntegral) && (
           <div
             style={{
               display: "flex",
-              gap: 4,
+              gap: "var(--wb-gap-sm, 6px)",
               alignItems: "center",
               flexWrap: "wrap",
               borderTop: "1px solid #f1f5f9",
-              paddingTop: 6,
+              paddingTop: "var(--wb-gap-sm, 6px)",
             }}
           >
             {onSolveEquation && (
@@ -707,17 +806,19 @@ export const MathEditor: React.FC<MathEditorProps> = ({
                   if (val.trim()) onSolveEquation(val);
                 }}
                 style={{
-                  padding: "3px 8px",
-                  borderRadius: 6,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "4px 9px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #c7d2fe",
                   background: "#eef2ff",
                   color: "#4338ca",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: 3,
+                  gap: 4,
+                  whiteSpace: "nowrap",
                 }}
               >
                 ⚡ Giải PT / Hệ PT
@@ -734,17 +835,19 @@ export const MathEditor: React.FC<MathEditorProps> = ({
                   if (val.trim()) onPlotFunction(val);
                 }}
                 style={{
-                  padding: "3px 8px",
-                  borderRadius: 6,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "4px 9px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #bfdbfe",
                   background: "#eff6ff",
                   color: "#1d4ed8",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: 3,
+                  gap: 4,
+                  whiteSpace: "nowrap",
                 }}
               >
                 📈 Vẽ đồ thị hàm này
@@ -761,17 +864,19 @@ export const MathEditor: React.FC<MathEditorProps> = ({
                   onBuildVarTable(val);
                 }}
                 style={{
-                  padding: "3px 8px",
-                  borderRadius: 6,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "4px 9px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #fed7aa",
                   background: "#fff7ed",
                   color: "#c2410c",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: 3,
+                  gap: 4,
+                  whiteSpace: "nowrap",
                 }}
               >
                 📋 Tạo bảng biến thiên
@@ -788,17 +893,19 @@ export const MathEditor: React.FC<MathEditorProps> = ({
                   if (val.trim()) onShadeIntegral(val);
                 }}
                 style={{
-                  padding: "3px 8px",
-                  borderRadius: 6,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "4px 9px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #bbf7d0",
                   background: "#f0fdf4",
                   color: "#15803d",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
-                  display: "flex",
+                  display: "inline-flex",
                   alignItems: "center",
-                  gap: 3,
+                  gap: 4,
+                  whiteSpace: "nowrap",
                 }}
               >
                 ∫ Tô miền tích phân

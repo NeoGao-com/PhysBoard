@@ -32,18 +32,44 @@ const dropdownPanelStyle: React.CSSProperties = {
   position: "fixed",
   background: "#ffffff",
   border: "1px solid #cbd5e1",
-  borderRadius: 12,
+  borderRadius: "var(--wb-radius-md, 12px)",
   boxShadow: "0 10px 28px rgba(15, 23, 42, 0.14)",
-  padding: "8px 6px",
+  padding: "var(--wb-gap-sm, 6px)",
   display: "flex",
   flexDirection: "column",
   gap: 2,
   zIndex: 5200,
+  maxWidth: "min(calc(100vw - 16px), 320px)",
+  maxHeight: "min(calc(100dvh - 76px), 540px)",
+  overflowY: "auto",
+  boxSizing: "border-box",
   fontFamily: "system-ui, -apple-system, sans-serif",
 };
 
+const configDialogStyle = (desktopWidth: number, zIndex = 95): React.CSSProperties => ({
+  position: "fixed",
+  top: "min(60px, 8dvh)",
+  left: "50%",
+  transform: "translateX(-50%)",
+  background: "#ffffff",
+  border: "1px solid #cbd5e1",
+  borderRadius: "var(--wb-radius-md, 12px)",
+  boxShadow: "0 14px 36px rgba(15,23,42,0.18)",
+  padding: "var(--wb-card-pad, 14px)",
+  zIndex,
+  width: `min(calc(100vw - 16px), ${desktopWidth}px)`,
+  maxWidth: `min(calc(100vw - 16px), ${desktopWidth}px)`,
+  maxHeight: "min(calc(100dvh - 76px), 560px)",
+  overflowY: "auto",
+  boxSizing: "border-box",
+  fontFamily: "system-ui, -apple-system, sans-serif",
+  display: "flex",
+  flexDirection: "column",
+  gap: "var(--wb-gap-md, 10px)",
+});
+
 const sectionHeadingStyle: React.CSSProperties = {
-  fontSize: 10.5,
+  fontSize: "var(--wb-font-xs, 11px)",
   fontWeight: 700,
   color: "#64748b",
   letterSpacing: "0.05em",
@@ -56,24 +82,27 @@ const menuItemBtnStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 8,
   width: "100%",
+  minHeight: "var(--wb-btn-h, 32px)",
   padding: "6px 10px",
-  borderRadius: 7,
+  borderRadius: "var(--wb-radius-sm, 8px)",
   border: "none",
   background: "transparent",
   color: "#0f172a",
-  fontSize: 13,
+  fontSize: "var(--wb-font-sm, 12.5px)",
   fontWeight: 500,
   textAlign: "left",
   cursor: "pointer",
+  boxSizing: "border-box",
 };
 
 const pillBtnStyle: React.CSSProperties = {
-  padding: "2px 9px",
+  minHeight: "var(--wb-btn-h-sm, 26px)",
+  padding: "2px 10px",
   borderRadius: 999,
   border: "1px solid #cbd5e1",
   background: "#ffffff",
   color: "#1e293b",
-  fontSize: 12,
+  fontSize: "var(--wb-font-xs, 11.5px)",
   fontWeight: 500,
   cursor: "pointer",
 };
@@ -101,16 +130,17 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
     if (!open) return;
     if (anchorRef?.current) {
       const rect = anchorRef.current.getBoundingClientRect();
-      const menuHeight = 360;
+      const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+      const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+      const panelW = Math.min(vw - 16, 296);
+      const menuHeight = Math.min(vh - 76, 380);
       const opensUpward =
-        typeof window !== "undefined" &&
-        rect.bottom + menuHeight > window.innerHeight &&
-        rect.top > menuHeight;
+        rect.bottom + menuHeight > vh && rect.top > menuHeight;
       setPos({
         top: opensUpward
           ? Math.max(8, rect.top - menuHeight - 6)
           : rect.bottom + 6,
-        left: Math.max(8, Math.min(rect.left, (typeof window !== "undefined" ? window.innerWidth : 1280) - 300)),
+        left: Math.max(8, Math.min(rect.left, vw - panelW - 8)),
       });
     }
   }, [open, anchorRef]);
@@ -130,7 +160,7 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
       data-wb-portal-menu="true"
       style={{
         ...dropdownPanelStyle,
-        minWidth: 288,
+        width: "min(calc(100vw - 16px), 296px)",
         top: pos?.top ?? 50,
         left: pos?.left ?? 100,
       }}
@@ -151,11 +181,12 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
       <div
         style={{
           display: "flex",
+          flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 6,
           padding: "5px 10px",
-          fontSize: 13,
+          fontSize: "var(--wb-font-sm, 12.5px)",
           color: "#0f172a",
         }}
       >
@@ -277,16 +308,17 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
     if (!open) return;
     if (anchorRef?.current) {
       const rect = anchorRef.current.getBoundingClientRect();
-      const menuHeight = 440;
+      const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+      const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+      const panelW = Math.min(vw - 16, 288);
+      const menuHeight = Math.min(vh - 76, 440);
       const opensUpward =
-        typeof window !== "undefined" &&
-        rect.bottom + menuHeight > window.innerHeight &&
-        rect.top > menuHeight;
+        rect.bottom + menuHeight > vh && rect.top > menuHeight;
       setPos({
         top: opensUpward
           ? Math.max(8, rect.top - menuHeight - 6)
           : rect.bottom + 6,
-        left: Math.max(8, Math.min(rect.left, (typeof window !== "undefined" ? window.innerWidth : 1280) - 290)),
+        left: Math.max(8, Math.min(rect.left, vw - panelW - 8)),
       });
     }
   }, [open, anchorRef]);
@@ -306,7 +338,7 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
       data-wb-portal-menu="true"
       style={{
         ...dropdownPanelStyle,
-        minWidth: 278,
+        width: "min(calc(100vw - 16px), 288px)",
         top: pos?.top ?? 50,
         left: pos?.left ?? 100,
       }}
@@ -442,16 +474,17 @@ export const RealWorldMenu: React.FC<RealWorldMenuProps> = ({
     if (!open) return;
     if (anchorRef?.current) {
       const rect = anchorRef.current.getBoundingClientRect();
-      const menuHeight = 420;
+      const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+      const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+      const panelW = Math.min(vw - 16, 280);
+      const menuHeight = Math.min(vh - 76, 420);
       const opensUpward =
-        typeof window !== "undefined" &&
-        rect.bottom + menuHeight > window.innerHeight &&
-        rect.top > menuHeight;
+        rect.bottom + menuHeight > vh && rect.top > menuHeight;
       setPos({
         top: opensUpward
           ? Math.max(8, rect.top - menuHeight - 6)
           : rect.bottom + 6,
-        left: Math.max(8, Math.min(rect.left, (typeof window !== "undefined" ? window.innerWidth : 1280) - 280)),
+        left: Math.max(8, Math.min(rect.left, vw - panelW - 8)),
       });
     }
   }, [open, anchorRef]);
@@ -466,7 +499,7 @@ export const RealWorldMenu: React.FC<RealWorldMenuProps> = ({
       data-wb-portal-menu="true"
       style={{
         ...dropdownPanelStyle,
-        minWidth: 270,
+        width: "min(calc(100vw - 16px), 280px)",
         top: pos?.top ?? 50,
         left: pos?.left ?? 100,
       }}
@@ -585,26 +618,9 @@ const PlotConfigDialogInner: React.FC<PlotConfigDialogProps> = ({
         e.stopPropagation();
         if (e.key === "Escape") onCancel();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.16)",
-        padding: 14,
-        zIndex: 90,
-        width: 380,
-        maxWidth: "calc(100vw - 24px)",
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(380, 90)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         Vẽ đồ thị hàm số y = f(x)
       </div>
 
@@ -659,7 +675,7 @@ const PlotConfigDialogInner: React.FC<PlotConfigDialogProps> = ({
         />
       </div>
 
-      <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, fontSize: "var(--wb-font-xs, 11.5px)", color: "#475569" }}>
         <span>Miền xác định (tùy chọn):</span>
         <input
           data-wb-plot-domain="a"
@@ -749,25 +765,9 @@ const ConicConfigDialogInner: React.FC<ConicConfigDialogProps> = ({
         e.stopPropagation();
         if (e.key === "Escape") onCancel();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.16)",
-        padding: 14,
-        zIndex: 90,
-        width: 350,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(350, 90)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>{title}</div>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>{title}</div>
       <div style={{ display: "flex", gap: 6 }}>
         {(
           [
@@ -880,25 +880,9 @@ const VarTableConfigDialogInner: React.FC<VarTableConfigDialogProps> = ({
         e.stopPropagation();
         if (e.key === "Escape") onCancel();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.16)",
-        padding: 14,
-        zIndex: 90,
-        width: 380,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(380, 90)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         {mode === "variation" ? "Lập Bảng biến thiên" : "Lập Bảng xét dấu"}
       </div>
       <input
@@ -988,25 +972,9 @@ export const ChartConfigDialog: React.FC<ChartConfigDialogProps> = ({
         e.stopPropagation();
         if (e.key === "Escape") onCancel();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.16)",
-        padding: 14,
-        zIndex: 90,
-        width: 390,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(390, 90)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         📊 Biểu đồ & Số liệu thống kê
       </div>
       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
@@ -1128,28 +1096,12 @@ export const BayesConfigDialog: React.FC<BayesConfigDialogProps> = ({
         e.stopPropagation();
         if (e.key === "Escape") onCancel();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.16)",
-        padding: 14,
-        zIndex: 90,
-        width: 380,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(380, 90)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         Xác suất toàn phần & Công thức Bayes
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, fontSize: 13 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, fontSize: "var(--wb-font-sm, 12.5px)" }}>
         <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
           <KaTeXFormula latex="P(A)" />
           <input value={pA} onChange={(e) => setPA(e.target.value)} style={{ width: 90, border: "1px solid #cbd5e1", borderRadius: 5, padding: "3px 6px" }} />
@@ -1259,25 +1211,9 @@ export const NumberLineConfigDialog: React.FC<NumberLineConfigDialogProps> = ({
         e.stopPropagation();
         if (e.key === "Escape") onCancel();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.16)",
-        padding: 14,
-        zIndex: 90,
-        width: 420,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(420, 90)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         Trục số – biểu diễn tập hợp
       </div>
       <input
@@ -1381,28 +1317,12 @@ const AxesPointDialogInner: React.FC<AxesPointDialogProps> = ({
         if (e.key === "Escape") onCancel();
         if (e.key === "Enter") handleSubmit();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.18)",
-        padding: 14,
-        zIndex: 95,
-        width: 340,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(340, 95)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         Đặt điểm (x; y) trên hệ trục Oxy
       </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13 }}>
           <span>Tên</span>
           <input
@@ -1490,28 +1410,12 @@ const AxesVectorDialogInner: React.FC<AxesVectorDialogProps> = ({
         if (e.key === "Escape") onCancel();
         if (e.key === "Enter") handleSubmit();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.18)",
-        padding: 14,
-        zIndex: 95,
-        width: 360,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(360, 95)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         Vẽ Vectơ toạ độ (x; y) trên hệ trục
       </div>
-      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
         <span style={{ fontSize: 12.5, color: "#475569", minWidth: 74 }}>Toạ độ u⃗:</span>
         <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13 }}>
           <span>x =</span>
@@ -1612,28 +1516,12 @@ const Axes3DPointDialogInner: React.FC<Axes3DPointDialogProps> = ({
         if (e.key === "Escape") onCancel();
         if (e.key === "Enter") handleSubmit();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.18)",
-        padding: 14,
-        zIndex: 95,
-        width: 390,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(390, 95)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         Đặt điểm M(x; y; z) trên không gian toạ độ Oxyz
       </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 13 }}>
           <span style={{ fontWeight: 600 }}>Tên</span>
           <input
@@ -1740,28 +1628,12 @@ const Axes3DVectorDialogInner: React.FC<Axes3DVectorDialogProps> = ({
         if (e.key === "Escape") onCancel();
         if (e.key === "Enter") handleSubmit();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.18)",
-        padding: 14,
-        zIndex: 95,
-        width: 420,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(420, 95)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         Vẽ Vectơ toạ độ u⃗(x; y; z) trong không gian Oxyz
       </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
         <span style={{ fontSize: 12.5, color: "#475569", minWidth: 70, fontWeight: 600 }}>
           Vectơ u⃗:
         </span>
@@ -1791,8 +1663,8 @@ const Axes3DVectorDialogInner: React.FC<Axes3DVectorDialogProps> = ({
           />
         </label>
       </div>
-      <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-        <span style={{ fontSize: 12.5, color: "#475569", minWidth: 70 }}>Điểm gốc:</span>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+        <span style={{ fontSize: "var(--wb-font-sm, 12.5px)", color: "#475569", minWidth: 70 }}>Điểm gốc:</span>
         <label style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 13 }}>
           <span>x₀ =</span>
           <input
@@ -1943,25 +1815,9 @@ const Axes3DFigureDialogInner: React.FC<Axes3DFigureDialogProps> = ({
         if (e.key === "Escape") onCancel();
         if (e.key === "Enter") handleSubmit();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 12px 30px rgba(15,23,42,0.18)",
-        padding: 14,
-        zIndex: 95,
-        width: 440,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-      }}
+      style={configDialogStyle(440, 95)}
     >
-      <div style={{ fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>
         {title}
       </div>
 
@@ -2005,8 +1861,8 @@ const Axes3DFigureDialogInner: React.FC<Axes3DFigureDialogProps> = ({
 
       {kind === "line" && (
         <>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span style={{ fontSize: 12.5, color: "#475569", minWidth: 64 }}>Điểm M₀:</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <span style={{ fontSize: "var(--wb-font-sm, 12.5px)", color: "#475569", minWidth: 64 }}>Điểm M₀:</span>
             <label style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 13 }}>
               <span>x₀ =</span>
               <input
@@ -2033,8 +1889,8 @@ const Axes3DFigureDialogInner: React.FC<Axes3DFigureDialogProps> = ({
               />
             </label>
           </div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <span style={{ fontSize: 12.5, color: "#475569", minWidth: 64 }}>VTCP u⃗:</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <span style={{ fontSize: "var(--wb-font-sm, 12.5px)", color: "#475569", minWidth: 64 }}>VTCP u⃗:</span>
             <label style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 13 }}>
               <span>u₁ =</span>
               <input
@@ -2103,25 +1959,25 @@ const Axes3DFigureDialogInner: React.FC<Axes3DFigureDialogProps> = ({
       )}
 
       {/* Label & Color */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, justifyContent: "space-between" }}>
-        <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: 13 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, justifyContent: "space-between" }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 5, fontSize: "var(--wb-font-sm, 12.5px)" }}>
           <span style={{ color: "#475569" }}>Ký hiệu:</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
-            style={{ width: 64, border: "1px solid #cbd5e1", borderRadius: 6, padding: "3px 6px" }}
+            style={{ width: 64, minHeight: "var(--wb-btn-h-sm, 28px)", border: "1px solid #cbd5e1", borderRadius: 6, padding: "3px 6px", boxSizing: "border-box" }}
           />
         </label>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span style={{ fontSize: 12, color: "#64748b" }}>Màu:</span>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+          <span style={{ fontSize: "var(--wb-font-xs, 11.5px)", color: "#64748b" }}>Màu:</span>
           {AXES3D_FIGURE_COLORS.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setColor(c)}
               style={{
-                width: 20,
-                height: 20,
+                width: 24,
+                height: 24,
                 borderRadius: "50%",
                 border: color === c ? "2px solid #0f172a" : "1px solid #cbd5e1",
                 background: c,
@@ -2242,25 +2098,9 @@ const Curve2DConfigDialogInner: React.FC<Curve2DConfigDialogProps> = ({
         e.stopPropagation();
         if (e.key === "Escape") onCancel();
       }}
-      style={{
-        position: "fixed",
-        top: 64,
-        left: "50%",
-        transform: "translateX(-50%)",
-        background: "#ffffff",
-        border: "1px solid #cbd5e1",
-        borderRadius: 12,
-        boxShadow: "0 14px 36px rgba(15,23,42,0.2)",
-        padding: 14,
-        zIndex: 95,
-        width: 410,
-        fontFamily: "system-ui, sans-serif",
-        display: "flex",
-        flexDirection: "column",
-        gap: 10,
-      }}
+      style={configDialogStyle(410, 95)}
     >
-      <div style={{ fontSize: 13.5, fontWeight: 700, color: "#0f172a" }}>{title}</div>
+      <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 700, color: "#0f172a" }}>{title}</div>
 
       {mode === "inequality" && (
         <>
@@ -2428,9 +2268,9 @@ const Curve2DConfigDialogInner: React.FC<Curve2DConfigDialogProps> = ({
 
       {mode === "sequence" && (
         <>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-            <label style={{ flex: 1, fontSize: 13 }}>
-              <span>uₙ = </span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            <label style={{ flex: "1 1 180px", display: "flex", alignItems: "center", gap: 6, fontSize: "var(--wb-font-sm, 12.5px)" }}>
+              <span style={{ whiteSpace: "nowrap" }}>uₙ =</span>
               <input
                 autoFocus
                 value={eqExpr}
@@ -2440,15 +2280,15 @@ const Curve2DConfigDialogInner: React.FC<Curve2DConfigDialogProps> = ({
                   if (e.key === "Enter") submit();
                 }}
                 placeholder="vd: 1/n hoặc (-1)^n / n"
-                style={{ width: "calc(100% - 36px)", border: "1.5px solid #2563eb", borderRadius: 7, padding: "5px 8px" }}
+                style={{ flex: 1, minWidth: 0, minHeight: "var(--wb-btn-h, 32px)", border: "1.5px solid #2563eb", borderRadius: 7, padding: "5px 8px", boxSizing: "border-box" }}
               />
             </label>
-            <label style={{ fontSize: 12.5 }}>
-              <span>n ≤ </span>
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--wb-font-sm, 12.5px)" }}>
+              <span style={{ whiteSpace: "nowrap" }}>n ≤</span>
               <input
                 value={nMaxStr}
                 onChange={(e) => setNMaxStr(e.target.value)}
-                style={{ width: 46, border: "1px solid #cbd5e1", borderRadius: 6, padding: "4px 6px" }}
+                style={{ width: 52, minHeight: "var(--wb-btn-h, 32px)", border: "1px solid #cbd5e1", borderRadius: 6, padding: "4px 6px", boxSizing: "border-box" }}
               />
             </label>
           </div>
@@ -2480,8 +2320,8 @@ const Curve2DConfigDialogInner: React.FC<Curve2DConfigDialogProps> = ({
       )}
 
       {/* Color Swatches */}
-      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-        <span style={{ fontSize: 12, color: "#64748b" }}>Màu:</span>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+        <span style={{ fontSize: "var(--wb-font-xs, 11.5px)", color: "#64748b" }}>Màu:</span>
         {CURVE2D_COLORS.map((c) => (
           <button
             key={c}
@@ -2489,8 +2329,8 @@ const Curve2DConfigDialogInner: React.FC<Curve2DConfigDialogProps> = ({
             onClick={() => setColor(c)}
             aria-label={`Chọn màu ${c}`}
             style={{
-              width: 20,
-              height: 20,
+              width: 24,
+              height: 24,
               borderRadius: "50%",
               border: color === c ? "2px solid #0f172a" : "1px solid #cbd5e1",
               background: c,

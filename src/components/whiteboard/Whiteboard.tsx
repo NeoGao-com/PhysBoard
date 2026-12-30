@@ -136,7 +136,6 @@ import { Toolbar } from "./toolbar/Toolbar";
 import { SelectionBar } from "./toolbar/SelectionBar";
 import { SelectionOverlay } from "./canvas/SelectionOverlay";
 import { PeerCursors } from "./canvas/PeerCursors";
-import { TabLockOverlay } from "./canvas/TabLockOverlay";
 import { OfflineBanner } from "./canvas/OfflineBanner";
 import { OrbitBar } from "./toolbar/OrbitBar";
 import { ensureMathLiveRegistered } from "./drawers/MathEditor";
@@ -550,8 +549,6 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     doc,
     dispatcher,
     isConnected,
-    isTabLocked,
-    releaseTabLock,
     peerCursors,
     peerCount,
     updateLocalCursor,
@@ -694,6 +691,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   const stylusUsedEraserThisGestureRef = useRef<boolean>(false);
   const penTipContactDownRef = useRef<boolean>(false);
   const lastEraserWorldRef = useRef<Point2D | null>(null);
+  const activeTouchIdsRef = useRef<Set<number>>(new Set());
+  const isMultiTouchGestureRef = useRef<boolean>(false);
+  const activeDrawPointerIdRef = useRef<number | null>(null);
+  const liveStrokeStartTimeRef = useRef<number>(0);
+  const liveStrokeOriginClientRef = useRef<{ x: number; y: number } | null>(null);
+  const liveStrokeMaxTravelPxRef = useRef<number>(0);
+  const abortSingleTouchForMultiTouchRef = useRef<() => void>(() => {});
 
   const resetToolAfterCreation = useCallback(() => {
     if (autoSwitchTarget === "off") return;
@@ -1128,6 +1132,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     toggleFitLock,
     overscrollState,
     handlePointerDown: navPointerDown,
+    trackTouchPointerDown: navTrackTouchDown,
     handlePointerMove: navPointerMove,
     handlePointerUp: navPointerUp,
     handlePointerCancel: navPointerCancel,
@@ -3323,9 +3328,22 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
   const handleBoxPointerDown = useCallback(
     (e: React.PointerEvent) => {
-      if (penOnlyMode && e.pointerType === "touch") {
-        navPointerDown(e as unknown as React.PointerEvent<SVGSVGElement>);
-        return;
+      if (e.pointerType === "touch") {
+        activeTouchIdsRef.current.add(e.pointerId);
+        if (penOnlyMode) {
+          if (activeTouchIdsRef.current.size >= 2) {
+            isMultiTouchGestureRef.current = true;
+          }
+          navPointerDown(e as unknown as React.PointerEvent<SVGSVGElement>);
+          return;
+        }
+        const touchCount = navTrackTouchDown(e as unknown as React.PointerEvent<SVGSVGElement>);
+        if (touchCount >= 2 || isMultiTouchGestureRef.current) {
+          isMultiTouchGestureRef.current = true;
+          abortSingleTouchForMultiTouchRef.current();
+          e.stopPropagation();
+          return;
+        }
       }
       e.stopPropagation();
       const rect = containerRef.current?.getBoundingClientRect() ?? containerRectRef.current ?? undefined;
@@ -3348,16 +3366,29 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       };
       dispatcher.gesture(true);
     },
-    [dispatcher, containerRef, viewport, selectedElements, penOnlyMode, navPointerDown, buildDragTransformMap]
+    [dispatcher, containerRef, viewport, selectedElements, penOnlyMode, navPointerDown, navTrackTouchDown, buildDragTransformMap]
   );
 
   const lastLockedTapRef = useRef<{ id: string; time: number; x: number; y: number } | null>(null);
 
   const handleElementPointerDown = useCallback(
     (e: React.PointerEvent, elementId: string) => {
-      if (penOnlyMode && e.pointerType === "touch") {
-        navPointerDown(e as unknown as React.PointerEvent<SVGSVGElement>);
-        return;
+      if (e.pointerType === "touch") {
+        activeTouchIdsRef.current.add(e.pointerId);
+        if (penOnlyMode) {
+          if (activeTouchIdsRef.current.size >= 2) {
+            isMultiTouchGestureRef.current = true;
+          }
+          navPointerDown(e as unknown as React.PointerEvent<SVGSVGElement>);
+          return;
+        }
+        const touchCount = navTrackTouchDown(e as unknown as React.PointerEvent<SVGSVGElement>);
+        if (touchCount >= 2 || isMultiTouchGestureRef.current) {
+          isMultiTouchGestureRef.current = true;
+          abortSingleTouchForMultiTouchRef.current();
+          e.stopPropagation();
+          return;
+        }
       }
       if (e.pointerType === "pen") {
         if (stylusMachineRef.current.isOverridden) {
@@ -3503,6 +3534,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       penOnlyMode,
       spenConfig,
       navPointerDown,
+      navTrackTouchDown,
       buildDragTransformMap,
       handleUnlockElement,
       dispatcher,
@@ -3591,6 +3623,33 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     setMarqueeRect(null);
   }, [viewport.scale, pageElements]);
 
+  const cancelLiveInkStroke = useCallback(() => {
+    if (dwellTimerRef.current) {
+      clearTimeout(dwellTimerRef.current);
+      dwellTimerRef.current = null;
+    }
+    liveStrokeSnappedRef.current = null;
+    if (liveStrokeRafRef.current) {
+      cancelAnimationFrame(liveStrokeRafRef.current);
+      liveStrokeRafRef.current = null;
+    }
+    const hadStroke = Boolean(liveStrokeStyleRef.current || liveStrokePointsRef.current.length > 0);
+    if (hadStroke) {
+      dispatcher.gesture(false);
+    }
+    liveStrokePointsRef.current = [];
+    liveStrokePressuresRef.current = [];
+    liveStrokeTipRef.current = null;
+    liveStrokeStyleRef.current = undefined;
+    liveStrokeNibRef.current = undefined;
+    activeDrawPointerIdRef.current = null;
+    liveStrokeStartTimeRef.current = 0;
+    liveStrokeOriginClientRef.current = null;
+    liveStrokeMaxTravelPxRef.current = 0;
+    containerRectRef.current = null;
+    setLiveStroke(null);
+  }, [dispatcher]);
+
   const startInkStrokeAt = useCallback(
     (
       penTool: WhiteboardTool,
@@ -3599,8 +3658,15 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       pressure: number,
       rect: DOMRect | undefined,
       clientX: number,
-      clientY: number
+      clientY: number,
+      pointerId?: number
     ) => {
+      if (typeof pointerId === "number") {
+        activeDrawPointerIdRef.current = pointerId;
+      }
+      liveStrokeStartTimeRef.current = performance.now();
+      liveStrokeOriginClientRef.current = { x: clientX, y: clientY };
+      liveStrokeMaxTravelPxRef.current = 0;
       if (penTool === "ink:laser") {
         setLiveLaserScreenPos({
           x: clientX - (rect?.left ?? 0),
@@ -3877,18 +3943,114 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     liveStrokeTipRef.current = null;
     liveStrokeStyleRef.current = undefined;
     liveStrokeNibRef.current = undefined;
+    activeDrawPointerIdRef.current = null;
+    liveStrokeStartTimeRef.current = 0;
+    liveStrokeOriginClientRef.current = null;
+    liveStrokeMaxTravelPxRef.current = 0;
     containerRectRef.current = null;
     setLiveStroke(null);
     return true;
   }, [liveStroke, laserConfig, inkToShape, isA4Format, currentPage, dispatcher]);
 
+  const abortSingleTouchForMultiTouch = useCallback(() => {
+    if (liveStrokeStyleRef.current || liveStrokePointsRef.current.length > 0 || liveStroke) {
+      const elapsed = performance.now() - liveStrokeStartTimeRef.current;
+      if (elapsed < 220 || liveStrokeMaxTravelPxRef.current < 24) {
+        cancelLiveInkStroke();
+      } else {
+        commitLiveInkStroke();
+      }
+    }
+    if (marqueeRectRef.current) {
+      marqueeRectRef.current = null;
+      setMarqueeRect(null);
+    }
+    if (draftTwoPtRef.current) {
+      draftTwoPtRef.current = null;
+      setDraftPreviewLine(null);
+    }
+    let endedGesture = false;
+    if (labelDragRef.current) {
+      labelDragRef.current = null;
+      endedGesture = true;
+    }
+    if (axesResizeRef.current) {
+      axesResizeRef.current = null;
+      endedGesture = true;
+    }
+    if (resizeStartRef.current) {
+      resizeStartRef.current = null;
+      endedGesture = true;
+    }
+    if (dragBoxStartRef.current) {
+      dragBoxStartRef.current = null;
+      endedGesture = true;
+    }
+    if (endedGesture) {
+      dispatcher.gesture(false);
+    }
+    lastEraserWorldRef.current = null;
+    eraserDidEraseRef.current = false;
+    activeDrawPointerIdRef.current = null;
+    setIsLaserPressed(false);
+  }, [liveStroke, cancelLiveInkStroke, commitLiveInkStroke, dispatcher]);
+
+  useEffect(() => {
+    abortSingleTouchForMultiTouchRef.current = abortSingleTouchForMultiTouch;
+  }, [abortSingleTouchForMultiTouch]);
+
+  // Clean up touch arbitration refs if window loses focus or touch ends outside canvas
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onWindowBlur = () => {
+      activeTouchIdsRef.current.clear();
+      isMultiTouchGestureRef.current = false;
+      activeDrawPointerIdRef.current = null;
+    };
+    const onWindowPointerEnd = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      activeTouchIdsRef.current.delete(e.pointerId);
+      if (activeTouchIdsRef.current.size === 0) {
+        isMultiTouchGestureRef.current = false;
+      }
+      if (activeDrawPointerIdRef.current === e.pointerId) {
+        activeDrawPointerIdRef.current = null;
+      }
+    };
+    window.addEventListener("blur", onWindowBlur);
+    window.addEventListener("pointerup", onWindowPointerEnd);
+    window.addEventListener("pointercancel", onWindowPointerEnd);
+    return () => {
+      window.removeEventListener("blur", onWindowBlur);
+      window.removeEventListener("pointerup", onWindowPointerEnd);
+      window.removeEventListener("pointercancel", onWindowPointerEnd);
+    };
+  }, []);
+
   // --- Root Canvas Pointer Down ---
   const handleCanvasPointerDown = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
-      // If Pen-Only mode is enabled: touches from fingers are routed to panning & navigation
-      if (penOnlyMode && e.pointerType === "touch") {
-        navPointerDown(e);
-        return;
+      if (e.pointerType === "touch") {
+        activeTouchIdsRef.current.add(e.pointerId);
+        // If Pen-Only mode is enabled: touches from fingers are routed to panning & navigation
+        if (penOnlyMode) {
+          if (activeTouchIdsRef.current.size >= 2) {
+            isMultiTouchGestureRef.current = true;
+          }
+          navPointerDown(e);
+          return;
+        }
+        const touchCount = navTrackTouchDown(e);
+        if (touchCount >= 2 || isMultiTouchGestureRef.current) {
+          isMultiTouchGestureRef.current = true;
+          abortSingleTouchForMultiTouch();
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore synthetic / unsupported pointer capture errors
+          }
+          return;
+        }
       }
 
       // Universal Stylus Adapter: hardware eraser tail, primary/secondary barrel button normalization
@@ -3974,6 +4136,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
       // Contact Eraser
       if (currentActiveTool === "erase") {
+        activeDrawPointerIdRef.current = e.pointerId;
         try {
           e.currentTarget.setPointerCapture(e.pointerId);
         } catch {
@@ -4583,6 +4746,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
       // Ink / Multi-nib Pens
       if (isPenTool(currentActiveTool)) {
+        if (e.pointerType === "touch") {
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // ignore synthetic / unsupported pointer capture errors
+          }
+        }
         startInkStrokeAt(
           currentActiveTool,
           worldPos,
@@ -4590,7 +4760,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
           e.pressure || 0.5,
           rect,
           e.clientX,
-          e.clientY
+          e.clientY,
+          e.pointerId
         );
       }
     },
@@ -4600,6 +4771,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       isSpacePressed,
       activeTool,
       navPointerDown,
+      navTrackTouchDown,
+      abortSingleTouchForMultiTouch,
       pageElements,
       dispatcher,
       hydratedPts,
@@ -4628,6 +4801,14 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   // --- Root Canvas Pointer Move ---
   const handleCanvasPointerMove = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
+      if (
+        e.pointerType === "touch" &&
+        (isMultiTouchGestureRef.current || activeTouchIdsRef.current.size >= 2)
+      ) {
+        navPointerMove(e);
+        return;
+      }
+
       const rect = containerRectRef.current || containerRef.current?.getBoundingClientRect();
       if (!containerRectRef.current && rect) {
         containerRectRef.current = rect;
@@ -4665,7 +4846,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         }
         if (stylusTr.enteredTemporary || stylusTr.exitedTemporary) {
           if (liveStrokeStyleRef.current || liveStroke) {
-            commitLiveInkStroke();
+            if (
+        activeDrawPointerIdRef.current === null ||
+        e.pointerId === activeDrawPointerIdRef.current
+      ) {
+        commitLiveInkStroke();
+        activeDrawPointerIdRef.current = null;
+      }
           }
           if (marqueeRectRef.current) {
             finishActiveMarquee();
@@ -4702,7 +4889,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
                 e.pressure || 0.5,
                 rect,
                 e.clientX,
-                e.clientY
+                e.clientY,
+                e.pointerId
               );
               return;
             }
@@ -5051,7 +5239,11 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         e.pointerType === "pen"
           ? penTipContactDownRef.current || isStylusTipInContact(e)
           : (e.buttons & 1) !== 0;
-      if (currentActiveTool === "erase" && isTipContact) {
+      if (
+        currentActiveTool === "erase" &&
+        isTipContact &&
+        (activeDrawPointerIdRef.current === null || e.pointerId === activeDrawPointerIdRef.current)
+      ) {
         const prevPt = lastEraserWorldRef.current;
         const stepThreshold = 14 / (viewport.scale || 45);
         if (prevPt) {
@@ -5081,8 +5273,18 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       if (
         isPenTool(currentActiveTool) &&
         isTipContact &&
-        liveStrokePointsRef.current.length > 0
+        liveStrokePointsRef.current.length > 0 &&
+        (activeDrawPointerIdRef.current === null || e.pointerId === activeDrawPointerIdRef.current)
       ) {
+        if (liveStrokeOriginClientRef.current) {
+          const travelPx = Math.hypot(
+            e.clientX - liveStrokeOriginClientRef.current.x,
+            e.clientY - liveStrokeOriginClientRef.current.y
+          );
+          if (travelPx > liveStrokeMaxTravelPxRef.current) {
+            liveStrokeMaxTravelPxRef.current = travelPx;
+          }
+        }
         const nib = liveStrokeNibRef.current ?? resolvePenNib(currentActiveTool) ?? undefined;
         const smooth = nib === "fountain" || nib === "brush";
         const coalesced =
@@ -5211,6 +5413,16 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       } catch {
         // ignore synthetic / unsupported pointer capture errors
       }
+      if (e.pointerType === "touch") {
+        activeTouchIdsRef.current.delete(e.pointerId);
+        if (isMultiTouchGestureRef.current) {
+          navPointerUp(e);
+          if (activeTouchIdsRef.current.size === 0) {
+            isMultiTouchGestureRef.current = false;
+          }
+          return;
+        }
+      }
       penTipContactDownRef.current = false;
       lastEraserWorldRef.current = null;
       navPointerUp(e);
@@ -5293,7 +5505,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         setIsLaserPressed(false);
       }
 
-      commitLiveInkStroke();
+      if (
+        activeDrawPointerIdRef.current === null ||
+        e.pointerId === activeDrawPointerIdRef.current
+      ) {
+        commitLiveInkStroke();
+        activeDrawPointerIdRef.current = null;
+      }
 
       const stylusTr = finishStylusUp();
       const exitedStylusOverride = Boolean(stylusTr && stylusTr.exitedTemporary);
@@ -5338,6 +5556,16 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       } catch {
         // ignore synthetic / unsupported pointer capture errors
       }
+      if (e.pointerType === "touch") {
+        activeTouchIdsRef.current.delete(e.pointerId);
+        if (isMultiTouchGestureRef.current) {
+          navPointerCancel(e);
+          if (activeTouchIdsRef.current.size === 0) {
+            isMultiTouchGestureRef.current = false;
+          }
+          return;
+        }
+      }
       penTipContactDownRef.current = false;
       lastEraserWorldRef.current = null;
       stylusUsedEraserThisGestureRef.current = false;
@@ -5367,7 +5595,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         setIsLaserPressed(false);
       }
 
-      commitLiveInkStroke();
+      if (
+        activeDrawPointerIdRef.current === null ||
+        e.pointerId === activeDrawPointerIdRef.current
+      ) {
+        commitLiveInkStroke();
+        activeDrawPointerIdRef.current = null;
+      }
       eraserDidEraseRef.current = false;
       containerRectRef.current = null;
 
@@ -5504,9 +5738,22 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
               if (activeTool !== null && activeTool !== "select" && activeTool !== "select:marquee") {
                 return;
               }
-              if (penOnlyMode && e.pointerType === "touch") {
-                navPointerDown(e as unknown as React.PointerEvent<SVGSVGElement>);
-                return;
+              if (e.pointerType === "touch") {
+                activeTouchIdsRef.current.add(e.pointerId);
+                if (penOnlyMode) {
+                  if (activeTouchIdsRef.current.size >= 2) {
+                    isMultiTouchGestureRef.current = true;
+                  }
+                  navPointerDown(e as unknown as React.PointerEvent<SVGSVGElement>);
+                  return;
+                }
+                const touchCount = navTrackTouchDown(e as unknown as React.PointerEvent<SVGSVGElement>);
+                if (touchCount >= 2 || isMultiTouchGestureRef.current) {
+                  isMultiTouchGestureRef.current = true;
+                  abortSingleTouchForMultiTouch();
+                  e.stopPropagation();
+                  return;
+                }
               }
               e.stopPropagation();
               setSelectedIds([id]);
@@ -5928,6 +6175,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       dotScale,
       penOnlyMode,
       navPointerDown,
+      navTrackTouchDown,
+      abortSingleTouchForMultiTouch,
       containerRef,
       dispatcher,
       openPointRename,
@@ -6364,7 +6613,6 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       className="relative w-screen h-screen overflow-hidden select-none bg-[#FBFBFD]"
     >
       {/* Single-Tab Lock Screen */}
-      {isTabLocked && <TabLockOverlay onRetry={releaseTabLock} />}
 
       {/* Offline Banner */}
       <OfflineBanner isOffline={!isConnected} />

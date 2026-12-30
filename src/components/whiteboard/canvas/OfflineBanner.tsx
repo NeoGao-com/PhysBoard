@@ -62,23 +62,30 @@ export function OfflineBanner({
       aria-live="polite"
       style={{
         position: "fixed",
-        top: 58,
+        top: "calc(58px + var(--sai-top, 0px))",
         left: "50%",
         transform: "translateX(-50%)",
         zIndex: 120,
         display: "inline-flex",
         alignItems: "center",
-        gap: 8,
+        justifyContent: "center",
+        gap: "var(--wb-gap-sm, 6px)",
+        maxWidth: "min(calc(100vw - 16px), 440px)",
+        maxHeight: "min(calc(100dvh - 24px), 80px)",
+        boxSizing: "border-box",
         padding: "6px 14px",
         borderRadius: 9999,
         backgroundColor: "#fef3c7",
         border: "1px solid #f59e0b",
         color: "#92400e",
-        fontSize: 13,
+        fontSize: "var(--wb-font-sm, 12.5px)",
+        lineHeight: 1.35,
         fontWeight: 500,
+        textAlign: "center",
         boxShadow: "0 4px 14px rgba(15, 23, 42, 0.10)",
         pointerEvents: "none",
         userSelect: "none",
+        fontFamily: "var(--font-sans, system-ui, -apple-system, sans-serif)",
       }}
     >
       <span
@@ -89,6 +96,7 @@ export function OfflineBanner({
           borderRadius: "50%",
           backgroundColor: "#d97706",
           display: "inline-block",
+          flexShrink: 0,
         }}
       />
       <span>Mất kết nối — Đang lưu cục bộ</span>

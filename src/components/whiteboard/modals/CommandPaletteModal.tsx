@@ -202,79 +202,258 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
         position: "fixed",
         inset: 0,
         zIndex: 10050,
-        background: "rgba(15, 23, 42, 0.36)",
+        background: "rgba(15, 23, 42, 0.38)",
         backdropFilter: "blur(3px)",
         display: "flex",
         alignItems: "flex-start",
         justifyContent: "center",
-        padding: "56px 16px 24px",
+        padding:
+          "max(12px, min(48px, 5dvh)) max(8px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))",
+        boxSizing: "border-box",
       }}
     >
+      <style>{`
+        .wb-cmd-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px);
+          padding: var(--wb-card-pad, 14px) var(--wb-panel-pad, 18px) var(--wb-gap-sm, 6px);
+          border-bottom: 1px solid #f1f5f9;
+          box-sizing: border-box;
+        }
+        .wb-cmd-search-wrap {
+          padding: var(--wb-gap-md, 10px) var(--wb-panel-pad, 18px) var(--wb-gap-sm, 6px);
+          box-sizing: border-box;
+        }
+        .wb-cmd-search-input {
+          width: 100%;
+          height: var(--wb-btn-h-lg, 38px);
+          padding: 0 12px;
+          border-radius: var(--wb-radius-sm, 8px);
+          border: 1.5px solid #cbd5e1;
+          outline: none;
+          font-size: var(--wb-font-md, 13.5px);
+          line-height: 1.35;
+          color: #0f172a;
+          background: #f8fafc;
+          box-sizing: border-box;
+        }
+        .wb-cmd-tabs {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px);
+          padding: 0 var(--wb-panel-pad, 18px) var(--wb-gap-md, 10px);
+          border-bottom: 1px solid #e2e8f0;
+          box-sizing: border-box;
+        }
+        .wb-cmd-tab-btn {
+          flex-shrink: 0;
+          white-space: nowrap;
+        }
+        .wb-cmd-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--wb-gap-md, 10px);
+          box-sizing: border-box;
+        }
+        .wb-cmd-row-actions {
+          display: flex;
+          align-items: center;
+          gap: var(--wb-gap-sm, 6px);
+          flex-shrink: 0;
+          flex-wrap: wrap;
+        }
+        .wb-cmd-title,
+        .wb-cmd-desc {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .wb-cmd-footer {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--wb-gap-sm, 6px);
+          padding: var(--wb-gap-sm, 6px) var(--wb-panel-pad, 18px);
+          border-top: 1px solid #e2e8f0;
+          background: #f8fafc;
+          font-size: var(--wb-font-xs, 11px);
+          line-height: 1.45;
+          color: #64748b;
+          box-sizing: border-box;
+          overflow-wrap: anywhere;
+        }
+        @media (max-width: 639px) {
+          .wb-cmd-search-input {
+            height: var(--wb-btn-h-lg, 44px);
+            font-size: var(--wb-font-md, 14px);
+          }
+          .wb-cmd-tabs {
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+          }
+          .wb-cmd-tabs::-webkit-scrollbar {
+            display: none;
+          }
+          .wb-cmd-row {
+            flex-direction: column;
+            align-items: stretch;
+            gap: var(--wb-gap-sm, 6px);
+          }
+          .wb-cmd-row-actions {
+            justify-content: flex-end;
+            width: 100%;
+          }
+          .wb-cmd-title {
+            font-size: var(--wb-font-md, 14px) !important;
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+          }
+          .wb-cmd-desc {
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+          }
+          .wb-cmd-footer-desktop {
+            display: none;
+          }
+        }
+        @media (max-width: 374px) {
+          .wb-cmd-header {
+            padding: 10px 10px 6px;
+          }
+          .wb-cmd-search-wrap {
+            padding: 8px 10px 6px;
+          }
+          .wb-cmd-tabs {
+            padding: 0 10px 8px;
+          }
+          .wb-cmd-footer {
+            padding: 6px 10px;
+          }
+        }
+        @media (min-width: 640px) and (max-width: 1024px) {
+          .wb-cmd-dialog {
+            max-width: min(calc(100vw - 24px), 680px) !important;
+          }
+        }
+        @media (max-height: 780px) {
+          .wb-command-palette-backdrop {
+            padding-top: max(10px, env(safe-area-inset-top, 0px)) !important;
+            padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)) !important;
+          }
+          .wb-cmd-dialog {
+            max-height: min(calc(100dvh - 20px), 700px) !important;
+          }
+          .wb-cmd-header {
+            padding: 8px 14px 6px;
+          }
+          .wb-cmd-search-wrap {
+            padding: 6px 14px 6px;
+          }
+          .wb-cmd-tabs {
+            padding: 0 14px 6px;
+          }
+          .wb-cmd-footer {
+            padding: 5px 14px;
+          }
+        }
+      `}</style>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Cửa sổ lệnh và quản lý phím tắt"
+        className="wb-cmd-dialog"
         onPointerDown={(e) => e.stopPropagation()}
         style={{
           width: "100%",
-          maxWidth: 680,
-          maxHeight: "calc(100vh - 96px)",
+          maxWidth: "min(calc(100vw - 16px), 680px)",
+          maxHeight: "min(calc(100dvh - 24px), 740px)",
+          boxSizing: "border-box",
           background: "#ffffff",
-          borderRadius: 14,
+          borderRadius: "var(--wb-radius-lg, 16px)",
           boxShadow:
             "0 24px 60px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(148, 163, 184, 0.22)",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
-          fontFamily: "system-ui, -apple-system, sans-serif",
+          fontFamily:
+            'var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif)',
         }}
       >
         {/* Top Header */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "12px 16px 8px",
-            borderBottom: "1px solid #f1f5f9",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="wb-cmd-header">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "var(--wb-gap-sm, 6px)",
+              minWidth: 0,
+              flex: "1 1 auto",
+            }}
+          >
             <span
               style={{
-                width: 24,
-                height: 24,
-                borderRadius: 6,
+                width: "var(--wb-btn-h-sm, 26px)",
+                height: "var(--wb-btn-h-sm, 26px)",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 background: "#e8f0fe",
                 color: "#1a73e8",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 13,
+                fontSize: "var(--wb-icon-sm, 15px)",
                 fontWeight: 700,
+                flexShrink: 0,
               }}
             >
               ⌘
             </span>
-            <span style={{ fontSize: 14, fontWeight: 700, color: "#0f172a" }}>
-              Cửa sổ lệnh & Quản lý phím tắt
+            <span
+              style={{
+                fontSize: "var(--wb-font-lg, 15.5px)",
+                fontWeight: 700,
+                color: "#0f172a",
+                lineHeight: 1.3,
+                minWidth: 0,
+                overflowWrap: "anywhere",
+              }}
+            >
+              Cửa sổ lệnh &amp; Quản lý phím tắt
             </span>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "var(--wb-gap-sm, 6px)",
+              flexShrink: 0,
+            }}
+          >
             <button
               type="button"
               onClick={handleResetAll}
               title="Đưa tất cả phím tắt về mặc định"
               style={{
-                height: 26,
+                height: "var(--wb-btn-h-sm, 26px)",
                 padding: "0 10px",
-                borderRadius: 6,
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #e2e8f0",
                 background: "#f8fafc",
                 color: "#475569",
-                fontSize: 12,
-                fontWeight: 500,
+                fontSize: "var(--wb-font-xs, 11px)",
+                fontWeight: 600,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
               }}
             >
               ↺ Khôi phục mặc định
@@ -284,14 +463,18 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
               onClick={onClose}
               aria-label="Đóng"
               style={{
-                width: 26,
-                height: 26,
-                borderRadius: 6,
+                width: "var(--wb-btn-h, 32px)",
+                height: "var(--wb-btn-h, 32px)",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "none",
                 background: "transparent",
                 color: "#64748b",
-                fontSize: 16,
+                fontSize: "var(--wb-icon-md, 18px)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
                 cursor: "pointer",
+                flexShrink: 0,
               }}
             >
               ×
@@ -300,61 +483,45 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
         </div>
 
         {/* Search Input */}
-        <div style={{ padding: "10px 16px 8px" }}>
+        <div className="wb-cmd-search-wrap">
           <input
             ref={searchInputRef}
             type="text"
+            className="wb-cmd-search-input"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setHighlightIdx(0);
             }}
-            placeholder="Tìm chức năng, công cụ hoặc phím tắt (vd: tam giac vuong, duong cao, trong tam, Alt+1)..."
-            style={{
-              width: "100%",
-              height: 38,
-              padding: "0 12px",
-              borderRadius: 8,
-              border: "1.5px solid #cbd5e1",
-              outline: "none",
-              fontSize: 13.5,
-              color: "#0f172a",
-              background: "#f8fafc",
-              boxSizing: "border-box",
-            }}
+            aria-label="Tìm chức năng, công cụ hoặc phím tắt"
+            placeholder="Tìm chức năng, công cụ hoặc phím tắt (vd: tam giac vuong, duong cao, Alt+1)..."
           />
         </div>
 
         {/* Category Filter Tabs */}
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 6,
-            padding: "0 16px 10px",
-            borderBottom: "1px solid #e2e8f0",
-          }}
-        >
+        <div className="wb-cmd-tabs">
           {COMMAND_CATEGORY_LABELS.map((cat) => {
             const active = category === cat.id;
             return (
               <button
                 key={cat.id}
                 type="button"
+                className="wb-cmd-tab-btn"
                 onClick={() => {
                   setCategory(cat.id);
                   setHighlightIdx(0);
                 }}
                 style={{
-                  height: 25,
-                  padding: "0 10px",
+                  height: "var(--wb-btn-h-sm, 26px)",
+                  padding: "0 11px",
                   borderRadius: 999,
                   border: active ? "1px solid #2563eb" : "1px solid #e2e8f0",
                   background: active ? "#eff6ff" : "#ffffff",
                   color: active ? "#1d4ed8" : "#475569",
-                  fontSize: 12,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: active ? 600 : 500,
                   cursor: "pointer",
+                  lineHeight: 1,
                 }}
               >
                 {cat.label}
@@ -370,15 +537,17 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: 10,
-              padding: "6px 16px",
+              gap: "var(--wb-gap-md, 10px)",
+              padding: "var(--wb-gap-sm, 6px) var(--wb-panel-pad, 18px)",
               background: notice ? "#f0fdf4" : "#fffbeb",
               borderBottom: "1px solid #e2e8f0",
-              fontSize: 12,
+              fontSize: "var(--wb-font-sm, 12.5px)",
+              lineHeight: 1.4,
               color: notice ? "#166534" : "#92400e",
+              boxSizing: "border-box",
             }}
           >
-            <span>
+            <span style={{ minWidth: 0 }}>
               {notice ??
                 `Đang chọn ${selectedCount} đối tượng — các lệnh Hình phẳng tương ứng sẽ áp dụng trực tiếp.`}
             </span>
@@ -386,12 +555,20 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
               <button
                 type="button"
                 onClick={() => setNotice(null)}
+                aria-label="Đóng thông báo"
                 style={{
                   border: "none",
                   background: "transparent",
                   color: "#166534",
                   cursor: "pointer",
                   fontWeight: 700,
+                  width: "var(--wb-btn-h-sm, 26px)",
+                  height: "var(--wb-btn-h-sm, 26px)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  fontSize: "var(--wb-icon-sm, 15px)",
                 }}
               >
                 ×
@@ -405,8 +582,10 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
           ref={listRef}
           style={{
             flex: 1,
+            minHeight: 0,
             overflowY: "auto",
-            padding: "6px 8px",
+            padding: "var(--wb-gap-sm, 6px) var(--wb-gap-md, 10px)",
+            boxSizing: "border-box",
           }}
         >
           {filtered.length === 0 ? (
@@ -415,7 +594,8 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                 padding: "32px 16px",
                 textAlign: "center",
                 color: "#64748b",
-                fontSize: 13,
+                fontSize: "var(--wb-font-md, 13.5px)",
+                lineHeight: 1.5,
               }}
             >
               Không tìm thấy lệnh nào khớp với &ldquo;{query}&rdquo;.
@@ -432,6 +612,7 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                   key={cmd.id}
                   data-cmd-index={idx}
                   data-command-id={cmd.id}
+                  className="wb-cmd-row"
                   onMouseEnter={() => setHighlightIdx(idx)}
                   onClick={() => {
                     if (isRecording) return;
@@ -439,12 +620,8 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                     onClose();
                   }}
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 10,
-                    padding: "7px 10px",
-                    borderRadius: 8,
+                    padding: "var(--wb-gap-sm, 6px) var(--wb-gap-md, 10px)",
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     background: isRecording
                       ? "#eff6ff"
                       : isHighlighted
@@ -460,49 +637,47 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 10,
+                      gap: "var(--wb-gap-md, 10px)",
                       minWidth: 0,
                       flex: 1,
                     }}
                   >
                     <span
                       style={{
-                        width: 26,
-                        height: 26,
-                        borderRadius: 6,
+                        width: "var(--wb-btn-h-sm, 26px)",
+                        height: "var(--wb-btn-h-sm, 26px)",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         background: badge.bg,
                         color: badge.fg,
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        fontSize: 13,
+                        fontSize: "var(--wb-icon-sm, 15px)",
                         fontWeight: 700,
                         flexShrink: 0,
                       }}
                     >
                       {cmd.icon}
                     </span>
-                    <div style={{ minWidth: 0 }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
                       <div
+                        className="wb-cmd-title"
                         style={{
-                          fontSize: 13,
+                          fontSize: "var(--wb-font-md, 13.5px)",
                           fontWeight: 600,
                           color: "#0f172a",
-                          whiteSpace: "nowrap",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
+                          lineHeight: 1.35,
                         }}
                       >
                         {cmd.label}
                       </div>
                       {cmd.description && (
                         <div
+                          className="wb-cmd-desc"
                           style={{
-                            fontSize: 11.5,
+                            fontSize: "var(--wb-font-xs, 11px)",
                             color: "#64748b",
-                            whiteSpace: "nowrap",
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
+                            lineHeight: 1.4,
                           }}
                         >
                           {cmd.description}
@@ -513,23 +688,19 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
 
                   {/* Right side: Shortcut display + Edit / Clear controls */}
                   <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      flexShrink: 0,
-                    }}
+                    className="wb-cmd-row-actions"
                     onClick={(e) => e.stopPropagation()}
                   >
                     {isRecording ? (
                       <span
                         style={{
-                          padding: "3px 8px",
-                          borderRadius: 6,
+                          padding: "4px 10px",
+                          borderRadius: "var(--wb-radius-sm, 8px)",
                           background: "#2563eb",
                           color: "#ffffff",
-                          fontSize: 11.5,
+                          fontSize: "var(--wb-font-xs, 11px)",
                           fontWeight: 600,
+                          lineHeight: 1.3,
                         }}
                       >
                         Nhấn tổ hợp phím... (Esc huỷ)
@@ -539,13 +710,13 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                         {combo ? (
                           <kbd
                             style={{
-                              padding: "2px 7px",
-                              borderRadius: 5,
+                              padding: "3px 8px",
+                              borderRadius: 6,
                               background: "#f8fafc",
                               border: "1px solid #cbd5e1",
                               boxShadow: "0 1px 0 #cbd5e1",
                               color: "#1e293b",
-                              fontSize: 11.5,
+                              fontSize: "var(--wb-font-xs, 11px)",
                               fontWeight: 600,
                               fontFamily: "ui-monospace, monospace",
                             }}
@@ -553,7 +724,12 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                             {combo}
                           </kbd>
                         ) : (
-                          <span style={{ fontSize: 11, color: "#94a3b8" }}>
+                          <span
+                            style={{
+                              fontSize: "var(--wb-font-xs, 11px)",
+                              color: "#94a3b8",
+                            }}
+                          >
                             Chưa gán
                           </span>
                         )}
@@ -569,15 +745,16 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                           }}
                           title="Gán / đổi phím tắt"
                           style={{
-                            height: 24,
-                            padding: "0 7px",
-                            borderRadius: 5,
+                            height: "var(--wb-btn-h-sm, 26px)",
+                            padding: "0 9px",
+                            borderRadius: "var(--wb-radius-sm, 8px)",
                             border: "1px solid #e2e8f0",
                             background: "#ffffff",
                             color: "#475569",
-                            fontSize: 11,
-                            fontWeight: 500,
+                            fontSize: "var(--wb-font-xs, 11px)",
+                            fontWeight: 600,
                             cursor: "pointer",
+                            whiteSpace: "nowrap",
                           }}
                         >
                           ✎ Gán
@@ -590,15 +767,19 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                             title="Gỡ phím tắt này"
                             aria-label={`Gỡ phím tắt ${cmd.label}`}
                             style={{
-                              width: 22,
-                              height: 24,
-                              borderRadius: 5,
+                              width: "var(--wb-btn-h-sm, 26px)",
+                              height: "var(--wb-btn-h-sm, 26px)",
+                              borderRadius: "var(--wb-radius-sm, 8px)",
                               border: "1px solid #fee2e2",
                               background: "#fff5f5",
                               color: "#dc2626",
-                              fontSize: 12,
+                              fontSize: "var(--wb-icon-sm, 15px)",
                               fontWeight: 700,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
                               cursor: "pointer",
+                              lineHeight: 1,
                             }}
                           >
                             ×
@@ -614,25 +795,12 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
         </div>
 
         {/* Footer Hints */}
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
-            padding: "8px 16px",
-            borderTop: "1px solid #e2e8f0",
-            background: "#f8fafc",
-            fontSize: 11.5,
-            color: "#64748b",
-          }}
-        >
+        <div className="wb-cmd-footer">
           <span>
             <strong>↑↓</strong> Chọn · <strong>Enter</strong> Chạy lệnh ·{" "}
             <strong>Ctrl+K</strong> hoặc <strong>?</strong> Mở nhanh
           </span>
-          <span>
+          <span className="wb-cmd-footer-desktop">
             Mặc định: <strong>Ctrl+Z/Y</strong> Hoàn tác ·{" "}
             <strong>Ctrl+C/X/V</strong> Chép/Cắt/Dán · <strong>Space+Kéo</strong>{" "}
             Di chuyển

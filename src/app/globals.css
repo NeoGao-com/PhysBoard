@@ -57,6 +57,30 @@
   --sai-right: env(safe-area-inset-right, 0px);
   --sai-bottom: env(safe-area-inset-bottom, 0px);
   --sai-left: env(safe-area-inset-left, 0px);
+
+  /* Responsive Whiteboard Design Tokens (Mobile-first base: <640px) */
+  --wb-font-xs: 11px;
+  --wb-font-sm: 12.5px;
+  --wb-font-md: 14px;
+  --wb-font-lg: 15.5px;
+  --wb-font-xl: 18px;
+  --wb-icon-sm: 15px;
+  --wb-icon-md: 19px;
+  --wb-icon-lg: 22px;
+  --wb-btn-h: 36px;
+  --wb-btn-h-sm: 30px;
+  --wb-btn-h-lg: 44px;
+  --wb-radius-sm: 8px;
+  --wb-radius-md: 12px;
+  --wb-radius-lg: 14px;
+  --wb-panel-pad: 12px;
+  --wb-card-pad: 10px;
+  --wb-gap-sm: 6px;
+  --wb-gap-md: 10px;
+  --wb-gap-lg: 14px;
+  --wb-sidebar-w: 124px;
+  --wb-sidebar-collapsed-w: 26px;
+  --wb-container-max: 100%;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -356,12 +380,84 @@ math-field {
 }
 
 /* Dropdown portal menus playful rounded aesthetic */
+@keyframes anime-bounce-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 [data-wb-portal-menu="true"] {
   font-family: var(--font-anime, "Comfortaa", "Nunito", "Quicksand", system-ui, -apple-system, sans-serif) !important;
-  border-radius: 14px !important;
+  border-radius: var(--wb-radius-md, 12px) !important;
   box-shadow: 0 12px 36px rgba(99, 102, 241, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08) !important;
   border: 1px solid #e0e7ff !important;
-  animation: anime-bounce-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+  max-width: calc(100vw - 16px);
+  max-height: min(calc(100dvh - 76px), 85dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box !important;
+  animation: anime-bounce-pop 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+
+/* Harmonized Floating HUD & Peer Counter */
+[data-wb-hud="true"] {
+  border-radius: var(--wb-radius-md, 12px) !important;
+  padding: 4px var(--wb-gap-sm, 6px) !important;
+  gap: var(--wb-gap-sm, 6px) !important;
+  font-size: var(--wb-font-xs, 11px) !important;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  font-family: var(--font-anime, "Comfortaa", "Nunito", "Quicksand", system-ui, sans-serif) !important;
+}
+
+[data-wb-hud="true"] button {
+  min-width: var(--wb-btn-h-sm, 26px) !important;
+  min-height: var(--wb-btn-h-sm, 26px) !important;
+  border-radius: var(--wb-radius-sm, 8px);
+  font-size: var(--wb-font-sm, 12.5px) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+[data-wb-peer-count="true"] {
+  font-size: var(--wb-font-xs, 11px) !important;
+  padding: 4px 10px !important;
+  gap: var(--wb-gap-sm, 6px) !important;
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  font-family: var(--font-anime, "Comfortaa", "Nunito", "Quicksand", system-ui, sans-serif) !important;
+}
+
+/* Selection Bar Responsive Shell */
+.wb-selection-bar {
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+  border-radius: var(--wb-radius-md, 12px);
+}
+
+.wb-selection-bar button {
+  min-height: var(--wb-btn-h-sm, 26px);
+  font-size: var(--wb-font-sm, 12.5px);
+}
+
+/* Instruction Guide Pill & Offline Banner Bounds */
+[data-wb-instruction-guide="true"] {
+  max-width: calc(100vw - 16px);
+  box-sizing: border-box;
+}
+
+.wb-offline-banner,
+[data-wb-status="offline"] {
+  max-width: min(calc(100vw - 16px), 440px);
+  box-sizing: border-box;
 }
 
 /* Mobile & Android WebView Performance Optimizations */
@@ -411,7 +507,7 @@ svg.wb-canvas {
   text-rendering: geometricPrecision;
 }
 
-/* Android / Mobile Notch & Navigation Bar Safe-Area support */
+/* Android / Mobile Notch & Navigation Bar Safe-Area support (base defaults before breakpoints) */
 @supports (padding-top: env(safe-area-inset-top)) {
   [data-wb-toolbar="true"]:not([data-embedded="true"]) {
     top: 0 !important;
@@ -422,10 +518,14 @@ svg.wb-canvas {
   [data-wb-instruction-guide="true"] {
     top: calc(52px + env(safe-area-inset-top, 0px)) !important;
   }
-  [data-wb-page-sidebar="true"],
+  [data-wb-page-sidebar="true"] {
+    padding-top: 0 !important;
+    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    padding-left: env(safe-area-inset-left, 0px) !important;
+  }
   [data-wb-page-sidebar-collapsed="true"] {
     padding-top: calc(8px + env(safe-area-inset-top, 0px)) !important;
-    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
     padding-left: env(safe-area-inset-left, 0px) !important;
   }
   [data-wb-hud="true"] {
@@ -438,6 +538,291 @@ svg.wb-canvas {
   }
   [data-wb-selection-bar="true"] {
     margin-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* ==========================================================================
+   6-TIER RESPONSIVE BREAKPOINT SYSTEM (Mobile-first)
+   - Base (<640px): Mobile default (360×800, 390×844, 414×896)
+   - max-width: 374px: Compact mobile guard (360×800, 320×568)
+   - min-width: 640px (sm): Large phone landscape / small tablet
+   - min-width: 768px (md): Tablet portrait (768×1024)
+   - min-width: 1024px (lg): Tablet landscape / 4:3 projector (1024×768)
+   - min-width: 1280px (xl): Standard laptop (1280×720, 1366×768, 1440×900)
+   - min-width: 1536px (2xl): 1080p@125% (1536×864)
+   - min-width: 1920px: Full HD classroom smart board / TV (1920×1080+)
+   - max-height: 780px: Short-height compact mode (1366×768, 1280×720, 1024×768)
+   ========================================================================== */
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* sm: >= 640px */
+@media (min-width: 640px) {
+  :root {
+    --wb-font-md: 13.5px;
+    --wb-btn-h-lg: 40px;
+    --wb-radius-lg: 16px;
+    --wb-panel-pad: 16px;
+    --wb-card-pad: 12px;
+    --wb-sidebar-w: 136px;
+    --wb-sidebar-collapsed-w: 28px;
+    --wb-container-max: 720px;
+  }
+}
+
+/* md: >= 768px */
+@media (min-width: 768px) {
+  :root {
+    --wb-container-max: 960px;
+  }
+}
+
+/* lg: >= 1024px (Tablet landscape / 4:3 projector) */
+@media (min-width: 1024px) {
+  :root {
+    --wb-icon-md: 18px;
+    --wb-btn-h: 32px;
+    --wb-btn-h-sm: 26px;
+    --wb-btn-h-lg: 38px;
+    --wb-panel-pad: 18px;
+    --wb-card-pad: 14px;
+    --wb-sidebar-w: 144px;
+    --wb-sidebar-collapsed-w: 28px;
+    --wb-container-max: 1120px;
+  }
+}
+
+/* xl: >= 1280px (Standard laptop) */
+@media (min-width: 1280px) {
+  :root {
+    --wb-container-max: 1240px;
+  }
+}
+
+/* 2xl: >= 1536px (1080p@125% / wide laptop) */
+@media (min-width: 1536px) {
+  :root {
+    --wb-container-max: 1360px;
+    --wb-panel-pad: 20px;
+  }
+}
+
+/* Full HD classroom board / TV: >= 1920px */
+@media (min-width: 1920px) {
+  :root {
+    --wb-font-md: 14.5px;
+    --wb-btn-h: 35px;
+    --wb-btn-h-lg: 42px;
+    --wb-icon-md: 19px;
+    --wb-container-max: 1360px;
+  }
+}
+
+/* Chrome layout rules below desktop lg (<1024px) */
+@media (max-width: 1023.98px) {
+  .wb-toolbar:not([data-embedded="true"]) {
+    padding-left: calc(6px + var(--sai-left, 0px)) !important;
+    padding-right: calc(6px + var(--sai-right, 0px)) !important;
+    gap: 2px;
+  }
+
+  .wb-toolbar:not([data-embedded="true"]) .wb-pagebar button {
+    height: 28px !important;
+    min-width: 24px !important;
+    padding: 0 5px !important;
+    font-size: var(--wb-font-xs, 11px) !important;
+  }
+
+  .wb-selection-bar {
+    flex-wrap: wrap;
+    row-gap: var(--wb-gap-sm, 6px);
+    padding: 6px 8px;
+  }
+
+  [data-wb-portal-menu="true"] {
+    border-radius: var(--wb-radius-lg, 16px) !important;
+    max-height: min(calc(100dvh - 72px), 80dvh);
+  }
+}
+
+/* Mobile chrome layout rules (<640px) */
+@media (max-width: 639.98px) {
+  .wb-toolbar:not([data-embedded="true"]) {
+    padding-left: calc(4px + var(--sai-left, 0px)) !important;
+    padding-right: calc(4px + var(--sai-right, 0px)) !important;
+    font-size: var(--wb-font-sm, 12.5px);
+  }
+
+  .wb-toolbar:not([data-embedded="true"]) .wb-pagebar button {
+    height: 30px !important;
+    min-width: 26px !important;
+    padding: 0 5px !important;
+  }
+
+  .wb-selection-bar {
+    max-width: calc(100vw - 12px);
+    padding: 6px;
+    gap: 4px;
+  }
+
+  .wb-selection-bar button {
+    min-height: var(--wb-btn-h-sm, 30px);
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  [data-wb-portal-menu="true"] {
+    max-width: calc(100vw - 16px);
+    max-height: min(calc(100dvh - 64px), 78dvh);
+    border-radius: var(--wb-radius-lg, 14px) !important;
+  }
+
+  [data-wb-hud="true"] {
+    bottom: calc(10px + var(--sai-bottom, 0px)) !important;
+    right: calc(8px + var(--sai-right, 0px)) !important;
+    padding: 3px 6px !important;
+    gap: 4px !important;
+  }
+
+  [data-wb-peer-count="true"] {
+    bottom: calc(60px + var(--sai-bottom, 0px)) !important;
+    right: calc(8px + var(--sai-right, 0px)) !important;
+  }
+
+  /* Keep export toast clearly above the bottom-right Zoom HUD on narrow phones */
+  [data-wb-export-toast="true"],
+  .wb-export-toast {
+    bottom: calc(68px + var(--sai-bottom, 0px)) !important;
+    width: calc(100vw - 16px);
+  }
+
+  [data-wb-angle-input="true"] {
+    top: calc(56px + var(--sai-top, 0px)) !important;
+    width: calc(100vw - 16px);
+  }
+
+  .wb-offline-banner,
+  [data-wb-status="offline"] {
+    top: calc(52px + var(--sai-top, 0px)) !important;
+    font-size: var(--wb-font-xs, 11px) !important;
+    padding: 5px 12px !important;
+  }
+}
+
+/* Hide verbose X/Y readout on narrow phones so Zoom HUD never clips */
+@media (max-width: 480px) {
+  [data-wb-hud="true"] > span:first-child {
+    display: none;
+  }
+}
+
+/* Compact mobile guard: <= 374px (360×800 / 320×568) */
+@media (max-width: 374px) {
+  :root {
+    --wb-sidebar-w: 112px;
+    --wb-panel-pad: 10px;
+    --wb-card-pad: 8px;
+  }
+
+  .wb-toolbar:not([data-embedded="true"]) {
+    padding-left: calc(2px + var(--sai-left, 0px)) !important;
+    padding-right: calc(2px + var(--sai-right, 0px)) !important;
+  }
+
+  .wb-selection-bar {
+    max-width: calc(100vw - 8px);
+    padding: 4px;
+    gap: 3px;
+  }
+
+  [data-wb-export-toast="true"],
+  .wb-export-toast {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+
+  [data-wb-angle-input="true"] {
+    padding: 8px !important;
+    gap: 6px !important;
+  }
+
+  .wb-offline-banner,
+  [data-wb-status="offline"] {
+    max-width: calc(100vw - 12px) !important;
+    padding: 4px 10px !important;
+  }
+}
+
+/* Short-height compact mode: <= 780px (1366×768, 1280×720, 1024×768, 320×568) */
+@media (max-height: 780px) {
+  [data-wb-instruction-guide="true"] {
+    top: calc(44px + env(safe-area-inset-top, 0px)) !important;
+    padding-top: 3px !important;
+    padding-bottom: 3px !important;
+  }
+
+  [data-wb-portal-menu="true"] {
+    max-height: min(calc(100dvh - 58px), 560px) !important;
+  }
+
+  [data-wb-angle-input="true"] {
+    top: calc(48px + var(--sai-top, 0px)) !important;
+    padding: 8px 10px !important;
+  }
+
+  .wb-offline-banner,
+  [data-wb-status="offline"] {
+    top: calc(46px + var(--sai-top, 0px)) !important;
+    padding: 4px 12px !important;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 780px) {
+  :root {
+    --wb-btn-h: 30px;
+    --wb-panel-pad: 14px;
+    --wb-card-pad: 10px;
+  }
+}
+
+/* Coarse touch ergonomics (always wins on touch tablets & phones) */
+@media (pointer: coarse) {
+  :root {
+    --wb-btn-h: 36px;
+    --wb-btn-h-sm: 30px;
+    --wb-icon-md: 19px;
+  }
+
+  .wb-toolbar button:not(:disabled):hover,
+  .wb-selection-bar button:not(:disabled):hover,
+  .wb-pagebar button:not(:disabled):hover {
+    transform: none !important;
+  }
+
+  [data-wb-hud="true"] button {
+    min-width: 32px !important;
+    min-height: 32px !important;
+  }
+
+  .wb-scrollbar-track {
+    width: 32px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-wb-portal-menu="true"] {
+    animation: none !important;
+  }
+
+  .wb-toolbar button,
+  .wb-toolbar [data-tool],
+  .wb-toolbar [data-dropdown],
+  .wb-toolbar [data-action],
+  .wb-pagebar button,
+  .wb-selection-bar button {
+    transition: none !important;
   }
 }
 

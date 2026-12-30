@@ -47,37 +47,53 @@ export function ExportToast() {
   return (
     <div
       data-wb-export-toast="true"
+      data-export-skip="true"
+      role="status"
+      aria-live="polite"
+      className="wb-export-toast"
       style={{
         position: "fixed",
-        bottom: 22,
+        bottom: "calc(22px + var(--sai-bottom, 0px))",
         left: "50%",
         transform: "translateX(-50%)",
         zIndex: 10050,
-        maxWidth: "min(92vw, 460px)",
+        maxWidth: "min(calc(100vw - 16px), 460px)",
+        maxHeight: "min(calc(100dvh - 24px), 180px)",
+        overflowY: "auto",
+        boxSizing: "border-box",
         background: "#ffffff",
         border: "1px solid #bbf7d0",
-        borderRadius: 14,
+        borderRadius: "var(--wb-radius-lg, 16px)",
         boxShadow: "0 12px 32px rgba(15, 23, 42, 0.16)",
-        padding: "10px 12px",
+        padding: "calc(var(--wb-gap-sm, 6px) + 4px) var(--wb-card-pad, 14px)",
         display: "flex",
         alignItems: "center",
-        gap: 10,
-        fontFamily: "system-ui, -apple-system, sans-serif",
+        flexWrap: "wrap",
+        gap: "var(--wb-gap-md, 10px)",
+        fontFamily: "var(--font-sans, system-ui, -apple-system, sans-serif)",
       }}
     >
-      <CheckCircle2 size={20} style={{ color: "#16a34a", flexShrink: 0 }} />
+      <CheckCircle2
+        style={{
+          width: "var(--wb-icon-md, 18px)",
+          height: "var(--wb-icon-md, 18px)",
+          color: "#16a34a",
+          flexShrink: 0,
+        }}
+      />
 
       <div
         onClick={canOpenLocation ? () => void handleOpen() : undefined}
         style={{
-          flex: 1,
+          flex: "1 1 132px",
           minWidth: 0,
           cursor: canOpenLocation ? "pointer" : "default",
         }}
       >
         <div
           style={{
-            fontSize: 13,
+            fontSize: "var(--wb-font-md, 13.5px)",
+            lineHeight: 1.35,
             fontWeight: 700,
             color: "#0f172a",
             whiteSpace: "nowrap",
@@ -89,12 +105,13 @@ export function ExportToast() {
         </div>
         <div
           style={{
-            fontSize: 11.5,
+            fontSize: "var(--wb-font-xs, 11px)",
+            lineHeight: 1.35,
             color: "#475569",
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
-            marginTop: 1,
+            marginTop: 2,
           }}
           title={info.locationLabel}
         >
@@ -109,20 +126,29 @@ export function ExportToast() {
           style={{
             display: "inline-flex",
             alignItems: "center",
-            gap: 5,
-            padding: "6px 10px",
-            borderRadius: 8,
+            justifyContent: "center",
+            gap: "var(--wb-gap-sm, 6px)",
+            minHeight: "var(--wb-btn-h-sm, 26px)",
+            padding: "0 10px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: "1px solid #bfdbfe",
             background: "#eff6ff",
             color: "#1d4ed8",
-            fontSize: 12,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             fontWeight: 600,
             cursor: "pointer",
             flexShrink: 0,
             whiteSpace: "nowrap",
+            boxSizing: "border-box",
           }}
         >
-          <FolderOpen size={14} />
+          <FolderOpen
+            style={{
+              width: "var(--wb-icon-sm, 15px)",
+              height: "var(--wb-icon-sm, 15px)",
+              flexShrink: 0,
+            }}
+          />
           <span>{info.platform === "android" ? "Mở tệp" : "Mở vị trí"}</span>
         </button>
       )}
@@ -136,14 +162,23 @@ export function ExportToast() {
           background: "transparent",
           color: "#94a3b8",
           cursor: "pointer",
+          minWidth: "var(--wb-btn-h-sm, 26px)",
+          minHeight: "var(--wb-btn-h-sm, 26px)",
           padding: 4,
+          borderRadius: "var(--wb-radius-sm, 8px)",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
+          boxSizing: "border-box",
         }}
       >
-        <X size={15} />
+        <X
+          style={{
+            width: "var(--wb-icon-sm, 15px)",
+            height: "var(--wb-icon-sm, 15px)",
+          }}
+        />
       </button>
     </div>
   );

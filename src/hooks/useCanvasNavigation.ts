@@ -54,6 +54,7 @@ export interface UseCanvasNavigationReturn {
   fitToScreen: () => void;
   overscrollState: OverscrollAddPageState;
   handlePointerDown: (e: React.PointerEvent<SVGSVGElement>, forcePan?: boolean) => void;
+  trackTouchPointerDown: (e: React.PointerEvent<SVGSVGElement>) => number;
   handlePointerMove: (e: React.PointerEvent<SVGSVGElement>) => void;
   handlePointerUp: (e: React.PointerEvent<SVGSVGElement>) => void;
   handlePointerCancel: (e: React.PointerEvent<SVGSVGElement>) => void;
@@ -126,6 +127,10 @@ export function useCanvasNavigation(
   });
 
   const containerRef = useRef<SVGSVGElement | null>(null);
+  const viewportRef = useRef<ViewportTransform>(viewport);
+  useEffect(() => {
+    viewportRef.current = viewport;
+  }, [viewport]);
   const panStartRef = useRef<{
     sx: number;
     sy: number;
@@ -137,6 +142,8 @@ export function useCanvasNavigation(
   );
   const pinchStateRef = useRef<{
     dist0: number;
+    midX0: number;
+    midY0: number;
     scale0: number;
     tx0: number;
     ty0: number;
@@ -582,28 +589,63 @@ export function useCanvasNavigation(
     cancelOverscroll,
   ]);
 
-  // Pointer Down
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>, forcePan = false) => {
+  const trackTouchPointerDown = useCallback(
+    (e: React.PointerEvent<SVGSVGElement>): number => {
+      if (e.pointerType !== "touch") {
+        return activePointersRef.current.size;
+      }
       activePointersRef.current.set(e.pointerId, {
         x: e.clientX,
         y: e.clientY,
       });
-
-      // Multi-touch pinch detection
       if (activePointersRef.current.size >= 2) {
         panStartRef.current = null;
         const pts = [...activePointersRef.current.values()];
         const p1 = pts[0];
         const p2 = pts[1];
+        const vp = viewportRef.current;
         pinchStateRef.current = {
           dist0: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1,
-          scale0: viewport.scale,
-          tx0: viewport.tx,
-          ty0: viewport.ty,
+          midX0: (p1.x + p2.x) / 2,
+          midY0: (p1.y + p2.y) / 2,
+          scale0: vp.scale,
+          tx0: vp.tx,
+          ty0: vp.ty,
         };
         setIsPanning(false);
-        return;
+      }
+      return activePointersRef.current.size;
+    },
+    []
+  );
+
+  // Pointer Down
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<SVGSVGElement>, forcePan = false) => {
+      if (e.pointerType === "touch") {
+        activePointersRef.current.set(e.pointerId, {
+          x: e.clientX,
+          y: e.clientY,
+        });
+
+        // Multi-touch pinch detection
+        if (activePointersRef.current.size >= 2) {
+          panStartRef.current = null;
+          const pts = [...activePointersRef.current.values()];
+          const p1 = pts[0];
+          const p2 = pts[1];
+          const vp = viewportRef.current;
+          pinchStateRef.current = {
+            dist0: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1,
+            midX0: (p1.x + p2.x) / 2,
+            midY0: (p1.y + p2.y) / 2,
+            scale0: vp.scale,
+            tx0: vp.tx,
+            ty0: vp.ty,
+          };
+          setIsPanning(false);
+          return;
+        }
       }
 
       // Check whether pan should initiate (only treat button===1 as middle-click for mouse, not 2-button stylus)
@@ -652,14 +694,25 @@ export function useCanvasNavigation(
 
       // Multi-touch pinch handling
       if (pinchStateRef.current && activePointersRef.current.size >= 2) {
-        if (isA4 && isFitLocked) {
-          // In locked mode, pinch cannot zoom!
-          return;
-        }
         const pts = [...activePointersRef.current.values()];
         const p1 = pts[0];
         const p2 = pts[1];
         if (p1 && p2) {
+          if (isA4 && isFitLocked) {
+            const dy = (p1.y + p2.y) / 2 - pinchStateRef.current.midY0;
+            setViewport(
+              clampA4Viewport(
+                {
+                  scale: pinchStateRef.current.scale0,
+                  tx: pinchStateRef.current.tx0,
+                  ty: pinchStateRef.current.ty0 + dy,
+                },
+                true,
+                rect
+              )
+            );
+            return;
+          }
           const next = calculatePinchTransform(
             p1,
             p2,
@@ -669,7 +722,8 @@ export function useCanvasNavigation(
             pinchStateRef.current.ty0,
             rect,
             minScale,
-            maxScale
+            maxScale,
+            { x: pinchStateRef.current.midX0, y: pinchStateRef.current.midY0 }
           );
           setViewport(isA4 ? clampA4Viewport(next, false, rect) : next);
           return;
@@ -770,6 +824,21 @@ export function useCanvasNavigation(
       activePointersRef.current.delete(e.pointerId);
       if (activePointersRef.current.size < 2) {
         pinchStateRef.current = null;
+      } else if (pinchStateRef.current) {
+        const pts = [...activePointersRef.current.values()];
+        const p1 = pts[0];
+        const p2 = pts[1];
+        const vp = viewportRef.current;
+        if (p1 && p2) {
+          pinchStateRef.current = {
+            dist0: Math.hypot(p1.x - p2.x, p1.y - p2.y) || 1,
+            midX0: (p1.x + p2.x) / 2,
+            midY0: (p1.y + p2.y) / 2,
+            scale0: vp.scale,
+            tx0: vp.tx,
+            ty0: vp.ty,
+          };
+        }
       }
       panStartRef.current = null;
       setIsPanning(false);
@@ -782,6 +851,33 @@ export function useCanvasNavigation(
     },
     [cancelOverscroll]
   );
+
+  // Clean up orphaned touch pointers if finger lifts off-canvas or window loses focus
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onWindowBlur = () => {
+      activePointersRef.current.clear();
+      pinchStateRef.current = null;
+      panStartRef.current = null;
+      setIsPanning(false);
+    };
+    const onWindowPointerEnd = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") return;
+      if (!activePointersRef.current.has(e.pointerId)) return;
+      activePointersRef.current.delete(e.pointerId);
+      if (activePointersRef.current.size < 2) {
+        pinchStateRef.current = null;
+      }
+    };
+    window.addEventListener("blur", onWindowBlur);
+    window.addEventListener("pointerup", onWindowPointerEnd);
+    window.addEventListener("pointercancel", onWindowPointerEnd);
+    return () => {
+      window.removeEventListener("blur", onWindowBlur);
+      window.removeEventListener("pointerup", onWindowPointerEnd);
+      window.removeEventListener("pointercancel", onWindowPointerEnd);
+    };
+  }, []);
 
   const handlePointerCancel = handlePointerUp;
 
@@ -919,6 +1015,7 @@ export function useCanvasNavigation(
     fitToScreen,
     overscrollState,
     handlePointerDown,
+    trackTouchPointerDown,
     handlePointerMove,
     handlePointerUp,
     handlePointerCancel,

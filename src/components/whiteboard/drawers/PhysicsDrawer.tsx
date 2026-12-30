@@ -82,37 +82,68 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
       }}
       style={{
         position: "fixed",
-        top: 52,
-        right: 12,
-        bottom: 16,
-        width: 410,
-        maxWidth: "calc(100vw - 24px)",
+        top: "calc(56px + env(safe-area-inset-top, 0px))",
+        right: 8,
+        width: "min(calc(100vw - 16px), 420px)",
+        maxWidth: "min(calc(100vw - 16px), 420px)",
+        height: "calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+        maxHeight: "min(calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 820px)",
+        boxSizing: "border-box",
         background: "#ffffff",
         border: "1px solid #cbd5e1",
-        borderRadius: 14,
+        borderRadius: "var(--wb-radius-lg, 16px)",
         boxShadow: "0 16px 40px rgba(15, 23, 42, 0.18)",
         zIndex: 90,
         display: "flex",
         flexDirection: "column",
+        overflow: "hidden",
         fontFamily: "system-ui, -apple-system, sans-serif",
       }}
     >
+      <style>{`
+        @media (max-width: 640px) {
+          [data-wb-drawer="physics"] .wb-drawer-pills {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+          }
+        }
+        @media (max-height: 780px) {
+          [data-wb-drawer="physics"] .wb-drawer-header {
+            padding: 8px 12px !important;
+          }
+          [data-wb-drawer="physics"] .wb-drawer-search {
+            padding: 6px 12px 2px !important;
+          }
+          [data-wb-drawer="physics"] .wb-drawer-pills {
+            padding: 5px 12px 6px !important;
+          }
+        }
+        @media (max-width: 374px) {
+          [data-wb-drawer="physics"] .wb-drawer-body {
+            padding: 8px !important;
+          }
+        }
+      `}</style>
       {/* Header */}
       <div
+        className="wb-drawer-header"
         style={{
-          padding: "12px 14px 10px",
+          padding: "var(--wb-card-pad, 14px)",
           borderBottom: "1px solid #e2e8f0",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 8,
+          gap: "var(--wb-gap-sm, 6px)",
+          flexShrink: 0,
         }}
       >
-        <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 700, color: "#0f172a", lineHeight: 1.3 }}>
             ⚛ Công cụ Vật lý &amp; Sơ đồ
           </div>
-          <div style={{ fontSize: 11.5, color: "#64748b" }}>
+          <div style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b", lineHeight: 1.35, marginTop: 2 }}>
             Bảng công thức, hằng số Vật lý &amp; Đổi đơn vị
           </div>
         </div>
@@ -124,11 +155,16 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
             border: "none",
             background: "#f1f5f9",
             color: "#334155",
-            borderRadius: 8,
-            width: 28,
-            height: 28,
+            borderRadius: "var(--wb-radius-sm, 8px)",
+            minWidth: "var(--wb-btn-h, 32px)",
+            minHeight: "var(--wb-btn-h, 32px)",
             cursor: "pointer",
             fontWeight: 700,
+            fontSize: "var(--wb-font-md, 13.5px)",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
           }}
         >
           ✕
@@ -136,7 +172,7 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
       </div>
 
       {/* Search */}
-      <div style={{ padding: "8px 12px 4px" }}>
+      <div className="wb-drawer-search" style={{ padding: "var(--wb-gap-md, 10px) var(--wb-card-pad, 14px) 4px", flexShrink: 0 }}>
         <input
           type="text"
           value={query}
@@ -144,10 +180,12 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
           placeholder="Tìm công thức, hằng số (vd: newton, om, song...)"
           style={{
             width: "100%",
-            padding: "7px 10px",
-            borderRadius: 8,
+            boxSizing: "border-box",
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "0 12px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: "1px solid #cbd5e1",
-            fontSize: 12.5,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             outline: "none",
           }}
         />
@@ -155,12 +193,14 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
 
       {/* Tabs */}
       <div
+        className="wb-drawer-pills"
         style={{
           display: "flex",
-          gap: 4,
-          padding: "6px 12px",
+          gap: "var(--wb-gap-sm, 6px)",
+          padding: "var(--wb-gap-sm, 6px) var(--wb-card-pad, 14px) var(--wb-gap-md, 10px)",
           borderBottom: "1px solid #e2e8f0",
           flexWrap: "wrap",
+          flexShrink: 0,
         }}
       >
         {TABS.map((t) => (
@@ -170,14 +210,17 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
             data-physics-tab={t.id}
             onClick={() => setTab(t.id)}
             style={{
-              padding: "4px 9px",
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "4px 10px",
               borderRadius: 999,
               border: tab === t.id ? "1px solid #2563eb" : "1px solid #e2e8f0",
               background: tab === t.id ? "#dbeafe" : "#f8fafc",
               color: tab === t.id ? "#1d4ed8" : "#334155",
-              fontSize: 11.5,
+              fontSize: "var(--wb-font-xs, 11px)",
               fontWeight: 600,
               cursor: "pointer",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
             }}
           >
             {t.label}
@@ -186,27 +229,42 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
       </div>
 
       {/* Scrollable Body */}
-      <div style={{ flex: 1, overflowY: "auto", padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+      <div
+        className="wb-drawer-body"
+        style={{
+          flex: 1,
+          minHeight: 0,
+          overflowY: "auto",
+          WebkitOverflowScrolling: "touch",
+          padding: "var(--wb-card-pad, 14px)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--wb-gap-md, 10px)",
+        }}
+      >
         {tab === "formulas" && (
           <>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#1e3a8a" }}>
+            <div style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 700, color: "#1e3a8a" }}>
               CÔNG THỨC SGK 10–11–12 THEO CHỦ ĐỀ
             </div>
             {/* Topic Filter Pills */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+            <div className="wb-drawer-pills" style={{ display: "flex", flexWrap: "wrap", gap: "var(--wb-gap-sm, 6px)" }}>
               <button
                 type="button"
                 data-physics-topic="all"
                 onClick={() => setTopicFilter("all")}
                 style={{
-                  padding: "3px 8px",
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "3px 9px",
                   borderRadius: 999,
                   border: topicFilter === "all" ? "1px solid #1d4ed8" : "1px solid #cbd5e1",
                   background: topicFilter === "all" ? "#eff6ff" : "#f8fafc",
                   color: topicFilter === "all" ? "#1d4ed8" : "#475569",
-                  fontSize: 11,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
                 }}
               >
                 Tất cả ({filteredFormulas.length})
@@ -224,14 +282,17 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
                     data-physics-topic={grp.id}
                     onClick={() => setTopicFilter(grp.id)}
                     style={{
-                      padding: "3px 8px",
+                      minHeight: "var(--wb-btn-h-sm, 26px)",
+                      padding: "3px 9px",
                       borderRadius: 999,
                       border: active ? "1px solid #1d4ed8" : "1px solid #cbd5e1",
                       background: active ? "#eff6ff" : "#f8fafc",
                       color: active ? "#1d4ed8" : "#475569",
-                      fontSize: 11,
+                      fontSize: "var(--wb-font-xs, 11px)",
                       fontWeight: 600,
                       cursor: "pointer",
+                      whiteSpace: "nowrap",
+                      flexShrink: 0,
                     }}
                   >
                     {grp.label} ({count})
@@ -251,16 +312,16 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
                 <div
                   key={grp.id}
                   data-physics-topic-section={grp.id}
-                  style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 4 }}
+                  style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-sm, 6px)", marginTop: 4 }}
                 >
                   <div
                     style={{
-                      fontSize: 11.5,
+                      fontSize: "var(--wb-font-xs, 11px)",
                       fontWeight: 700,
                       color: "#334155",
                       background: "#f1f5f9",
-                      padding: "4px 8px",
-                      borderRadius: 6,
+                      padding: "5px 10px",
+                      borderRadius: "var(--wb-radius-sm, 8px)",
                       display: "flex",
                       justifyContent: "space-between",
                     }}
@@ -273,22 +334,23 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
                       key={f.id}
                       style={{
                         border: "1px solid #e2e8f0",
-                        borderRadius: 9,
-                        padding: 9,
+                        borderRadius: "var(--wb-radius-md, 12px)",
+                        padding: "var(--wb-card-pad, 14px)",
                         display: "flex",
                         flexDirection: "column",
-                        gap: 4,
+                        gap: "var(--wb-gap-sm, 6px)",
+                        boxSizing: "border-box",
                       }}
                     >
-                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700 }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", gap: 6, fontSize: "var(--wb-font-sm, 12.5px)", fontWeight: 700, lineHeight: 1.35, flexWrap: "wrap" }}>
                         <span>{f.name}</span>
-                        <span style={{ color: "#64748b", fontSize: 11 }}>{f.topic}</span>
+                        <span style={{ color: "#64748b", fontSize: "var(--wb-font-xs, 11px)", fontWeight: 500 }}>{f.topic}</span>
                       </div>
-                      <div style={{ overflowX: "auto", padding: "3px 0", fontSize: 13 }}>
+                      <div style={{ overflowX: "auto", WebkitOverflowScrolling: "touch", padding: "4px 0", fontSize: "var(--wb-font-md, 13.5px)" }}>
                         <KaTeXFormula latex={f.latex} />
                       </div>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontSize: 11, color: "#64748b" }}>{f.note}</span>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--wb-gap-sm, 6px)", flexWrap: "wrap" }}>
+                        <span style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b", lineHeight: 1.35, flex: 1, minWidth: 0 }}>{f.note}</span>
                         <button
                           type="button"
                           data-physics-insert-formula={f.id}
@@ -297,14 +359,17 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
                             onClose();
                           }}
                           style={{
-                            padding: "3px 9px",
-                            borderRadius: 6,
+                            minHeight: "var(--wb-btn-h-sm, 26px)",
+                            padding: "4px 11px",
+                            borderRadius: "var(--wb-radius-sm, 8px)",
                             border: "none",
                             background: "#16a34a",
                             color: "#ffffff",
-                            fontSize: 11,
+                            fontSize: "var(--wb-font-xs, 11px)",
                             fontWeight: 600,
                             cursor: "pointer",
+                            whiteSpace: "nowrap",
+                            flexShrink: 0,
                           }}
                         >
                           + Chèn
@@ -320,33 +385,34 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
 
         {tab === "constants" && (
           <>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#0f766e" }}>
+            <div style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 700, color: "#0f766e" }}>
               BẢNG HẰNG SỐ VẬT LÝ (1 CHẠM CHÈN LATEX)
             </div>
             {filteredConstants.length === 0 ? (
-              <div style={{ padding: 20, textAlign: "center", color: "#64748b", fontSize: 13 }}>
+              <div style={{ padding: 20, textAlign: "center", color: "#64748b", fontSize: "var(--wb-font-sm, 12.5px)" }}>
                 Không tìm thấy hằng số nào khớp với “{query}”.
               </div>
             ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-sm, 6px)" }}>
                 {filteredConstants.map((c) => (
                   <div
                     key={c.id}
                     style={{
                       border: "1px solid #e2e8f0",
-                      borderRadius: 9,
-                      padding: "8px 10px",
+                      borderRadius: "var(--wb-radius-md, 12px)",
+                      padding: "var(--wb-card-pad, 14px)",
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      gap: 8,
+                      gap: "var(--wb-gap-sm, 6px)",
+                      boxSizing: "border-box",
                     }}
                   >
                     <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                      <span style={{ fontSize: "var(--wb-font-sm, 12.5px)", fontWeight: 700, color: "#0f172a", lineHeight: 1.35 }}>
                         {c.name}
                       </span>
-                      <span style={{ fontSize: 12, color: "#0f766e", fontWeight: 600 }}>
+                      <span style={{ fontSize: "var(--wb-font-sm, 12.5px)", color: "#0f766e", fontWeight: 600 }}>
                         {c.symbol} = {c.valueText}
                       </span>
                     </div>
@@ -358,15 +424,17 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
                         onClose();
                       }}
                       style={{
-                        padding: "4px 9px",
-                        borderRadius: 6,
+                        minHeight: "var(--wb-btn-h-sm, 26px)",
+                        padding: "4px 11px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "none",
                         background: "#0f766e",
                         color: "#ffffff",
-                        fontSize: 11,
+                        fontSize: "var(--wb-font-xs, 11px)",
                         fontWeight: 600,
                         cursor: "pointer",
                         whiteSpace: "nowrap",
+                        flexShrink: 0,
                       }}
                     >
                       + Chèn
@@ -379,14 +447,22 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
         )}
 
         {tab === "units" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: "#0f172a" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-md, 10px)" }}>
+            <div style={{ fontSize: "var(--wb-font-sm, 12.5px)", fontWeight: 700, color: "#0f172a" }}>
               Đổi đơn vị Vật lý nhanh
             </div>
             <select
               value={convId}
               onChange={(e) => setConvId(e.target.value)}
-              style={{ padding: "7px 10px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 12.5 }}
+              style={{
+                width: "100%",
+                boxSizing: "border-box",
+                minHeight: "var(--wb-btn-h, 32px)",
+                padding: "0 10px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
+                border: "1px solid #cbd5e1",
+                fontSize: "var(--wb-font-sm, 12.5px)",
+              }}
             >
               {PHYSICS_UNIT_CONVERSIONS.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -397,21 +473,22 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
             <div
               data-physics-unit-formula="true"
               style={{
-                padding: "8px 10px",
-                borderRadius: 8,
+                padding: "var(--wb-card-pad, 14px)",
+                borderRadius: "var(--wb-radius-md, 12px)",
                 background: "#f8fafc",
                 border: "1px solid #e2e8f0",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                gap: 8,
+                gap: "var(--wb-gap-sm, 6px)",
+                flexWrap: "wrap",
               }}
             >
-              <div style={{ display: "flex", flexDirection: "column", gap: 2, overflowX: "auto" }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: 2, overflowX: "auto", minWidth: 0, flex: 1 }}>
+                <span style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 700, color: "#64748b" }}>
                   Công thức đổi:
                 </span>
-                <div style={{ fontSize: 13, color: "#0f172a" }}>
+                <div style={{ fontSize: "var(--wb-font-md, 13.5px)", color: "#0f172a" }}>
                   <KaTeXFormula
                     latex={
                       convReverse
@@ -432,28 +509,39 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
                   onClose();
                 }}
                 style={{
-                  padding: "3px 8px",
-                  borderRadius: 6,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "4px 10px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#334155",
-                  fontSize: 11,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: "pointer",
                   whiteSpace: "nowrap",
+                  flexShrink: 0,
                 }}
               >
                 + Chèn CT
               </button>
             </div>
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <div style={{ display: "flex", gap: "var(--wb-gap-sm, 6px)", alignItems: "center" }}>
               <input
                 type="number"
                 value={convInput}
                 onChange={(e) => setConvInput(e.target.value)}
-                style={{ flex: 1, padding: "7px 10px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  boxSizing: "border-box",
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  padding: "0 10px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "var(--wb-font-md, 13.5px)",
+                }}
               />
-              <span style={{ fontWeight: 700, fontSize: 12.5 }}>
+              <span style={{ fontWeight: 700, fontSize: "var(--wb-font-sm, 12.5px)", whiteSpace: "nowrap" }}>
                 {convReverse ? activeConv.toUnit : activeConv.fromUnit}
               </span>
               <button
@@ -461,11 +549,15 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
                 onClick={() => setConvReverse((r) => !r)}
                 title="Đảo chiều đổi"
                 style={{
-                  padding: "6px 10px",
-                  borderRadius: 8,
+                  minWidth: "var(--wb-btn-h, 32px)",
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  padding: "0 10px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#f8fafc",
                   cursor: "pointer",
+                  fontSize: "var(--wb-font-md, 13.5px)",
+                  flexShrink: 0,
                 }}
               >
                 ⇄
@@ -473,14 +565,15 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
             </div>
             <div
               style={{
-                padding: 12,
-                borderRadius: 10,
+                padding: "var(--wb-card-pad, 14px)",
+                borderRadius: "var(--wb-radius-md, 12px)",
                 background: "#eff6ff",
                 border: "1px solid #bfdbfe",
-                fontSize: 15,
+                fontSize: "var(--wb-font-xl, 18px)",
                 fontWeight: 800,
                 color: "#1d4ed8",
                 textAlign: "center",
+                wordBreak: "break-word",
               }}
             >
               = {formattedOut} {convReverse ? activeConv.fromUnit : activeConv.toUnit}
@@ -494,13 +587,14 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
                 onClose();
               }}
               style={{
-                padding: "7px 12px",
-                borderRadius: 8,
+                minHeight: "var(--wb-btn-h-lg, 38px)",
+                padding: "0 14px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "none",
                 background: "#2563eb",
                 color: "#ffffff",
                 fontWeight: 700,
-                fontSize: 12.5,
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 cursor: "pointer",
               }}
             >

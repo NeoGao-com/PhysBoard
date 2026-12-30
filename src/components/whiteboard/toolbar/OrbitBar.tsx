@@ -19,19 +19,21 @@ export interface OrbitBarProps {
 }
 
 const PILL_BTN_STYLE: React.CSSProperties = {
-  padding: "7px 10px",
-  borderRadius: 11,
+  minHeight: "var(--wb-btn-h, 32px)",
+  padding: "6px 10px",
+  borderRadius: "var(--wb-radius-sm, 8px)",
   border: "1px solid #e0e7ff",
   background: "#f8fafc",
   color: "#312e81",
-  fontSize: 12,
+  fontSize: "var(--wb-font-xs, 11.5px)",
   fontWeight: 700,
   cursor: "pointer",
   whiteSpace: "nowrap",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  gap: 6,
+  gap: "var(--wb-gap-sm, 6px)",
+  boxSizing: "border-box",
   fontFamily: 'var(--font-anime, "Comfortaa", "Nunito", "Quicksand", system-ui, sans-serif)',
   transition: "transform 0.16s ease, background 0.15s ease, box-shadow 0.16s ease, border-color 0.15s ease",
 };
@@ -105,23 +107,27 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
         style={{
           position: "fixed",
           right: isPortrait ? 8 : 14,
-          top: isPortrait ? "42%" : "50%",
+          top: isPortrait ? "44%" : "50%",
           transform: "translateY(-50%)",
           zIndex: 56,
           display: "flex",
           flexDirection: "column",
           alignItems: "stretch",
-          gap: isPortrait ? 7 : 9,
-          width: isPortrait ? 148 : 168,
-          padding: isPortrait ? "10px 9px" : "13px 12px",
-          borderRadius: 18,
+          gap: "var(--wb-gap-sm, 6px)",
+          width: isPortrait ? "min(calc(100vw - 16px), 156px)" : "min(calc(100vw - 16px), 176px)",
+          maxWidth: "min(calc(100vw - 16px), 176px)",
+          maxHeight: "min(calc(100dvh - 76px), 480px)",
+          overflowY: "auto",
+          boxSizing: "border-box",
+          padding: isPortrait ? "var(--wb-card-pad, 10px)" : "var(--wb-card-pad, 14px)",
+          borderRadius: "var(--wb-radius-lg, 16px)",
           background: "rgba(255, 255, 255, 0.96)",
           backdropFilter: "blur(16px)",
           WebkitBackdropFilter: "blur(16px)",
           border: "1.5px solid #e0e7ff",
           color: "#1e293b",
           fontFamily: 'var(--font-anime, "Comfortaa", "Nunito", "Quicksand", system-ui, sans-serif)',
-          fontSize: 12,
+          fontSize: "var(--wb-font-xs, 11.5px)",
           boxShadow:
             "0 14px 34px rgba(99, 102, 241, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255,255,255,0.9)",
           userSelect: "none",
@@ -132,18 +138,18 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
           style={{
             textAlign: "center",
             fontWeight: 800,
-            fontSize: 13,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             color: "#312e81",
-            paddingBottom: 7,
+            paddingBottom: 6,
             borderBottom: "1px dashed #e0e7ff",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            gap: 6,
+            gap: "var(--wb-gap-sm, 6px)",
             letterSpacing: "-0.2px",
           }}
         >
-          <IconCube3D size={16} />
+          <IconCube3D size={16} style={{ width: "var(--wb-icon-sm, 15px)", height: "var(--wb-icon-sm, 15px)", flexShrink: 0 }} />
           <span>Xoay hình 3D</span>
         </div>
 
@@ -191,7 +197,7 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
               : "0 2px 6px rgba(99, 102, 241, 0.1)",
           }}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg width="15" height="15" style={{ width: "var(--wb-icon-sm, 15px)", height: "var(--wb-icon-sm, 15px)", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <polyline points="21 3 21 9 15 9" />
           </svg>
@@ -204,11 +210,11 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
             display: "flex",
             flexDirection: "column",
             gap: 4,
-            fontSize: 11,
+            fontSize: "var(--wb-font-xs, 11px)",
             color: "#475569",
             background: "#f8fafc",
             border: "1px solid #f1f5f9",
-            borderRadius: 10,
+            borderRadius: "var(--wb-radius-sm, 8px)",
             padding: "6px 8px",
           }}
         >
@@ -219,9 +225,10 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
                 background: "#e0f2fe",
                 color: "#0369a1",
                 fontWeight: 700,
-                fontSize: 10.5,
+                fontSize: "var(--wb-font-xs, 11px)",
                 padding: "1px 6px",
                 borderRadius: 999,
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               {azimuth}°
@@ -236,7 +243,7 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
             data-wb-orbit="azimuth"
             aria-label="Góc phương vị"
             onChange={(e) => onChangeAzimuth(Number(e.target.value))}
-            style={{ width: "100%", accentColor: "#0284c7", cursor: "pointer" }}
+            style={{ width: "100%", minHeight: 24, accentColor: "#0284c7", cursor: "pointer" }}
           />
         </div>
 
@@ -246,11 +253,11 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
             display: "flex",
             flexDirection: "column",
             gap: 4,
-            fontSize: 11,
+            fontSize: "var(--wb-font-xs, 11px)",
             color: "#475569",
             background: "#f8fafc",
             border: "1px solid #f1f5f9",
-            borderRadius: 10,
+            borderRadius: "var(--wb-radius-sm, 8px)",
             padding: "6px 8px",
           }}
         >
@@ -261,9 +268,10 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
                 background: "#ede9fe",
                 color: "#6d28d9",
                 fontWeight: 700,
-                fontSize: 10.5,
+                fontSize: "var(--wb-font-xs, 11px)",
                 padding: "1px 6px",
                 borderRadius: 999,
+                fontVariantNumeric: "tabular-nums",
               }}
             >
               {elevation}°
@@ -278,7 +286,7 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
             data-wb-orbit="elevation"
             aria-label="Góc nâng"
             onChange={(e) => onChangeElevation(Number(e.target.value))}
-            style={{ width: "100%", accentColor: "#7c3aed", cursor: "pointer" }}
+            style={{ width: "100%", minHeight: 24, accentColor: "#7c3aed", cursor: "pointer" }}
           />
         </div>
 
@@ -291,11 +299,11 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
             background: "#ffffff",
             borderColor: "#cbd5e1",
             color: "#334155",
-            fontSize: 11.5,
-            padding: "6px 8px",
+            fontSize: "var(--wb-font-xs, 11px)",
+            padding: "5px 8px",
           }}
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg width="15" height="15" style={{ width: "var(--wb-icon-sm, 15px)", height: "var(--wb-icon-sm, 15px)", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
             <path d="M3 3v5h5" />
           </svg>
@@ -316,14 +324,14 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
                 : "#fdf2f8",
               borderColor: isAutoSpin ? "#f59e0b" : "#fbcfe8",
               color: isAutoSpin ? "#b45309" : "#be185d",
-              fontSize: 11.5,
-              padding: "6px 8px",
+              fontSize: "var(--wb-font-xs, 11px)",
+              padding: "5px 8px",
               boxShadow: isAutoSpin ? "0 3px 10px rgba(245, 158, 11, 0.25)" : "none",
             }}
           >
             {isAutoSpin ? (
               <>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="15" height="15" style={{ width: "var(--wb-icon-sm, 15px)", height: "var(--wb-icon-sm, 15px)", flexShrink: 0 }} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <rect x="6" y="5" width="4" height="14" rx="1" />
                   <rect x="14" y="5" width="4" height="14" rx="1" />
                 </svg>
@@ -331,7 +339,7 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
               </>
             ) : (
               <>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <svg width="15" height="15" style={{ width: "var(--wb-icon-sm, 15px)", height: "var(--wb-icon-sm, 15px)", flexShrink: 0 }} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M8 5.5v13l11-6.5-11-6.5z" />
                 </svg>
                 <span>Tự xoay 3D</span>
@@ -350,13 +358,13 @@ export const OrbitBar: React.FC<OrbitBarProps> = ({
               background: "linear-gradient(135deg, #4f46e5, #6366f1)",
               border: "none",
               color: "#ffffff",
-              fontSize: 12.5,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 700,
-              padding: "8px 8px",
+              padding: "7px 8px",
               boxShadow: "0 4px 12px rgba(99, 102, 241, 0.35)",
             }}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <svg width="15" height="15" style={{ width: "var(--wb-icon-sm, 15px)", height: "var(--wb-icon-sm, 15px)", flexShrink: 0 }} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <polyline points="20 6 9 17 4 12" />
             </svg>
             <span>Hoàn tất</span>

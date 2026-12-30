@@ -26,72 +26,95 @@ export const InstructionGuideBar: React.FC<InstructionGuideBarProps> = ({
 
   if (!enabled && !hasActiveStatusHint) return null;
 
+  const sidebarOffset = isSidebarOpen
+    ? "var(--wb-sidebar-w, 144px)"
+    : "var(--wb-sidebar-collapsed-w, 28px)";
+  const hideBulb = isPortrait && isSidebarOpen;
+
   return (
     <aside
       data-wb-instruction-guide="true"
       data-export-skip="true"
+      className="wb-instruction-guide"
       role="region"
       aria-label="Chỉ dẫn sử dụng chức năng"
       style={{
         position: "fixed",
         top: 52,
-        left: isPortrait ? "50%" : isSidebarOpen ? "calc(50% + 70px)" : "50%",
+        left: `calc(50% + (${sidebarOffset}) / 2)`,
         transform: "translateX(-50%)",
         zIndex: 65,
         display: "inline-flex",
         alignItems: "center",
-        maxWidth: "min(92vw, 840px)",
+        boxSizing: "border-box",
+        maxWidth: `min(calc(100vw - (${sidebarOffset}) - 12px), 860px)`,
         background: "rgba(255, 255, 255, 0.96)",
         backdropFilter: "blur(14px)",
         WebkitBackdropFilter: "blur(14px)",
         border: "1px solid rgba(203, 213, 225, 0.9)",
         borderRadius: 999,
         boxShadow: "0 4px 20px rgba(15, 23, 42, 0.09), 0 1px 3px rgba(0, 0, 0, 0.04)",
-        padding: isCollapsed ? "4px 8px 4px 10px" : "5px 10px 5px 12px",
-        gap: 8,
+        padding: isCollapsed
+          ? "4px 6px 4px 8px"
+          : isPortrait
+            ? "4px 6px 4px 7px"
+            : "5px 10px 5px 12px",
+        gap: isPortrait ? 5 : 8,
         fontFamily: "system-ui, -apple-system, sans-serif",
-        fontSize: 12.5,
+        fontSize: isPortrait ? "var(--wb-font-xs, 11px)" : "var(--wb-font-sm, 12.5px)",
         color: "#1e293b",
         userSelect: "none",
         pointerEvents: "auto",
         transition: "all 0.18s cubic-bezier(0.16, 1, 0.3, 1)",
       }}
     >
+      <style>{`
+        @media (max-width: 374px) {
+          .wb-instruction-guide { padding: 3px 5px !important; gap: 4px !important; }
+          .wb-instruction-guide button { min-width: 22px !important; min-height: 22px !important; padding: 1px 4px !important; }
+        }
+        @media (max-height: 780px) {
+          .wb-instruction-guide { padding-top: 3px !important; padding-bottom: 3px !important; }
+        }
+      `}</style>
       {/* Bulb Indicator */}
-      <div
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          width: 22,
-          height: 22,
-          borderRadius: 999,
-          background: "#fef3c7",
-          color: "#d97706",
-          fontSize: 12,
-          flexShrink: 0,
-          boxShadow: "0 0 6px rgba(245, 158, 11, 0.3)",
-        }}
-        title="Chỉ dẫn sử dụng chức năng"
-      >
-        💡
-      </div>
+      {!hideBulb && (
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: isPortrait ? 20 : 24,
+            height: isPortrait ? 20 : 24,
+            borderRadius: 999,
+            background: "#fef3c7",
+            color: "#d97706",
+            fontSize: isPortrait ? 11 : 12,
+            flexShrink: 0,
+            boxShadow: "0 0 6px rgba(245, 158, 11, 0.3)",
+          }}
+          title="Chỉ dẫn sử dụng chức năng"
+        >
+          💡
+        </div>
+      )}
 
       {/* Tool Badge */}
       <span
         style={{
           display: "inline-flex",
           alignItems: "center",
-          gap: 4,
+          gap: 3,
           background: "#eff6ff",
           color: "#1d4ed8",
           border: "1px solid #bfdbfe",
           borderRadius: 999,
-          padding: "1.5px 8px",
+          padding: hideBulb ? "1px 6px" : "2px 8px",
           fontWeight: 700,
-          fontSize: 11.5,
+          fontSize: hideBulb ? 10.5 : "var(--wb-font-xs, 11px)",
           flexShrink: 0,
-          letterSpacing: "0.02em",
+          whiteSpace: "nowrap",
+          letterSpacing: "0.01em",
         }}
       >
         <span>{guide.icon}</span>
@@ -105,6 +128,8 @@ export const InstructionGuideBar: React.FC<InstructionGuideBarProps> = ({
             display: "inline-flex",
             alignItems: "center",
             gap: 6,
+            minWidth: 0,
+            flex: "1 1 auto",
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
@@ -115,19 +140,21 @@ export const InstructionGuideBar: React.FC<InstructionGuideBarProps> = ({
               fontWeight: 500,
               color: "#334155",
               lineHeight: 1.3,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
             }}
           >
             {guide.desc}
           </span>
 
-          {guide.shortcut && (
+          {guide.shortcut && !isPortrait && (
             <span
               style={{
                 background: "#f1f5f9",
                 border: "1px solid #cbd5e1",
                 borderRadius: 4,
                 padding: "1px 5px",
-                fontSize: 10.5,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 600,
                 color: "#64748b",
                 fontFamily: "monospace",
@@ -151,9 +178,11 @@ export const InstructionGuideBar: React.FC<InstructionGuideBarProps> = ({
           background: "transparent",
           color: "#94a3b8",
           cursor: "pointer",
+          minWidth: "var(--wb-btn-h-sm, 26px)",
+          minHeight: "var(--wb-btn-h-sm, 26px)",
           padding: "2px 4px",
-          borderRadius: 4,
-          fontSize: 11,
+          borderRadius: 999,
+          fontSize: "var(--wb-font-xs, 11px)",
           display: "inline-flex",
           alignItems: "center",
           justifyContent: "center",
@@ -174,19 +203,21 @@ export const InstructionGuideBar: React.FC<InstructionGuideBarProps> = ({
             background: "#fee2e2",
             color: "#b91c1c",
             cursor: "pointer",
-            padding: "2px 7px",
+            minHeight: "var(--wb-btn-h-sm, 26px)",
+            padding: "2px 8px",
             borderRadius: 999,
-            fontSize: 11,
+            fontSize: "var(--wb-font-xs, 11px)",
             fontWeight: 600,
             display: "inline-flex",
             alignItems: "center",
-            gap: 2,
+            gap: 3,
+            whiteSpace: "nowrap",
             flexShrink: 0,
             transition: "all 0.15s ease",
           }}
         >
           <span>✕</span>
-          <span style={{ fontSize: 10.5 }}>Hủy bước</span>
+          {!isPortrait && <span>Hủy bước</span>}
         </button>
       )}
 
@@ -201,19 +232,21 @@ export const InstructionGuideBar: React.FC<InstructionGuideBarProps> = ({
             background: "#f1f5f9",
             color: "#64748b",
             cursor: "pointer",
-            padding: "2px 7px",
+            minHeight: "var(--wb-btn-h-sm, 26px)",
+            padding: "2px 8px",
             borderRadius: 999,
-            fontSize: 11,
+            fontSize: "var(--wb-font-xs, 11px)",
             fontWeight: 600,
             display: "inline-flex",
             alignItems: "center",
-            gap: 2,
+            gap: 3,
+            whiteSpace: "nowrap",
             flexShrink: 0,
             transition: "all 0.15s ease",
           }}
         >
           <span>✕</span>
-          <span style={{ fontSize: 10.5 }}>Tắt</span>
+          {!isPortrait && <span>Tắt</span>}
         </button>
       )}
     </aside>

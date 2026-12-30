@@ -125,42 +125,141 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 16,
+        padding:
+          "max(12px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))",
+        boxSizing: "border-box",
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget && !isExporting) onClose();
       }}
     >
+      <style>{`
+        .wb-exp-header {
+          padding: var(--wb-card-pad, 14px) var(--wb-panel-pad, 18px);
+          border-bottom: 1px solid #f1f5f9;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--wb-gap-sm, 6px);
+          flex-shrink: 0;
+          box-sizing: border-box;
+        }
+        .wb-exp-body {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          overflow-x: hidden;
+          padding: var(--wb-panel-pad, 18px);
+          display: flex;
+          flex-direction: column;
+          gap: var(--wb-gap-lg, 14px);
+          box-sizing: border-box;
+        }
+        .wb-exp-footer {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px);
+          padding: var(--wb-card-pad, 14px) var(--wb-panel-pad, 18px);
+          background: #f8fafc;
+          border-top: 1px solid #f1f5f9;
+          flex-shrink: 0;
+          box-sizing: border-box;
+        }
+        .wb-exp-input {
+          height: var(--wb-btn-h-lg, 38px);
+          font-size: var(--wb-font-md, 13.5px);
+        }
+        @media (max-width: 639px) {
+          .wb-exp-input {
+            height: var(--wb-btn-h-lg, 44px);
+            font-size: var(--wb-font-md, 14px);
+          }
+          .wb-exp-suffix {
+            height: var(--wb-btn-h-lg, 44px) !important;
+          }
+          .wb-exp-footer > button {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+            height: auto !important;
+            padding: 8px 14px !important;
+            justify-content: center;
+          }
+          .wb-exp-footer > button[data-action="confirm-export-pdf"] {
+            flex: 1 1 auto;
+            white-space: normal !important;
+            text-align: center;
+          }
+        }
+        @media (max-width: 374px) {
+          .wb-exp-header {
+            padding: 10px 12px;
+          }
+          .wb-exp-body {
+            padding: 12px;
+            gap: 10px;
+          }
+          .wb-exp-footer {
+            padding: 10px 12px;
+          }
+          .wb-exp-custom-wrap {
+            padding-left: 16px !important;
+          }
+        }
+        @media (max-height: 780px) {
+          .wb-exp-header {
+            padding: 9px 14px;
+          }
+          .wb-exp-body {
+            padding: 12px 14px;
+            gap: 10px;
+          }
+          .wb-exp-footer {
+            padding: 8px 14px;
+          }
+        }
+      `}</style>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Xuất tài liệu PDF"
         style={{
           width: "100%",
-          maxWidth: 420,
+          maxWidth: "min(calc(100vw - 16px), 460px)",
+          maxHeight: "min(calc(100dvh - 24px), 760px)",
+          boxSizing: "border-box",
           background: "#ffffff",
-          borderRadius: 16,
+          borderRadius: "var(--wb-radius-lg, 16px)",
           boxShadow: "0 20px 40px rgba(0, 0, 0, 0.2)",
           border: "1px solid #e2e8f0",
           overflow: "hidden",
           display: "flex",
           flexDirection: "column",
-          fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+          fontFamily:
+            'var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif)',
         }}
       >
         {/* Header */}
-        <div
-          style={{
-            padding: "16px 20px",
-            borderBottom: "1px solid #f1f5f9",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 20 }}>📄</span>
-            <span style={{ fontWeight: 600, fontSize: 16, color: "#1e293b" }}>
+        <div className="wb-exp-header">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "var(--wb-gap-sm, 6px)",
+              minWidth: 0,
+            }}
+          >
+            <span style={{ fontSize: "var(--wb-icon-lg, 22px)", flexShrink: 0 }}>
+              📄
+            </span>
+            <span
+              style={{
+                fontWeight: 700,
+                fontSize: "var(--wb-font-lg, 15.5px)",
+                color: "#1e293b",
+                lineHeight: 1.3,
+              }}
+            >
               Xuất tài liệu PDF
             </span>
           </div>
@@ -168,14 +267,21 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
             type="button"
             disabled={isExporting}
             onClick={onClose}
+            aria-label="Đóng"
             style={{
               background: "transparent",
               border: "none",
-              fontSize: 18,
-              color: "#94a3b8",
-              cursor: "pointer",
-              padding: 4,
+              fontSize: "var(--wb-icon-md, 18px)",
+              color: "#64748b",
+              cursor: isExporting ? "not-allowed" : "pointer",
+              width: "var(--wb-btn-h, 32px)",
+              height: "var(--wb-btn-h, 32px)",
+              borderRadius: "var(--wb-radius-sm, 8px)",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
               lineHeight: 1,
+              flexShrink: 0,
             }}
           >
             ✕
@@ -183,77 +289,113 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
         </div>
 
         {/* Body */}
-        <div style={{ padding: "18px 20px", display: "flex", flexDirection: "column", gap: 14 }}>
+        <div className="wb-exp-body">
           {/* Format Indicator Badge */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 10,
-              padding: "10px 14px",
-              borderRadius: 10,
-              background: boardFormat === "a4_portrait" || boardFormat === "a4_landscape" ? "#f0fdf4" : "#f8fafc",
-              border: boardFormat === "a4_portrait" || boardFormat === "a4_landscape" ? "1px solid #bbf7d0" : "1px solid #e2e8f0",
-              fontSize: 13,
-              color: boardFormat === "a4_portrait" || boardFormat === "a4_landscape" ? "#166534" : "#334155",
+              gap: "var(--wb-gap-md, 10px)",
+              padding: "var(--wb-card-pad, 14px)",
+              borderRadius: "var(--wb-radius-md, 12px)",
+              background:
+                boardFormat === "a4_portrait" || boardFormat === "a4_landscape"
+                  ? "#f0fdf4"
+                  : "#f8fafc",
+              border:
+                boardFormat === "a4_portrait" || boardFormat === "a4_landscape"
+                  ? "1px solid #bbf7d0"
+                  : "1px solid #e2e8f0",
+              fontSize: "var(--wb-font-sm, 12.5px)",
+              lineHeight: 1.45,
+              color:
+                boardFormat === "a4_portrait" || boardFormat === "a4_landscape"
+                  ? "#166534"
+                  : "#334155",
+              boxSizing: "border-box",
             }}
           >
-            <span style={{ fontSize: 22 }}>
-              {boardFormat === "a4_portrait" ? "📄" : boardFormat === "a4_landscape" ? "📑" : "🌐"}
+            <span style={{ fontSize: "var(--wb-icon-lg, 22px)", flexShrink: 0 }}>
+              {boardFormat === "a4_portrait"
+                ? "📄"
+                : boardFormat === "a4_landscape"
+                  ? "📑"
+                  : "🌐"}
             </span>
-            <div style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontWeight: 600 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+              <span style={{ fontWeight: 700, fontSize: "var(--wb-font-md, 13.5px)" }}>
                 {boardFormat === "a4_portrait"
                   ? "Khổ A4 Dọc (210 × 297mm)"
                   : boardFormat === "a4_landscape"
-                  ? "Khổ A4 Ngang (297 × 210mm)"
-                  : "Khổ Vô tận"}
+                    ? "Khổ A4 Ngang (297 × 210mm)"
+                    : "Khổ Vô tận"}
               </span>
               <span
                 style={{
-                  fontSize: 11.5,
-                  color: boardFormat === "a4_portrait" || boardFormat === "a4_landscape" ? "#15803d" : "#64748b",
+                  fontSize: "var(--wb-font-xs, 11px)",
+                  color:
+                    boardFormat === "a4_portrait" || boardFormat === "a4_landscape"
+                      ? "#15803d"
+                      : "#64748b",
+                  lineHeight: 1.4,
                 }}
               >
                 {boardFormat === "a4_portrait"
                   ? "Xuất file chuẩn A4 Portrait, độ nét 300 DPI, vừa khít tỉ lệ trang."
                   : boardFormat === "a4_landscape"
-                  ? "Xuất file chuẩn A4 Landscape, độ nét 300 DPI, vừa khít tỉ lệ trang."
-                  : "Tự động căn chỉnh kích thước trang theo vùng nội dung vẽ."}
+                    ? "Xuất file chuẩn A4 Landscape, độ nét 300 DPI, vừa khít tỉ lệ trang."
+                    : "Tự động căn chỉnh kích thước trang theo vùng nội dung vẽ."}
               </span>
             </div>
           </div>
 
           {/* File Name */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-            <label style={{ fontSize: 13, fontWeight: 500, color: "#475569" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-sm, 6px)" }}>
+            <label
+              style={{
+                fontSize: "var(--wb-font-sm, 12.5px)",
+                fontWeight: 600,
+                color: "#475569",
+              }}
+            >
               Tên file xuất:
             </label>
-            <div style={{ display: "flex", alignItems: "center" }}>
+            <div style={{ display: "flex", alignItems: "stretch", width: "100%" }}>
               <input
                 type="text"
+                className="wb-exp-input"
                 value={fileName}
                 onChange={(e) => setFileName(e.target.value)}
                 placeholder="physboard-bang-ve"
                 style={{
                   flex: 1,
-                  padding: "8px 12px",
-                  borderRadius: "8px 0 0 8px",
+                  minWidth: 0,
+                  padding: "0 12px",
+                  borderRadius:
+                    "var(--wb-radius-sm, 8px) 0 0 var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   borderRight: "none",
-                  fontSize: 13.5,
                   outline: "none",
+                  boxSizing: "border-box",
+                  color: "#0f172a",
                 }}
               />
               <span
+                className="wb-exp-suffix"
                 style={{
-                  padding: "8px 12px",
+                  height: "var(--wb-btn-h-lg, 38px)",
+                  padding: "0 12px",
                   background: "#f1f5f9",
                   border: "1px solid #cbd5e1",
-                  borderRadius: "0 8px 8px 0",
-                  fontSize: 13,
+                  borderRadius:
+                    "0 var(--wb-radius-sm, 8px) var(--wb-radius-sm, 8px) 0",
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   color: "#64748b",
-                  fontWeight: 500,
+                  fontWeight: 600,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  boxSizing: "border-box",
+                  flexShrink: 0,
                 }}
               >
                 .pdf
@@ -262,17 +404,25 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
           </div>
 
           {/* Page Range Selection */}
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <label style={{ fontSize: 13, fontWeight: 500, color: "#475569" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-sm, 6px)" }}>
+            <label
+              style={{
+                fontSize: "var(--wb-font-sm, 12.5px)",
+                fontWeight: 600,
+                color: "#475569",
+              }}
+            >
               Chọn trang xuất:
             </label>
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <label
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
+                  gap: "var(--wb-gap-sm, 6px)",
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  fontSize: "var(--wb-font-md, 13.5px)",
+                  lineHeight: 1.4,
                   color: "#334155",
                   cursor: "pointer",
                 }}
@@ -282,7 +432,12 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
                   name="pageMode"
                   checked={pageMode === "current"}
                   onChange={() => setPageMode("current")}
-                  style={{ accentColor: "#2563eb" }}
+                  style={{
+                    accentColor: "#2563eb",
+                    width: 16,
+                    height: 16,
+                    flexShrink: 0,
+                  }}
                 />
                 <span>Chỉ trang hiện tại (Trang {currentPage})</span>
               </label>
@@ -291,8 +446,10 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
+                  gap: "var(--wb-gap-sm, 6px)",
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  fontSize: "var(--wb-font-md, 13.5px)",
+                  lineHeight: 1.4,
                   color: "#334155",
                   cursor: "pointer",
                 }}
@@ -302,7 +459,12 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
                   name="pageMode"
                   checked={pageMode === "all"}
                   onChange={() => setPageMode("all")}
-                  style={{ accentColor: "#2563eb" }}
+                  style={{
+                    accentColor: "#2563eb",
+                    width: 16,
+                    height: 16,
+                    flexShrink: 0,
+                  }}
                 />
                 <span>Tất cả các trang (1 đến {totalPages})</span>
               </label>
@@ -311,8 +473,10 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: 8,
-                  fontSize: 13,
+                  gap: "var(--wb-gap-sm, 6px)",
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  fontSize: "var(--wb-font-md, 13.5px)",
+                  lineHeight: 1.4,
                   color: "#334155",
                   cursor: "pointer",
                 }}
@@ -322,29 +486,47 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
                   name="pageMode"
                   checked={pageMode === "custom"}
                   onChange={() => setPageMode("custom")}
-                  style={{ accentColor: "#2563eb" }}
+                  style={{
+                    accentColor: "#2563eb",
+                    width: 16,
+                    height: 16,
+                    flexShrink: 0,
+                  }}
                 />
                 <span>Tuỳ chọn trang (VD: 1, 3, 5-7):</span>
               </label>
 
               {pageMode === "custom" && (
-                <div style={{ paddingLeft: 22 }}>
+                <div className="wb-exp-custom-wrap" style={{ paddingLeft: 24, marginTop: 2 }}>
                   <input
                     type="text"
+                    className="wb-exp-input"
                     value={customPagesText}
                     onChange={(e) => setCustomPagesText(e.target.value)}
                     placeholder="VD: 1, 2, 4-6"
                     style={{
                       width: "100%",
-                      padding: "6px 10px",
-                      borderRadius: 6,
+                      padding: "0 12px",
+                      borderRadius: "var(--wb-radius-sm, 8px)",
                       border: "1px solid #cbd5e1",
-                      fontSize: 13,
                       outline: "none",
+                      boxSizing: "border-box",
+                      color: "#0f172a",
                     }}
                   />
-                  <div style={{ fontSize: 11, color: "#64748b", marginTop: 3 }}>
-                    Các trang hợp lệ: {targetPagesList.length > 0 ? targetPagesList.join(", ") : "Chưa có trang nào"} (Tổng: {targetPagesList.length} trang)
+                  <div
+                    style={{
+                      fontSize: "var(--wb-font-xs, 11px)",
+                      lineHeight: 1.45,
+                      color: "#64748b",
+                      marginTop: 4,
+                    }}
+                  >
+                    Các trang hợp lệ:{" "}
+                    {targetPagesList.length > 0
+                      ? targetPagesList.join(", ")
+                      : "Chưa có trang nào"}{" "}
+                    (Tổng: {targetPagesList.length} trang)
                   </div>
                 </div>
               )}
@@ -354,7 +536,7 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
           {/* Paper Style Option */}
           <div
             style={{
-              paddingTop: 8,
+              paddingTop: "var(--wb-gap-md, 10px)",
               borderTop: "1px solid #f1f5f9",
             }}
           >
@@ -362,8 +544,10 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
               style={{
                 display: "flex",
                 alignItems: "center",
-                gap: 8,
-                fontSize: 13,
+                gap: "var(--wb-gap-sm, 6px)",
+                minHeight: "var(--wb-btn-h, 32px)",
+                fontSize: "var(--wb-font-md, 13.5px)",
+                lineHeight: 1.4,
                 color: "#334155",
                 cursor: "pointer",
               }}
@@ -372,7 +556,12 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
                 type="checkbox"
                 checked={whitePaper}
                 onChange={(e) => setWhitePaper(e.target.checked)}
-                style={{ accentColor: "#2563eb" }}
+                style={{
+                  accentColor: "#2563eb",
+                  width: 16,
+                  height: 16,
+                  flexShrink: 0,
+                }}
               />
               <span>Xuất nền giấy trắng (tiết kiệm mực in)</span>
             </label>
@@ -381,12 +570,13 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
           {errorMsg && (
             <div
               style={{
-                padding: "6px 10px",
+                padding: "var(--wb-gap-sm, 6px) var(--wb-gap-md, 10px)",
                 background: "#fef2f2",
                 border: "1px solid #fecaca",
-                borderRadius: 6,
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 color: "#dc2626",
-                fontSize: 12,
+                fontSize: "var(--wb-font-sm, 12.5px)",
+                lineHeight: 1.45,
               }}
             >
               {errorMsg}
@@ -395,30 +585,24 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div
-          style={{
-            padding: "12px 20px",
-            background: "#f8fafc",
-            borderTop: "1px solid #f1f5f9",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            gap: 10,
-          }}
-        >
+        <div className="wb-exp-footer">
           <button
             type="button"
             disabled={isExporting}
             onClick={onClose}
             style={{
-              padding: "7px 14px",
-              borderRadius: 8,
+              height: "var(--wb-btn-h, 32px)",
+              padding: "0 14px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #cbd5e1",
               background: "#ffffff",
               color: "#475569",
-              fontSize: 13,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 500,
-              cursor: "pointer",
+              cursor: isExporting ? "not-allowed" : "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              whiteSpace: "nowrap",
             }}
           >
             Huỷ
@@ -429,18 +613,20 @@ export const ExportPdfModal: React.FC<ExportPdfModalProps> = ({
             disabled={isExporting || targetPagesList.length === 0}
             onClick={handleExport}
             style={{
-              padding: "7px 18px",
-              borderRadius: 8,
+              height: "var(--wb-btn-h, 32px)",
+              padding: "0 18px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "none",
               background: "#2563eb",
               color: "#ffffff",
-              fontSize: 13,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 600,
               cursor: isExporting ? "wait" : "pointer",
               opacity: isExporting || targetPagesList.length === 0 ? 0.7 : 1,
-              display: "flex",
+              display: "inline-flex",
               alignItems: "center",
               gap: 6,
+              whiteSpace: "nowrap",
             }}
           >
             {isExporting ? (

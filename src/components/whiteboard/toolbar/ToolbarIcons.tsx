@@ -25,6 +25,7 @@ const base = (size: number, color = "#312e81", className?: string): React.SVGPro
   strokeLinecap: "round",
   strokeLinejoin: "round",
   className,
+  style: { flexShrink: 0, display: "block" },
   "aria-hidden": true,
 });
 
@@ -142,7 +143,7 @@ export const IconFormula: React.FC<IconProps> = ({ size = 16, color = "#4338ca",
   </svg>
 );
 
-export const IconPoint: React.FC<IconProps> = ({ size = 15, color = "#db2777", className, ...props }) => (
+export const IconPoint: React.FC<IconProps> = ({ size = 16, color = "#db2777", className, ...props }) => (
   <svg {...base(size, color, className)} {...props}>
     <circle cx="12" cy="12" r="7.8" fill="#fce7f3" stroke="#f472b6" strokeDasharray="3 2" strokeWidth={1.5} />
     <circle cx="12" cy="12" r="3.8" fill="#ec4899" stroke="#9d174d" strokeWidth={1.5} />
@@ -160,7 +161,7 @@ export const IconSegment: React.FC<IconProps> = ({ size = 16, color = "#1d4ed8",
   </svg>
 );
 
-export const IconCircle: React.FC<IconProps> = ({ size = 15, color = "#0284c7", className, ...props }) => (
+export const IconCircle: React.FC<IconProps> = ({ size = 16, color = "#0284c7", className, ...props }) => (
   <svg {...base(size, color, className)} {...props}>
     <circle cx="12" cy="12" r="8" fill="#e0f2fe" stroke="#0284c7" strokeWidth={1.8} />
     <path d="M7.5 8.5a6 6 0 0 1 5-2.5" stroke="#ffffff" strokeWidth={1.5} />
@@ -275,7 +276,7 @@ export const IconSimLab: React.FC<IconProps> = ({ size = 16, color = "#0d9488", 
   </svg>
 );
 
-export const IconTrash: React.FC<IconProps> = ({ size = 15, color = "#dc2626", className, ...props }) => (
+export const IconTrash: React.FC<IconProps> = ({ size = 16, color = "#dc2626", className, ...props }) => (
   <svg {...base(size, color, className)} {...props}>
     <path d="M4.5 6.5h15M9 6.5V4.2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.3" stroke="#dc2626" strokeWidth={1.7} />
     <path d="M5.8 6.5l1.1 12.8a2 2 0 0 0 2 1.8h6.2a2 2 0 0 0 2-1.8l1.1-12.8" fill="#fecaca" stroke="#dc2626" strokeWidth={1.7} />
@@ -284,28 +285,28 @@ export const IconTrash: React.FC<IconProps> = ({ size = 15, color = "#dc2626", c
   </svg>
 );
 
-export const IconUndo: React.FC<IconProps> = ({ size = 15, color = "#475569", className, ...props }) => (
+export const IconUndo: React.FC<IconProps> = ({ size = 16, color = "#475569", className, ...props }) => (
   <svg {...base(size, color, className)} {...props}>
     <path d="M8.5 13.5 3.5 8.5l5-5" stroke="#3b82f6" strokeWidth={2.1} />
     <path d="M3.5 8.5h11a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H10" stroke="#6366f1" strokeWidth={2.1} />
   </svg>
 );
 
-export const IconRedo: React.FC<IconProps> = ({ size = 15, color = "#475569", className, ...props }) => (
+export const IconRedo: React.FC<IconProps> = ({ size = 16, color = "#475569", className, ...props }) => (
   <svg {...base(size, color, className)} {...props}>
     <path d="m15.5 13.5 5-5-5-5" stroke="#3b82f6" strokeWidth={2.1} />
     <path d="M20.5 8.5h-11A5.5 5.5 0 0 0 4 14a5.5 5.5 0 0 0 5.5 5.5H14" stroke="#6366f1" strokeWidth={2.1} />
   </svg>
 );
 
-export const IconCommand: React.FC<IconProps> = ({ size = 15, color = "#6d28d9", className, ...props }) => (
+export const IconCommand: React.FC<IconProps> = ({ size = 16, color = "#6d28d9", className, ...props }) => (
   <svg {...base(size, color, className)} {...props}>
     <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" fill="#ede9fe" stroke="#6d28d9" strokeWidth={1.7} />
     <circle cx="12" cy="12" r="1.4" fill="#f472b6" stroke="none" />
   </svg>
 );
 
-export const IconFullscreen: React.FC<IconProps & { exit?: boolean }> = ({ size = 15, color = "#4338ca", exit, className, ...props }) => (
+export const IconFullscreen: React.FC<IconProps & { exit?: boolean }> = ({ size = 16, color = "#4338ca", exit, className, ...props }) => (
   <svg {...base(size, color, className)} {...props}>
     {exit ? (
       <>

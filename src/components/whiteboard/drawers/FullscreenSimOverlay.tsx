@@ -140,25 +140,66 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
         }}
       >
         {/* Compact Top Bar */}
+        <style>{`
+          .wb-sim-topbar {
+            min-height: calc(var(--wb-btn-h-lg, 38px) + 10px);
+            padding: calc(6px + env(safe-area-inset-top, 0px)) 12px 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          }
+          .wb-sim-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+          }
+          @media (max-width: 768px) {
+            .wb-sim-topbar {
+              flex-wrap: wrap;
+              padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px;
+              gap: 6px;
+            }
+            .wb-sim-title-row {
+              flex: 1 1 100% !important;
+            }
+            .wb-sim-actions {
+              flex: 1 1 100%;
+              overflow-x: auto;
+              -webkit-overflow-scrolling: touch;
+              scrollbar-width: none;
+              padding-bottom: 1px;
+            }
+          }
+          @media (max-height: 780px) {
+            .wb-sim-topbar {
+              min-height: 40px !important;
+              padding-top: calc(4px + env(safe-area-inset-top, 0px)) !important;
+              padding-bottom: 4px !important;
+            }
+            [data-testid="sim-annotate-toolbar"] {
+              bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+              padding: 6px 10px !important;
+            }
+          }
+        `}</style>
         <div
+          className="wb-sim-topbar"
           style={{
-            height: 44,
             flexShrink: 0,
-            padding: "0 12px",
             background: "#0f172a",
             borderBottom: "1px solid rgba(148, 163, 184, 0.22)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 8,
             color: "#f8fafc",
+            boxSizing: "border-box",
           }}
         >
           <div
+            className="wb-sim-title-row"
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 8,
+              gap: "var(--wb-gap-sm, 6px)",
               minWidth: 0,
               flex: 1,
             }}
@@ -167,7 +208,7 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
               style={{
                 padding: "2px 8px",
                 borderRadius: 999,
-                fontSize: 11,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 700,
                 background:
                   session.sourceKind === "offline-html"
@@ -187,7 +228,7 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
             </span>
             <div
               style={{
-                fontSize: 13.5,
+                fontSize: "var(--wb-font-md, 13.5px)",
                 fontWeight: 700,
                 color: "#f8fafc",
                 overflow: "hidden",
@@ -200,7 +241,7 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+          <div className="wb-sim-actions">
             <button
               type="button"
               data-action="sim-toggle-annotate"
@@ -211,9 +252,9 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
                   : "Bật lớp kính trong suốt để vẽ/khoanh chú thích đè lên thí nghiệm"
               }
               style={{
-                height: 30,
-                padding: "0 11px",
-                borderRadius: 7,
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "4px 11px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: annotateMode
                   ? "1px solid #f472b6"
                   : "1px solid rgba(148, 163, 184, 0.3)",
@@ -221,9 +262,11 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
                   ? "linear-gradient(135deg, #ec4899, #8b5cf6)"
                   : "rgba(30, 41, 59, 0.9)",
                 color: "#ffffff",
-                fontSize: 12,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 700,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
               }}
             >
               {annotateMode ? "✏ Đang vẽ chú thích" : "✏ Vẽ chú thích"}
@@ -234,15 +277,17 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
               onClick={onOpenLauncher}
               title="Đổi sang thí nghiệm khác"
               style={{
-                height: 30,
-                padding: "0 10px",
-                borderRadius: 7,
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "4px 10px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid rgba(148, 163, 184, 0.3)",
                 background: "rgba(30, 41, 59, 0.9)",
                 color: "#e2e8f0",
-                fontSize: 12,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 600,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
               }}
             >
               Đổi bài
@@ -253,15 +298,17 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
               onClick={() => setReloadNonce((n) => n + 1)}
               title="Tải lại thí nghiệm"
               style={{
-                height: 30,
-                padding: "0 10px",
-                borderRadius: 7,
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "4px 10px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid rgba(148, 163, 184, 0.3)",
                 background: "rgba(30, 41, 59, 0.9)",
                 color: "#e2e8f0",
-                fontSize: 12,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 600,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
               }}
             >
               ↻ Tải lại
@@ -273,15 +320,17 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
               onClick={onMinimize}
               title="Thu nhỏ về bảng trắng (giữ nguyên trạng thái thí nghiệm)"
               style={{
-                height: 30,
-                padding: "0 12px",
-                borderRadius: 7,
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "4px 12px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "none",
                 background: "#2563eb",
                 color: "#ffffff",
-                fontSize: 12,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 700,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
               }}
             >
               ─ Về bảng trắng
@@ -298,15 +347,17 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
               }}
               title="Đóng hẳn thí nghiệm và giải phóng bộ nhớ"
               style={{
-                height: 30,
-                padding: "0 10px",
-                borderRadius: 7,
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "4px 10px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid rgba(248, 113, 113, 0.45)",
                 background: "rgba(185, 28, 28, 0.85)",
                 color: "#ffffff",
-                fontSize: 12,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 700,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
               }}
             >
               ✕ Đóng
@@ -420,15 +471,19 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
               data-testid="sim-annotate-toolbar"
               style={{
                 position: "absolute",
-                bottom: 16,
+                bottom: "calc(14px + env(safe-area-inset-bottom, 0px))",
                 left: "50%",
                 transform: "translateX(-50%)",
                 zIndex: 8,
                 display: "flex",
+                flexWrap: "wrap",
+                justifyContent: "center",
                 alignItems: "center",
-                gap: 8,
-                padding: "7px 12px",
-                borderRadius: 999,
+                gap: "var(--wb-gap-sm, 6px)",
+                maxWidth: "min(calc(100vw - 16px), 760px)",
+                boxSizing: "border-box",
+                padding: "8px 10px",
+                borderRadius: "var(--wb-radius-lg, 16px)",
                 background: "rgba(15, 23, 42, 0.92)",
                 backdropFilter: "blur(10px)",
                 border: "1px solid rgba(148, 163, 184, 0.3)",
@@ -443,14 +498,15 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
                   title={`Màu ${c.label}`}
                   onClick={() => setPenColor(c.color)}
                   style={{
-                    width: 22,
-                    height: 22,
+                    width: 26,
+                    height: 26,
                     borderRadius: "50%",
                     background: c.color,
                     border: penColor === c.color ? "2.5px solid #ffffff" : "1.5px solid rgba(255,255,255,0.3)",
                     boxShadow: penColor === c.color ? "0 0 0 2px #6366f1" : "none",
                     cursor: "pointer",
                     padding: 0,
+                    flexShrink: 0,
                   }}
                 />
               ))}
@@ -462,14 +518,16 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
                 onClick={() => setPenWidth((w) => (w <= 3.5 ? 6.5 : 3.5))}
                 title="Đổi độ dày nét"
                 style={{
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
                   padding: "4px 9px",
                   borderRadius: 999,
                   border: "1px solid rgba(148,163,184,0.3)",
                   background: "rgba(30,41,59,0.9)",
                   color: "#f8fafc",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   cursor: "pointer",
+                  whiteSpace: "nowrap",
                 }}
               >
                 {penWidth <= 3.5 ? "Nét vừa" : "Nét đậm"}
@@ -481,14 +539,16 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
                 onClick={() => setStrokes((prev) => prev.slice(0, -1))}
                 title="Hoàn tác nét vừa vẽ"
                 style={{
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
                   padding: "4px 9px",
                   borderRadius: 999,
                   border: "1px solid rgba(148,163,184,0.3)",
                   background: "rgba(30,41,59,0.9)",
                   color: strokes.length === 0 ? "#64748b" : "#f8fafc",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   cursor: strokes.length === 0 ? "not-allowed" : "pointer",
+                  whiteSpace: "nowrap",
                 }}
               >
                 ↶ Hoàn tác
@@ -500,14 +560,16 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
                 onClick={() => setStrokes([])}
                 title="Xoá toàn bộ nét chú thích"
                 style={{
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
                   padding: "4px 9px",
                   borderRadius: 999,
                   border: "1px solid rgba(248,113,113,0.4)",
                   background: "rgba(185,28,28,0.45)",
                   color: strokes.length === 0 ? "#94a3b8" : "#fecaca",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   cursor: strokes.length === 0 ? "not-allowed" : "pointer",
+                  whiteSpace: "nowrap",
                 }}
               >
                 🗑 Xoá nét
@@ -518,14 +580,16 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
                 onClick={() => setAnnotateMode(false)}
                 title="Quay lại bấm tương tác thí nghiệm"
                 style={{
-                  padding: "4px 10px",
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "4px 11px",
                   borderRadius: 999,
                   border: "none",
                   background: "#2563eb",
                   color: "#ffffff",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   cursor: "pointer",
+                  whiteSpace: "nowrap",
                 }}
               >
                 ✓ Xong
@@ -541,12 +605,12 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
           data-testid="sim-minimized-pill"
           style={{
             position: "fixed",
-            right: 16,
-            bottom: 18,
+            right: "calc(12px + env(safe-area-inset-right, 0px))",
+            bottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
             zIndex: 9950,
             display: "flex",
             alignItems: "center",
-            gap: 6,
+            gap: "var(--wb-gap-sm, 6px)",
             padding: "6px 8px 6px 12px",
             borderRadius: 999,
             background: "rgba(15, 23, 42, 0.92)",
@@ -554,7 +618,8 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
             color: "#f8fafc",
             boxShadow: "0 10px 28px rgba(15, 23, 42, 0.32)",
             border: "1px solid rgba(148, 163, 184, 0.28)",
-            maxWidth: "min(340px, calc(100vw - 32px))",
+            maxWidth: "min(calc(100vw - 24px), 340px)",
+            boxSizing: "border-box",
           }}
         >
           <span
@@ -576,13 +641,15 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
               border: "none",
               background: "transparent",
               color: "#f8fafc",
-              fontSize: 12.5,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 700,
               cursor: "pointer",
               overflow: "hidden",
               textOverflow: "ellipsis",
               whiteSpace: "nowrap",
+              minHeight: "var(--wb-btn-h-sm, 26px)",
               padding: "2px 4px",
+              minWidth: 0,
             }}
           >
             ⚗ {session.title}
@@ -598,13 +665,13 @@ export const FullscreenSimOverlay: React.FC<FullscreenSimOverlayProps> = ({
             title="Đóng hẳn thí nghiệm"
             aria-label="Đóng hẳn thí nghiệm"
             style={{
-              width: 24,
-              height: 24,
+              width: "var(--wb-btn-h-sm, 26px)",
+              height: "var(--wb-btn-h-sm, 26px)",
               borderRadius: "50%",
               border: "none",
               background: "rgba(239, 68, 68, 0.22)",
               color: "#fca5a5",
-              fontSize: 12,
+              fontSize: "var(--wb-font-xs, 11px)",
               fontWeight: 700,
               cursor: "pointer",
               display: "flex",

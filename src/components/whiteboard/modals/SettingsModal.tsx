@@ -172,21 +172,23 @@ const TAB_DEFS: TabMeta[] = [
 const CARD_BOX_STYLE: React.CSSProperties = {
   background: "#ffffff",
   border: "1px solid #e2e8f0",
-  borderRadius: 12,
-  padding: "16px 18px",
+  borderRadius: "var(--wb-radius-md, 12px)",
+  padding: "var(--wb-card-pad, 14px) var(--wb-panel-pad, 16px)",
   display: "flex",
   flexDirection: "column",
-  gap: 12,
+  gap: "var(--wb-gap-md, 10px)",
   boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)",
+  boxSizing: "border-box",
 };
 
 const CARD_TITLE_STYLE: React.CSSProperties = {
-  fontSize: 14,
+  fontSize: "var(--wb-font-md, 13.5px)",
   fontWeight: 700,
   color: "#0f172a",
   display: "flex",
   alignItems: "center",
-  gap: 8,
+  gap: "var(--wb-gap-sm, 8px)",
+  lineHeight: 1.35,
 };
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
@@ -250,6 +252,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const fbFileInputRef = useRef<HTMLInputElement | null>(null);
   const fbNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [isTablet, setIsTablet] = useState(false);
   const [busyPng, setBusyPng] = useState(false);
 
   const showFbNotice = useCallback((msg: string) => {
@@ -463,7 +466,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   // Responsive screen listener
   useEffect(() => {
     const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
+      const w = window.innerWidth;
+      setIsMobile(w < 640);
+      setIsTablet(w >= 640 && w <= 1024);
     };
     handleResize();
     window.addEventListener("resize", handleResize);
@@ -600,20 +605,73 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         .phys-tab-item:active {
           transform: scale(0.98);
         }
+        .phys-settings-body code,
+        .phys-settings-body pre {
+          overflow-wrap: anywhere;
+        }
+        .phys-settings-body table {
+          display: block;
+          overflow-x: auto;
+          max-width: 100%;
+        }
+        @media (max-width: 640px) {
+          .phys-settings-body {
+            font-size: var(--wb-font-md, 14px);
+            overflow-x: hidden;
+          }
+          .phys-settings-footer-primary {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+          }
+          .phys-settings-footer-secondary {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .phys-settings-body {
+            padding: 10px !important;
+            gap: 10px !important;
+          }
+          .phys-settings-mobile-header {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+          }
+          .phys-settings-footer {
+            padding-left: 10px !important;
+            padding-right: 10px !important;
+          }
+        }
+        @media (max-height: 780px) {
+          .phys-settings-desktop-header {
+            padding: 10px 18px !important;
+          }
+          .phys-settings-mobile-header {
+            padding-top: max(8px, var(--sai-top, 0px)) !important;
+            padding-bottom: 8px !important;
+          }
+          .phys-settings-body {
+            padding: 12px 16px !important;
+            gap: 10px !important;
+          }
+          .phys-settings-footer {
+            padding-top: 8px !important;
+            padding-bottom: max(8px, var(--sai-bottom, 0px)) !important;
+          }
+        }
       `}</style>
 
       <div
         data-testid="settings-modal"
         style={{
           background: "#ffffff",
-          borderRadius: isMobile ? 0 : 16,
+          borderRadius: isMobile ? 0 : "var(--wb-radius-lg, 16px)",
           boxShadow: isMobile
             ? "none"
             : "0 25px 50px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.05)",
-          width: isMobile ? "100%" : "95vw",
-          maxWidth: isMobile ? "100%" : 960,
-          height: isMobile ? "100%" : "min(720px, 88vh)",
-          maxHeight: isMobile ? "100%" : "88vh",
+          width: isMobile ? "100%" : "min(960px, calc(100vw - 16px))",
+          maxWidth: isMobile ? "100vw" : "min(calc(100vw - 16px), min(960px, var(--wb-container-max, 1360px)))",
+          height: isMobile ? "100dvh" : "min(720px, calc(100dvh - 24px))",
+          maxHeight: isMobile ? "100dvh" : "min(calc(100dvh - 24px), 740px)",
+          boxSizing: "border-box",
           display: "flex",
           flexDirection: isMobile ? "column" : "row",
           overflow: "hidden",
@@ -625,7 +683,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         {!isMobile && (
           <aside
             style={{
-              width: 240,
+              width: isTablet ? 204 : 240,
               flexShrink: 0,
               background: "#f8fafc",
               borderRight: "1px solid #e2e8f0",
@@ -775,8 +833,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <>
             {/* Top Bar */}
             <div
+              className="phys-settings-mobile-header"
               style={{
-                padding: "12px 16px",
+                padding: "max(12px, var(--sai-top, 0px)) 16px 12px",
                 borderBottom: "1px solid #f1f5f9",
                 display: "flex",
                 alignItems: "center",
@@ -786,8 +845,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span style={{ fontSize: 18 }}>⚙️</span>
-                <span style={{ fontWeight: 700, fontSize: 15, color: "#0f172a" }}>
+                <span style={{ fontSize: "var(--wb-icon-md, 19px)" }}>⚙️</span>
+                <span style={{ fontWeight: 700, fontSize: "var(--wb-font-lg, 15.5px)", color: "#0f172a" }}>
                   Cài Đặt Hệ Thống
                 </span>
               </div>
@@ -798,12 +857,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 style={{
                   background: "#f1f5f9",
                   border: "none",
-                  fontSize: 16,
+                  fontSize: "var(--wb-icon-sm, 16px)",
                   color: "#475569",
                   cursor: "pointer",
-                  width: 32,
-                  height: 32,
-                  borderRadius: 16,
+                  width: "var(--wb-btn-h, 36px)",
+                  height: "var(--wb-btn-h, 36px)",
+                  borderRadius: 999,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -837,13 +896,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => setActiveTab(tab.id)}
                     className="phys-tab-item"
                     style={{
-                      padding: "6px 12px",
+                      minHeight: "var(--wb-btn-h, 34px)",
+                      padding: "0 13px",
                       borderRadius: 20,
                       border: isActive ? "1px solid #2563eb" : "1px solid #cbd5e1",
                       background: isActive ? "#2563eb" : "#ffffff",
                       color: isActive ? "#ffffff" : "#475569",
                       fontWeight: isActive ? 600 : 500,
-                      fontSize: 12.5,
+                      fontSize: "var(--wb-font-sm, 12.5px)",
                       cursor: "pointer",
                       whiteSpace: "nowrap",
                       display: "flex",
@@ -876,6 +936,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Header on Desktop */}
           {!isMobile && (
             <div
+              className="phys-settings-desktop-header"
               style={{
                 padding: "16px 24px",
                 borderBottom: "1px solid #f1f5f9",
@@ -932,14 +993,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* Scrollable Content Body */}
           <div
-            className="phys-settings-scrollbar"
+            className="phys-settings-scrollbar phys-settings-body"
             style={{
               flex: 1,
               overflowY: "auto",
-              padding: isMobile ? "14px 14px" : "20px 24px",
+              padding: "var(--wb-panel-pad, 18px)",
               display: "flex",
               flexDirection: "column",
-              gap: 14,
+              gap: "var(--wb-gap-lg, 14px)",
+              boxSizing: "border-box",
             }}
           >
             {/* ==================== TAB 1: CHUNG & THAO TÁC ==================== */}
@@ -1009,8 +1071,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
-                      gap: 8,
+                      gridTemplateColumns: isMobile ? "1fr" : isTablet ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))",
+                      gap: "var(--wb-gap-sm, 8px)",
                     }}
                   >
                     {[
@@ -1654,8 +1716,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: isMobile ? "repeat(2, 1fr)" : "repeat(3, 1fr)",
-                      gap: 8,
+                      gridTemplateColumns: isMobile ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))",
+                      gap: "var(--wb-gap-sm, 8px)",
                     }}
                   >
                     {BOARD_PATTERN_OPTIONS.map((pat) => {
@@ -1739,8 +1801,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
-                      gap: 8,
+                      gridTemplateColumns: isMobile ? "1fr" : isTablet ? "repeat(2, minmax(0, 1fr))" : "repeat(3, minmax(0, 1fr))",
+                      gap: "var(--wb-gap-sm, 8px)",
                     }}
                   >
                     {BOARD_FORMAT_OPTIONS.map((fmt) => {
@@ -1795,18 +1857,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <span>⤢</span>
                     <span>Thu phóng toàn bộ hình vẽ trên trang</span>
                   </div>
-                  <div style={{ display: "flex", gap: 10 }}>
+                  <div style={{ display: "flex", gap: "var(--wb-gap-md, 10px)", flexWrap: "wrap" }}>
                     <button
                       type="button"
                       data-action="scale-up"
                       onClick={() => onScaleGeometry?.(1.2)}
                       style={{
-                        flex: 1,
-                        padding: "10px 14px",
-                        borderRadius: 8,
+                        flex: "1 1 160px",
+                        minHeight: "var(--wb-btn-h-lg, 38px)",
+                        padding: "8px 14px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
-                        fontSize: 13,
+                        fontSize: "var(--wb-font-md, 13px)",
                         fontWeight: 600,
                         cursor: "pointer",
                         display: "flex",
@@ -1824,12 +1887,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       data-action="scale-down"
                       onClick={() => onScaleGeometry?.(1 / 1.2)}
                       style={{
-                        flex: 1,
-                        padding: "10px 14px",
-                        borderRadius: 8,
+                        flex: "1 1 160px",
+                        minHeight: "var(--wb-btn-h-lg, 38px)",
+                        padding: "8px 14px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
-                        fontSize: 13,
+                        fontSize: "var(--wb-font-md, 13px)",
                         fontWeight: 600,
                         cursor: "pointer",
                         display: "flex",
@@ -1865,7 +1929,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {labelPercent}%
                     </span>
                   </div>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ display: "flex", gap: "var(--wb-gap-sm, 8px)", flexWrap: "wrap" }}>
                     <button
                       type="button"
                       data-action="label-size-down"
@@ -1875,14 +1939,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         )
                       }
                       style={{
-                        flex: 1,
-                        padding: "8px 12px",
-                        borderRadius: 6,
+                        flex: "1 1 92px",
+                        minHeight: "var(--wb-btn-h, 34px)",
+                        padding: "0 10px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
-                        fontSize: 12.5,
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         fontWeight: 600,
                         cursor: "pointer",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       A− Nhỏ hơn
@@ -1892,13 +1958,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       data-action="label-size-reset"
                       onClick={() => onChangeLabelScale?.(1)}
                       style={{
-                        padding: "8px 14px",
-                        borderRadius: 6,
+                        minHeight: "var(--wb-btn-h, 34px)",
+                        padding: "0 14px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
-                        fontSize: 12.5,
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         fontWeight: 600,
                         cursor: "pointer",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       ↺ 100%
@@ -1912,14 +1980,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         )
                       }
                       style={{
-                        flex: 1,
-                        padding: "8px 12px",
-                        borderRadius: 6,
+                        flex: "1 1 92px",
+                        minHeight: "var(--wb-btn-h, 34px)",
+                        padding: "0 10px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
-                        fontSize: 12.5,
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         fontWeight: 600,
                         cursor: "pointer",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       A+ To hơn
@@ -1947,7 +2017,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       {dotPercent}%
                     </span>
                   </div>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ display: "flex", gap: "var(--wb-gap-sm, 8px)", flexWrap: "wrap" }}>
                     <button
                       type="button"
                       data-action="dot-size-down"
@@ -1957,14 +2027,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         )
                       }
                       style={{
-                        flex: 1,
-                        padding: "8px 12px",
-                        borderRadius: 6,
+                        flex: "1 1 92px",
+                        minHeight: "var(--wb-btn-h, 34px)",
+                        padding: "0 10px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
-                        fontSize: 12.5,
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         fontWeight: 600,
                         cursor: "pointer",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       · Chấm nhỏ
@@ -1974,13 +2046,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       data-action="dot-size-reset"
                       onClick={() => onChangeDotScale?.(1.5)}
                       style={{
-                        padding: "8px 14px",
-                        borderRadius: 6,
+                        minHeight: "var(--wb-btn-h, 34px)",
+                        padding: "0 14px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
-                        fontSize: 12.5,
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         fontWeight: 600,
                         cursor: "pointer",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       ↺ 150% (Gốc)
@@ -1994,14 +2068,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         )
                       }
                       style={{
-                        flex: 1,
-                        padding: "8px 12px",
-                        borderRadius: 6,
+                        flex: "1 1 92px",
+                        minHeight: "var(--wb-btn-h, 34px)",
+                        padding: "0 10px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #cbd5e1",
                         background: "#ffffff",
-                        fontSize: 12.5,
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         fontWeight: 600,
                         cursor: "pointer",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       ● Chấm to
@@ -3334,8 +3410,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                           data-testid="feedback-attachments-grid"
                           style={{
                             display: "grid",
-                            gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))",
-                            gap: 8,
+                            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 150px), 1fr))",
+                            gap: "var(--wb-gap-sm, 8px)",
                           }}
                         >
                           {fbImages.map((imgItem) => (
@@ -3739,10 +3815,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   style={{
                     ...CARD_BOX_STYLE,
                     display: "flex",
-                    flexDirection: isMobile ? "column" : "row",
+                    flexDirection: isMobile || isTablet ? "column" : "row",
                     alignItems: "center",
-                    gap: 20,
-                    padding: isMobile ? "16px" : "20px 22px",
+                    gap: "var(--wb-gap-lg, 18px)",
+                    padding: "var(--wb-panel-pad, 18px)",
                   }}
                 >
                   <div
@@ -3934,29 +4010,34 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {/* ===================== FOOTER ===================== */}
           <footer
+            className="phys-settings-footer"
             style={{
-              padding: isMobile ? "10px 14px" : "12px 24px",
+              padding: isMobile
+                ? "10px 14px max(10px, var(--sai-bottom, 0px))"
+                : "12px 24px",
               background: "#f8fafc",
               borderTop: "1px solid #f1f5f9",
               display: "flex",
               alignItems: "center",
               justifyContent: isMobile ? "stretch" : "flex-end",
-              gap: 10,
+              gap: "var(--wb-gap-md, 10px)",
               flexShrink: 0,
             }}
           >
             {isMobile && (
               <button
                 type="button"
+                className="phys-settings-footer-secondary"
                 onClick={handleResetDefaults}
                 style={{
                   flex: 1,
-                  padding: "10px 12px",
-                  borderRadius: 8,
+                  minHeight: "var(--wb-btn-h-lg, 44px)",
+                  padding: "0 12px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#dc2626",
-                  fontSize: 12.5,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: 600,
                   cursor: "pointer",
                 }}
@@ -3966,15 +4047,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             )}
             <button
               type="button"
+              className="phys-settings-footer-primary"
               onClick={onClose}
               style={{
                 flex: isMobile ? 2 : undefined,
-                padding: "9px 24px",
-                borderRadius: 8,
+                minHeight: isMobile ? "var(--wb-btn-h-lg, 44px)" : "var(--wb-btn-h-lg, 38px)",
+                padding: "0 24px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "none",
                 background: "#2563eb",
                 color: "#ffffff",
-                fontSize: 13.5,
+                fontSize: "var(--wb-font-md, 13.5px)",
                 fontWeight: 600,
                 cursor: "pointer",
                 boxShadow: "0 2px 6px rgba(37,99,235,0.25)",

@@ -64,22 +64,27 @@ const PEN_TOOL_SET = new Set<string>(PEN_VARIANTS.map((v) => v.tool));
 
 const TOOLBAR_LAYOUT_KEY = "physboard_toolbar_layout";
 
-function renderPenIcon(tool: string, size = 14) {
+function renderPenIcon(tool: string, size = 15, useMd = false) {
+  const iconStyle: React.CSSProperties = {
+    width: useMd ? "var(--wb-icon-md, 18px)" : "var(--wb-icon-sm, 15px)",
+    height: useMd ? "var(--wb-icon-md, 18px)" : "var(--wb-icon-sm, 15px)",
+    flexShrink: 0,
+  };
   switch (tool) {
     case "ink:fountain":
-      return <IconFountain size={size} />;
+      return <IconFountain size={size} style={iconStyle} />;
     case "ink:pencil":
-      return <IconPencil size={size} />;
+      return <IconPencil size={size} style={iconStyle} />;
     case "ink:highlighter":
-      return <IconHighlighter size={size} color="#ca8a04" />;
+      return <IconHighlighter size={size} color="#ca8a04" style={iconStyle} />;
     case "ink:brush":
-      return <IconBrush size={size} />;
+      return <IconBrush size={size} style={iconStyle} />;
     case "ink:dashed":
-      return <IconDashedPen size={size} />;
+      return <IconDashedPen size={size} style={iconStyle} />;
     case "ink:laser":
-      return <IconLaser size={size} color="#ef4444" />;
+      return <IconLaser size={size} color="#ef4444" style={iconStyle} />;
     default:
-      return <IconPen size={size} />;
+      return <IconPen size={size} style={iconStyle} />;
   }
 }
 
@@ -216,6 +221,34 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     return window.localStorage.getItem("physboard_toolbar_collapsed") === "true";
   });
   const headerRef = useRef<HTMLElement>(null);
+  const scrollWrapRef = useRef<HTMLDivElement>(null);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollHint = () => {
+    const el = scrollWrapRef.current;
+    if (!el) {
+      setCanScrollRight(false);
+      return;
+    }
+    setCanScrollRight(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+  };
+
+  useEffect(() => {
+    if (isCollapsed) return;
+    const el = scrollWrapRef.current;
+    if (!el) return;
+    const onResize = () => updateScrollHint();
+    const raf = window.requestAnimationFrame(onResize);
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(onResize) : null;
+    ro?.observe(el);
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener("resize", onResize);
+    };
+  }, [isCollapsed, toolbarScale, isPortrait]);
 
   const toggleCollapsed = () => {
     setIsCollapsed((prev) => {
@@ -348,16 +381,22 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     }
     const rect = anchorEl?.getBoundingClientRect();
     if (rect) {
-      const menuHeight = id === "pen" ? 260 : id === "fill" ? 170 : 120;
+      const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+      const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+      const targetW =
+        id === "pen" ? 290 : id === "fill" ? 260 : id === "select" ? 190 : 180;
+      const panelW = Math.min(vw - 16, targetW);
+      const menuHeight = Math.min(
+        vh - 76,
+        id === "pen" ? 310 : id === "fill" ? 220 : 180
+      );
       const opensUpward =
-        typeof window !== "undefined" &&
-        rect.bottom + menuHeight > window.innerHeight &&
-        rect.top > menuHeight;
+        rect.bottom + menuHeight > vh && rect.top > menuHeight;
       setMenuPos({
         top: opensUpward
           ? Math.max(8, rect.top - menuHeight - 6)
           : rect.bottom + 6,
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - 260)),
+        left: Math.max(8, Math.min(rect.left, vw - panelW - 8)),
       });
     }
     setOpenMenu(id);
@@ -427,26 +466,27 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     'var(--font-sans, "Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif)';
 
   const btnBaseStyle: React.CSSProperties = {
-    height: 30,
+    height: "var(--wb-btn-h, 32px)",
     minWidth: 28,
     paddingTop: 0,
     paddingBottom: 0,
-    paddingLeft: isPortrait ? 6 : 5,
-    paddingRight: isPortrait ? 6 : 5,
+    paddingLeft: isPortrait ? 6 : 4,
+    paddingRight: isPortrait ? 6 : 4,
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    gap: 3,
-    borderRadius: 8,
+    gap: isPortrait ? 4 : 3,
+    borderRadius: "var(--wb-radius-sm, 8px)",
     border: "none",
     background: "transparent",
     color: "#334155",
-    fontSize: 12,
+    fontSize: "var(--wb-font-sm, 12.5px)",
     fontWeight: 600,
     cursor: "pointer",
     userSelect: "none",
     whiteSpace: "nowrap",
     flexShrink: 0,
+    boxSizing: "border-box",
     fontFamily: TOOLBAR_FONT,
     transition:
       "transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, color 0.15s ease, box-shadow 0.18s ease",
@@ -462,8 +502,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   };
 
   const caretStyle: React.CSSProperties = {
-    height: 26,
-    width: 15,
+    height: "var(--wb-btn-h, 32px)",
+    width: isPortrait ? 20 : 17,
     padding: "0 2px",
     display: "inline-flex",
     alignItems: "center",
@@ -472,7 +512,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     border: "none",
     background: "transparent",
     color: "#64748b",
-    fontSize: 10,
+    fontSize: "var(--wb-font-xs, 11px)",
     cursor: "pointer",
     userSelect: "none",
     flexShrink: 0,
@@ -498,14 +538,18 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     top: menuPos?.top ?? 50,
     left: menuPos?.left ?? 12,
     zIndex: 5100,
+    maxWidth: "min(calc(100vw - 16px), 320px)",
+    maxHeight: "min(calc(100dvh - 76px), 520px)",
+    overflowY: "auto",
+    boxSizing: "border-box",
     background: "rgba(255, 255, 255, 0.98)",
     backdropFilter: "blur(16px)",
     WebkitBackdropFilter: "blur(16px)",
     border: "1px solid #e2e8f0",
-    borderRadius: 14,
+    borderRadius: "var(--wb-radius-lg, 14px)",
     boxShadow:
       "0 14px 34px -4px rgba(15, 23, 42, 0.16), 0 4px 12px rgba(15, 23, 42, 0.06)",
-    padding: 6,
+    padding: "var(--wb-gap-sm, 6px)",
     display: "flex",
     flexDirection: "column",
     gap: 3,
@@ -517,9 +561,22 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     width: "100%",
     justifyContent: "flex-start",
     padding: "6px 10px",
+    minHeight: "var(--wb-btn-h, 32px)",
     height: "auto",
-    fontSize: 13,
-    borderRadius: 8,
+    fontSize: "var(--wb-font-sm, 12.5px)",
+    borderRadius: "var(--wb-radius-sm, 8px)",
+  };
+
+  const toolIconStyle: React.CSSProperties = {
+    width: "var(--wb-icon-sm, 15px)",
+    height: "var(--wb-icon-sm, 15px)",
+    flexShrink: 0,
+  };
+
+  const compactIconStyle: React.CSSProperties = {
+    width: "var(--wb-icon-md, 18px)",
+    height: "var(--wb-icon-md, 18px)",
+    flexShrink: 0,
   };
 
   if (isCollapsed && !embedded) {
@@ -538,7 +595,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           zIndex: 100,
           display: "flex",
           alignItems: "center",
-          gap: 4,
+          gap: "var(--wb-gap-sm, 4px)",
+          maxWidth: "calc(100vw - 16px)",
+          overflowX: "auto",
+          scrollbarWidth: "none",
+          boxSizing: "border-box",
           padding: "4px 10px",
           background: "rgba(255, 255, 255, 0.97)",
           backdropFilter: "blur(16px)",
@@ -547,8 +608,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           borderTop: "none",
           borderTopLeftRadius: 0,
           borderTopRightRadius: 0,
-          borderBottomLeftRadius: 12,
-          borderBottomRightRadius: 12,
+          borderBottomLeftRadius: "var(--wb-radius-md, 12px)",
+          borderBottomRightRadius: "var(--wb-radius-md, 12px)",
           boxShadow: "0 4px 12px rgba(15, 23, 42, 0.08)",
           fontFamily: TOOLBAR_FONT,
           userSelect: "none",
@@ -563,7 +624,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           style={activeTool === "select" || activeTool === null ? activeStyle : btnBaseStyle}
           title="Chọn đối tượng (V)"
         >
-          <IconCursor size={14} />
+          <IconCursor size={18} style={compactIconStyle} />
         </button>
 
         {/* Quick Pen */}
@@ -574,7 +635,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           style={isPenActive ? activeStyle : btnBaseStyle}
           title="Bút vẽ (P)"
         >
-          {renderPenIcon(lastPenTool || "ink", 14)}
+          {renderPenIcon(lastPenTool || "ink", 18, true)}
         </button>
 
         {/* Quick Eraser */}
@@ -585,21 +646,21 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           style={isEraserActive ? activeStyle : btnBaseStyle}
           title="Tẩy xoá (E)"
         >
-          <IconEraser size={14} />
+          <IconEraser size={18} style={compactIconStyle} />
         </button>
 
         {/* Quick Style Picker */}
-        <div style={{ position: "relative", display: "inline-flex" }}>
+        <div style={{ position: "relative", display: "inline-flex", flexShrink: 0 }}>
           <StylePicker
             current={styleState.current}
             selection={styleState.selection}
             onPick={onPickStyle}
             iconOnly={true}
             buttonStyle={{
-              height: 24,
-              paddingLeft: 4, paddingRight: 4,
+              height: "var(--wb-btn-h-sm, 28px)",
+              paddingLeft: 5, paddingRight: 5,
               border: "1px solid #e2e8f0",
-              borderRadius: 5,
+              borderRadius: "var(--wb-radius-sm, 8px)",
             }}
           />
         </div>
@@ -611,9 +672,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           onClick={onUndo}
           disabled={!canUndo}
           title="Hoàn tác (Ctrl+Z)"
-          style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canUndo ? "#334155" : "#cbd5e1" }}
+          style={{ ...btnBaseStyle, paddingLeft: 5, paddingRight: 5, color: canUndo ? "#334155" : "#cbd5e1" }}
         >
-          <IconUndo size={14} />
+          <IconUndo size={18} style={compactIconStyle} />
         </button>
 
         {/* Redo */}
@@ -623,9 +684,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           onClick={onRedo}
           disabled={!canRedo}
           title="Làm lại (Ctrl+Y)"
-          style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canRedo ? "#334155" : "#cbd5e1" }}
+          style={{ ...btnBaseStyle, paddingLeft: 5, paddingRight: 5, color: canRedo ? "#334155" : "#cbd5e1" }}
         >
-          <IconRedo size={14} />
+          <IconRedo size={18} style={compactIconStyle} />
         </button>
 
         {/* Quick Calculator */}
@@ -637,7 +698,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={isCalculatorOpen ? activeStyle : btnBaseStyle}
             title="Máy tính Casio fx-580VN X"
           >
-            <IconCalculator size={14} />
+            <IconCalculator size={18} style={compactIconStyle} />
           </button>
         )}
 
@@ -652,13 +713,13 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             background: "#0284c7",
             color: "#ffffff",
             fontWeight: 600,
-            padding: "0 8px",
+            padding: "0 10px",
             borderRadius: 14,
             gap: 4,
           }}
         >
           <span>⤢</span>
-          <span style={{ fontSize: 11 }}>Mở rộng</span>
+          <span style={{ fontSize: "var(--wb-font-xs, 11px)" }}>Mở rộng</span>
         </button>
       </header>
     );
@@ -701,19 +762,58 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         overflow: "visible",
       }}
     >
+      <style>{`
+        @media (max-height: 780px) {
+          .wb-toolbar:not([data-embedded="true"]):not([data-wb-toolbar-collapsed="true"]) {
+            min-height: 38px !important;
+            padding-top: 2px !important;
+            padding-bottom: 2px !important;
+          }
+        }
+        @media (min-width: 1536px) {
+          .wb-toolbar:not([data-embedded="true"]) .wb-scroll {
+            gap: 4px !important;
+          }
+          .wb-toolbar:not([data-embedded="true"]) .wb-scroll button {
+            padding-left: 6px !important;
+            padding-right: 6px !important;
+          }
+        }
+        @media (min-width: 1920px) {
+          .wb-toolbar:not([data-embedded="true"]):not([data-wb-toolbar-collapsed="true"]) {
+            padding-left: 14px !important;
+            padding-right: 14px !important;
+            min-height: 46px !important;
+          }
+          .wb-toolbar:not([data-embedded="true"]) .wb-scroll {
+            gap: 6px !important;
+          }
+        }
+      `}</style>
 
       {/* Left + Center Tool Groups */}
       <div
+        style={{
+          position: "relative",
+          display: "flex",
+          alignItems: "center",
+          minWidth: 0,
+          flex: "1 1 auto",
+        }}
+      >
+      <div
+        ref={scrollWrapRef}
+        onScroll={updateScrollHint}
         className="wb-scroll"
         style={{
           display: "flex",
           alignItems: "center",
           flexWrap: "nowrap",
-          gap: isPortrait ? 2 : 2,
+          gap: isPortrait ? 2 : 1,
           minWidth: 0,
           flex: "1 1 auto",
           overflowX: "auto",
-          padding: "3px 2px",
+          padding: canScrollRight ? "3px 22px 3px 2px" : "3px 2px",
           margin: "-3px 0",
           WebkitOverflowScrolling: "touch",
           scrollbarWidth: "none",
@@ -796,7 +896,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               aria-label="Hoàn tác"
               style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canUndo ? "#334155" : "#cbd5e1" }}
             >
-              <IconUndo size={14} />
+              <IconUndo size={15} style={toolIconStyle} />
             </button>
             <button
               type="button"
@@ -807,7 +907,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               aria-label="Làm lại"
               style={{ ...btnBaseStyle, paddingLeft: 4, paddingRight: 4, color: canRedo ? "#334155" : "#cbd5e1" }}
             >
-              <IconRedo size={14} />
+              <IconRedo size={15} style={toolIconStyle} />
             </button>
             {dividerV}
           </div>
@@ -856,11 +956,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           >
             {activeTool === "select:marquee" ? (
               <>
-                <IconMarquee size={14} /> Chọn vùng
+                <IconMarquee size={15} style={toolIconStyle} /> Chọn vùng
               </>
             ) : (
               <>
-                <IconCursor size={14} /> Chọn
+                <IconCursor size={15} style={toolIconStyle} /> Chọn
               </>
             )}
           </button>
@@ -918,7 +1018,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               "tool:ink"
             )}
           >
-            {renderPenIcon(activePenVariant.tool, 14)}
+            {renderPenIcon(activePenVariant.tool, 15)}
             <span>{activePenVariant.short}</span>
           </button>
           <button
@@ -943,10 +1043,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           onPick={onPickStyle}
           iconOnly={true}
           buttonStyle={{
-            height: 24,
-            paddingLeft: 4, paddingRight: 4,
+            height: "var(--wb-btn-h-sm, 26px)",
+            paddingLeft: 5, paddingRight: 5,
             border: "1px solid #e2e8f0",
-            borderRadius: 6,
+            borderRadius: "var(--wb-radius-sm, 8px)",
             gap: 3,
           }}
         />
@@ -975,7 +1075,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 : btnBaseStyle
             }
           >
-            {penOnlyMode ? <IconStylusOnly size={14} /> : <IconHandTouch size={14} />}
+            {penOnlyMode ? <IconStylusOnly size={15} style={toolIconStyle} /> : <IconHandTouch size={15} style={toolIconStyle} />}
           </button>
         )}
 
@@ -990,7 +1090,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           style={isEraserActive ? activeStyle : btnBaseStyle}
           title={withShortcut("Tẩy nét vẽ", "tool:erase")}
         >
-          <IconEraser size={14} />
+          <IconEraser size={15} style={toolIconStyle} />
           <span>Tẩy</span>
         </button>
         )}
@@ -1063,7 +1163,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 }}
               />
             ) : (
-              <IconLaser size={14} color={activeTool === "ink:laser" ? "#b91c1c" : laserConfig?.color || "#ef4444"} />
+              <IconLaser size={15} color={activeTool === "ink:laser" ? "#b91c1c" : laserConfig?.color || "#ef4444"} style={toolIconStyle} />
             )}
             <span>Laser</span>
           </button>
@@ -1097,7 +1197,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           style={isFormulaActive ? activeStyle : btnBaseStyle}
           title={withShortcut("Công thức", "tool:formula")}
         >
-          <IconFormula size={14} />
+          <IconFormula size={15} style={toolIconStyle} />
           <span>Công thức</span>
         </button>
         )}
@@ -1117,7 +1217,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           style={isPointActive ? activeStyle : btnBaseStyle}
           title={withShortcut("Điểm", "tool:point")}
         >
-          <IconPoint size={13} />
+          <IconPoint size={15} style={toolIconStyle} />
           <span>Điểm</span>
         </button>
 
@@ -1176,7 +1276,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               order: 1,
             }}
           >
-            <IconSegment size={13} />
+            <IconSegment size={15} style={toolIconStyle} />
             <span>{activeSegmentVariant.short.replace(/^[^\p{L}\p{N}]+\s*/u, "")}</span>
           </button>
         </div>
@@ -1191,7 +1291,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           style={isCircleActive ? activeStyle : btnBaseStyle}
           title={withShortcut("Đường tròn", "tool:circle")}
         >
-          <IconCircle size={13} />
+          <IconCircle size={15} style={toolIconStyle} />
           <span>Tròn</span>
         </button>
 
@@ -1205,7 +1305,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           style={isPolygonActive ? activeStyle : btnBaseStyle}
           title={withShortcut("Đa giác", "tool:polygon")}
         >
-          <IconPolygon size={13} />
+          <IconPolygon size={15} style={toolIconStyle} />
           <span>Đa giác</span>
         </button>
 
@@ -1272,7 +1372,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               order: 1,
             }}
           >
-            <IconBucket size={14} />
+            <IconBucket size={15} style={toolIconStyle} />
             <span
               style={{
                 width: 9,
@@ -1325,7 +1425,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={openMenu === "functions" ? activeStyle : btnBaseStyle}
             title="Hệ trục Oxy, đồ thị, cônic, bảng biến thiên, lượng giác"
           >
-            <IconFunction size={14} />
+            <IconFunction size={15} style={toolIconStyle} />
             <span>Hàm số ▾</span>
           </button>
           <FunctionsMenu
@@ -1357,7 +1457,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={openMenu === "statistics" ? activeStyle : btnBaseStyle}
             title="Biểu đồ, hoán vị, chỉnh hợp, tổ hợp, xác suất, Ven, trục số"
           >
-            <IconChart size={14} />
+            <IconChart size={15} style={toolIconStyle} />
             <span>Thống kê ▾</span>
           </button>
           <StatsMenu
@@ -1389,7 +1489,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={openMenu === "realworld" ? activeStyle : btnBaseStyle}
             title="Đồ vật thực tế và trang trí đoạn"
           >
-            <IconRealWorld size={14} />
+            <IconRealWorld size={15} style={toolIconStyle} />
             <span>Thực tế ▾</span>
           </button>
           <RealWorldMenu
@@ -1420,7 +1520,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={btnBaseStyle}
             title="Bảng công thức Toán 10–11–12 theo từng chủ đề"
           >
-            <IconMath size={15} />
+            <IconMath size={15} style={toolIconStyle} />
             <span>Toán</span>
           </button>
         )}
@@ -1435,7 +1535,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={btnBaseStyle}
             title="Bảng công thức, hằng số Vật lý 10–11–12 & Đổi đơn vị"
           >
-            <IconPhysics size={14} color="#7c3aed" />
+            <IconPhysics size={15} color="#7c3aed" style={toolIconStyle} />
             <span>Vật lý</span>
           </button>
         )}
@@ -1450,7 +1550,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={btnBaseStyle}
             title="Bảng công thức Hoá học 10–11–12 theo từng chủ đề"
           >
-            <IconChemistry size={15} />
+            <IconChemistry size={15} style={toolIconStyle} />
             <span>Hoá</span>
           </button>
         )}
@@ -1474,7 +1574,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             }}
             title="Thí nghiệm mô phỏng PhET Online & File HTML Offline (toàn màn hình)"
           >
-            <IconSimLab size={15} />
+            <IconSimLab size={15} style={toolIconStyle} />
             <span>Thí nghiệm</span>
           </button>
         )}
@@ -1491,12 +1591,28 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={isCalculatorOpen ? activeStyle : btnBaseStyle}
             title="Máy tính học tập (Casio / Khoa học & Chèn kết quả vào bảng)"
           >
-            <IconCalculator size={14} />
+            <IconCalculator size={15} style={toolIconStyle} />
             <span>Máy tính</span>
           </button>
         )}
         </div>
         )}
+      </div>
+      {canScrollRight && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            width: 28,
+            pointerEvents: "none",
+            background:
+              "linear-gradient(to right, rgba(255,255,255,0), rgba(255,255,255,0.96) 78%)",
+          }}
+        />
+      )}
       </div>
 
       {/* --- Pinned Right Controls --- */}
@@ -1540,7 +1656,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           aria-label={isFullscreen ? "Thoát toàn màn hình" : "Toàn màn hình"}
           style={{ ...btnBaseStyle, paddingLeft: 6, paddingRight: 6 }}
         >
-          <IconFullscreen exit={isFullscreen} size={15} />
+          <IconFullscreen exit={isFullscreen} size={15} style={toolIconStyle} />
         </button>
 
         {/* Toolbar Zoom / Size Pill */}
@@ -1550,8 +1666,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             style={{
               display: "inline-flex",
               alignItems: "center",
-              height: 24,
-              borderRadius: 6,
+              height: "var(--wb-btn-h-sm, 26px)",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               borderWidth: 1,
               borderStyle: "solid",
               borderColor: "#e2e8f0",
@@ -1567,12 +1683,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               aria-label="Thu nhỏ thanh công cụ"
               onClick={() => updateToolbarScale(toolbarScale - 0.1)}
               style={{
-                width: 18,
+                width: 22,
                 height: "100%",
                 borderStyle: "none",
                 background: "transparent",
                 color: "#475569",
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 700,
                 cursor: "pointer",
                 padding: 0,
@@ -1586,7 +1702,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               aria-label="Đặt lại vị trí và kích thước thanh công cụ"
               onClick={resetToolbarLayout}
               style={{
-                minWidth: 34,
+                minWidth: 36,
                 height: "100%",
                 borderStyle: "none",
                 borderLeftWidth: 1,
@@ -1597,10 +1713,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 borderRightColor: "#e2e8f0",
                 background: "transparent",
                 color: "#334155",
-                fontSize: 10,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 600,
                 cursor: "pointer",
-                padding: "0 3px",
+                padding: "0 4px",
                 fontVariantNumeric: "tabular-nums",
               }}
             >
@@ -1612,12 +1728,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               aria-label="Phóng to thanh công cụ"
               onClick={() => updateToolbarScale(toolbarScale + 0.1)}
               style={{
-                width: 18,
+                width: 22,
                 height: "100%",
                 borderStyle: "none",
                 background: "transparent",
                 color: "#475569",
-                fontSize: 12,
+                fontSize: 13,
                 fontWeight: 700,
                 cursor: "pointer",
                 padding: 0,
@@ -1638,14 +1754,14 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             aria-label="Thu gọn thanh công cụ"
             style={{
               ...btnBaseStyle,
-              paddingLeft: isPortrait ? 4 : 6,
-              paddingRight: isPortrait ? 4 : 6,
+              paddingLeft: isPortrait ? 6 : 8,
+              paddingRight: isPortrait ? 6 : 8,
               background: "#f1f5f9",
               color: "#475569",
-              borderRadius: 6,
+              borderRadius: "var(--wb-radius-sm, 8px)",
               fontWeight: 600,
-              gap: 2,
-              fontSize: 11,
+              gap: 3,
+              fontSize: "var(--wb-font-xs, 11px)",
               marginLeft: 2,
             }}
           >
@@ -1663,7 +1779,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             ref={portalMenuRef}
             role="menu"
             data-wb-portal-menu="true"
-            style={{ ...portalMenuStyle, minWidth: 146 }}
+            style={{ ...portalMenuStyle, width: "min(calc(100vw - 16px), 190px)" }}
           >
             <button
               type="button"
@@ -1718,7 +1834,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             role="menu"
             data-wb-pen-menu="true"
             data-wb-portal-menu="true"
-            style={{ ...portalMenuStyle, minWidth: 215, padding: 6 }}
+            style={{ ...portalMenuStyle, width: "min(calc(100vw - 16px), 290px)", padding: "var(--wb-gap-sm, 6px)" }}
           >
             <div
               style={{
@@ -1812,7 +1928,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             ref={portalMenuRef}
             role="menu"
             data-wb-portal-menu="true"
-            style={{ ...portalMenuStyle, minWidth: 146 }}
+            style={{ ...portalMenuStyle, width: "min(calc(100vw - 16px), 190px)" }}
           >
             {SEGMENT_VARIANTS.map((v) => {
               const selected =
@@ -1855,19 +1971,19 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             data-wb-portal-menu="true"
             style={{
               ...portalMenuStyle,
-              width: 242,
-              padding: 10,
-              gap: 8,
+              width: "min(calc(100vw - 16px), 260px)",
+              padding: "var(--wb-card-pad, 10px)",
+              gap: "var(--wb-gap-sm, 8px)",
             }}
           >
-            <div style={{ fontSize: 11.5, color: "#64748b", lineHeight: 1.35 }}>
+            <div style={{ fontSize: "var(--wb-font-xs, 11.5px)", color: "#64748b", lineHeight: 1.35 }}>
               Chọn màu → bấm vào trong vùng cần tô (vùng sáng lên trước khi bấm)
             </div>
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(6, 28px)",
-                gap: 6,
+                gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+                gap: "var(--wb-gap-sm, 6px)",
               }}
             >
               {FILL_PALETTE.map((hex) => (
@@ -1884,9 +2000,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                     setOpenMenu(null);
                   }}
                   style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 6,
+                    width: "100%",
+                    aspectRatio: "1",
+                    minHeight: 30,
+                    borderRadius: "var(--wb-radius-sm, 6px)",
                     border: "1px solid rgba(0,0,0,0.16)",
                     background: hex,
                     cursor: "pointer",
@@ -1908,9 +2025,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   setOpenMenu(null);
                 }}
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 6,
+                  width: "100%",
+                  aspectRatio: "1",
+                  minHeight: 30,
+                  borderRadius: "var(--wb-radius-sm, 6px)",
                   borderWidth: 1,
                   borderStyle: "solid",
                   borderColor: "#cbd5e1",
@@ -1992,15 +2110,16 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 style={{
                   flex: 1,
                   minWidth: 0,
-                  height: 26,
-                  padding: "0 7px",
-                  fontSize: 12,
+                  height: "var(--wb-btn-h-sm, 28px)",
+                  padding: "0 8px",
+                  fontSize: "var(--wb-font-sm, 12px)",
                   fontFamily: "monospace",
-                  borderRadius: 6,
+                  borderRadius: "var(--wb-radius-sm, 6px)",
                   borderWidth: 1,
                   borderStyle: "solid",
                   borderColor: "#cbd5e1",
                   color: "#0f172a",
+                  boxSizing: "border-box",
                 }}
               />
             </div>

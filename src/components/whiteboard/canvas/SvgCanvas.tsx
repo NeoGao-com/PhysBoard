@@ -116,7 +116,11 @@ export function SvgCanvas({
   const a4SubStrokeW = 0.85 / (viewport.scale || 45);
   const a4DotR = 1.35 / (viewport.scale || 45);
 
-  const sidebarW = contained ? 0 : isSidebarOpen ? 140 : 26;
+  const sidebarLeft = contained
+    ? 0
+    : isSidebarOpen
+    ? "var(--wb-sidebar-w, 144px)"
+    : "var(--wb-sidebar-collapsed-w, 28px)";
 
   return (
     <div
@@ -131,7 +135,7 @@ export function SvgCanvas({
         position: contained ? "absolute" : "fixed",
         top: 0,
         bottom: 0,
-        left: sidebarW,
+        left: sidebarLeft,
         right: 0,
         overflow: "hidden",
         backgroundColor: theme.bg,

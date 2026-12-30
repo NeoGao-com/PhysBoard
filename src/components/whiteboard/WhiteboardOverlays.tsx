@@ -425,7 +425,9 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            padding: 16,
+            padding:
+              "max(var(--wb-panel-pad, 18px), var(--sai-top, 0px)) max(var(--wb-panel-pad, 18px), var(--sai-right, 0px)) max(var(--wb-panel-pad, 18px), var(--sai-bottom, 0px)) max(var(--wb-panel-pad, 18px), var(--sai-left, 0px))",
+            boxSizing: "border-box",
           }}
         >
           <form
@@ -441,19 +443,29 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
             }}
             style={{
               width: "100%",
-              maxWidth: 360,
+              maxWidth: "min(calc(100vw - 16px), 380px)",
+              maxHeight: "min(calc(100dvh - 24px), 520px)",
+              boxSizing: "border-box",
               background: "#ffffff",
-              borderRadius: 14,
+              borderRadius: "var(--wb-radius-lg, 16px)",
               border: "1px solid #e2e8f0",
               boxShadow: "0 20px 50px rgba(15, 23, 42, 0.25)",
-              padding: 18,
+              padding: "var(--wb-panel-pad, 18px)",
               display: "flex",
               flexDirection: "column",
-              gap: 12,
-              fontFamily: "system-ui, -apple-system, sans-serif",
+              gap: "var(--wb-gap-md, 10px)",
+              overflow: "hidden",
+              fontFamily: "var(--font-sans, system-ui, -apple-system, sans-serif)",
             }}
           >
-            <div style={{ fontSize: 16, fontWeight: 700, color: "#0f172a" }}>
+            <div
+              style={{
+                fontSize: "var(--wb-font-lg, 15.5px)",
+                lineHeight: 1.35,
+                fontWeight: 700,
+                color: "#0f172a",
+              }}
+            >
               {p.pointRenameSession.items.length === 1
                 ? "Đổi tên điểm"
                 : `Đổi tên ${p.pointRenameSession.items.length} điểm`}
@@ -462,8 +474,10 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: 8,
-                maxHeight: 280,
+                gap: "var(--wb-gap-sm, 6px)",
+                flex: "1 1 auto",
+                minHeight: 0,
+                maxHeight: "min(calc(100dvh - 180px), 280px)",
                 overflowY: "auto",
               }}
             >
@@ -473,8 +487,9 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: 10,
-                    fontSize: 13.5,
+                    flexWrap: "wrap",
+                    gap: "var(--wb-gap-sm, 6px)",
+                    fontSize: "var(--wb-font-md, 13.5px)",
                     color: "#334155",
                     fontWeight: 600,
                   }}
@@ -504,31 +519,45 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
                       );
                     }}
                     style={{
-                      flex: 1,
-                      padding: "8px 10px",
-                      borderRadius: 8,
+                      flex: "1 1 140px",
+                      minWidth: 0,
+                      minHeight: "var(--wb-btn-h, 32px)",
+                      padding: "6px 10px",
+                      borderRadius: "var(--wb-radius-sm, 8px)",
                       border: "1px solid #cbd5e1",
-                      fontSize: 14,
+                      fontSize: "var(--wb-font-md, 13.5px)",
                       color: "#0f172a",
                       outline: "none",
+                      boxSizing: "border-box",
                     }}
                   />
                 </label>
               ))}
             </div>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 4 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                flexWrap: "wrap",
+                gap: "var(--wb-gap-sm, 6px)",
+                marginTop: 2,
+              }}
+            >
               <button
                 type="button"
                 data-action="point-rename-cancel"
                 onClick={() => p.setPointRenameSession(null)}
                 style={{
-                  padding: "7px 14px",
-                  borderRadius: 8,
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  padding: "0 14px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#475569",
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: 600,
                   cursor: "pointer",
+                  boxSizing: "border-box",
                 }}
               >
                 Huỷ
@@ -537,13 +566,16 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
                 type="submit"
                 data-action="point-rename-save"
                 style={{
-                  padding: "7px 16px",
-                  borderRadius: 8,
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  padding: "0 16px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "none",
                   background: "#2563eb",
                   color: "#ffffff",
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: 700,
                   cursor: "pointer",
+                  boxSizing: "border-box",
                 }}
               >
                 Lưu tên
@@ -894,33 +926,46 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
       {p.angleDialog && (
         <div
           data-wb-angle-input="true"
+          data-export-skip="true"
           style={{
             position: "fixed",
-            top: 64,
+            top: "calc(64px + var(--sai-top, 0px))",
             left: "50%",
             transform: "translateX(-50%)",
             zIndex: 90,
+            maxWidth: "min(calc(100vw - 16px), 380px)",
+            maxHeight: "min(calc(100dvh - 24px), 220px)",
+            overflowY: "auto",
+            boxSizing: "border-box",
             background: "#ffffff",
             border: "1px solid #cbd5e1",
-            borderRadius: 12,
-            padding: 12,
+            borderRadius: "var(--wb-radius-md, 12px)",
+            padding: "var(--wb-card-pad, 14px)",
             boxShadow: "0 10px 28px rgba(15,23,42,0.16)",
             display: "flex",
             alignItems: "center",
-            gap: 8,
-            fontSize: 13,
+            justifyContent: "center",
+            flexWrap: "wrap",
+            gap: "var(--wb-gap-sm, 6px)",
+            fontSize: "var(--wb-font-sm, 12.5px)",
+            fontFamily: "var(--font-sans, system-ui, -apple-system, sans-serif)",
           }}
         >
-          <span>Số đo góc (°):</span>
+          <span style={{ fontWeight: 600, color: "#334155", whiteSpace: "nowrap" }}>
+            Số đo góc (°):
+          </span>
           <input
             autoFocus
             value={p.angleDegInput}
             onChange={(e) => p.setAngleDegInput(e.target.value)}
             style={{
-              width: 68,
+              width: 72,
+              minHeight: "var(--wb-btn-h-sm, 26px)",
               border: "1px solid #cbd5e1",
-              borderRadius: 6,
+              borderRadius: "var(--wb-radius-sm, 8px)",
               padding: "4px 8px",
+              fontSize: "var(--wb-font-md, 13.5px)",
+              boxSizing: "border-box",
             }}
           />
           <button
@@ -967,10 +1012,13 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
               border: "none",
               background: "#2563eb",
               color: "#ffffff",
-              borderRadius: 7,
-              padding: "5px 12px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 12px",
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 600,
               cursor: "pointer",
+              boxSizing: "border-box",
             }}
           >
             Dựng
@@ -984,9 +1032,14 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
             style={{
               border: "1px solid #cbd5e1",
               background: "#ffffff",
-              borderRadius: 7,
-              padding: "5px 10px",
+              color: "#475569",
+              borderRadius: "var(--wb-radius-sm, 8px)",
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 10px",
+              fontSize: "var(--wb-font-sm, 12.5px)",
+              fontWeight: 500,
               cursor: "pointer",
+              boxSizing: "border-box",
             }}
           >
             Huỷ
@@ -1402,6 +1455,7 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
       {p.shareModalOpen && (
         <div
           data-wb-share-modal="true"
+          data-export-skip="true"
           style={{
             position: "fixed",
             inset: 0,
@@ -1409,7 +1463,9 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
             background: "rgba(15, 23, 42, 0.45)",
             display: "grid",
             placeItems: "center",
-            padding: 16,
+            padding:
+              "max(var(--wb-panel-pad, 18px), var(--sai-top, 0px)) max(var(--wb-panel-pad, 18px), var(--sai-right, 0px)) max(var(--wb-panel-pad, 18px), var(--sai-bottom, 0px)) max(var(--wb-panel-pad, 18px), var(--sai-left, 0px))",
+            boxSizing: "border-box",
           }}
           onPointerDown={(e) => {
             if (e.target === e.currentTarget) p.setShareModalOpen(false);
@@ -1420,17 +1476,30 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
             aria-modal="true"
             aria-label="Chia sẻ bảng"
             style={{
-              width: "min(460px, 100%)",
+              width: "100%",
+              maxWidth: "min(calc(100vw - 16px), 460px)",
+              maxHeight: "min(calc(100dvh - 24px), 90dvh)",
+              overflowY: "auto",
+              boxSizing: "border-box",
               background: "#ffffff",
-              borderRadius: 14,
-              padding: 18,
+              borderRadius: "var(--wb-radius-lg, 16px)",
+              border: "1px solid #e2e8f0",
+              padding: "var(--wb-panel-pad, 18px)",
               boxShadow: "0 20px 50px rgba(15, 23, 42, 0.25)",
               display: "flex",
               flexDirection: "column",
-              gap: 12,
+              gap: "var(--wb-gap-md, 10px)",
+              fontFamily: "var(--font-sans, system-ui, -apple-system, sans-serif)",
             }}
           >
-            <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+            <div
+              style={{
+                fontSize: "var(--wb-font-lg, 15.5px)",
+                lineHeight: 1.35,
+                fontWeight: 700,
+                color: "#0f172a",
+              }}
+            >
               Chia sẻ liên kết phòng học
             </div>
             <input
@@ -1442,17 +1511,24 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
               onClick={(e) => e.currentTarget.select()}
               style={{
                 width: "100%",
-                height: 36,
+                height: "var(--wb-btn-h-lg, 38px)",
                 padding: "0 10px",
-                borderRadius: 8,
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #cbd5e1",
-                fontSize: 13,
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 color: "#0f172a",
                 background: "#f8fafc",
                 boxSizing: "border-box",
               }}
             />
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "flex-end",
+                flexWrap: "wrap",
+                gap: "var(--wb-gap-sm, 6px)",
+              }}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -1465,11 +1541,13 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
                   border: "none",
                   background: "#2563eb",
                   color: "#ffffff",
-                  borderRadius: 8,
-                  padding: "7px 14px",
-                  fontSize: 13,
+                  borderRadius: "var(--wb-radius-sm, 8px)",
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  padding: "0 14px",
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: 600,
                   cursor: "pointer",
+                  boxSizing: "border-box",
                 }}
               >
                 {p.shareCopied ? "✓ Đã sao chép" : "📋 Sao chép liên kết"}
@@ -1481,10 +1559,13 @@ export const WhiteboardOverlays: React.FC<WhiteboardOverlaysProps> = (p) => {
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#334155",
-                  borderRadius: 8,
-                  padding: "7px 14px",
-                  fontSize: 13,
+                  borderRadius: "var(--wb-radius-sm, 8px)",
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  padding: "0 14px",
+                  fontSize: "var(--wb-font-sm, 12.5px)",
+                  fontWeight: 500,
                   cursor: "pointer",
+                  boxSizing: "border-box",
                 }}
               >
                 Đóng

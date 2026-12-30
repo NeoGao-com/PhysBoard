@@ -41,38 +41,75 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
       }}
       style={{
         position: "fixed",
-        top: 52,
-        right: 12,
-        bottom: 16,
-        width: tab === "periodic" ? 860 : 410,
-        maxWidth: "calc(100vw - 24px)",
+        top: "calc(56px + env(safe-area-inset-top, 0px))",
+        right: 8,
+        width:
+          tab === "periodic"
+            ? "min(calc(100vw - 16px), 920px)"
+            : "min(calc(100vw - 16px), 420px)",
+        maxWidth:
+          tab === "periodic"
+            ? "min(calc(100vw - 16px), 920px)"
+            : "min(calc(100vw - 16px), 420px)",
+        height: "calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
+        maxHeight: "min(calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 860px)",
+        boxSizing: "border-box",
         background: "#ffffff",
         border: "1px solid #cbd5e1",
-        borderRadius: 14,
+        borderRadius: "var(--wb-radius-lg, 16px)",
         boxShadow: "0 16px 40px rgba(15, 23, 42, 0.18)",
         zIndex: 90,
         display: "flex",
         flexDirection: "column",
+        overflow: "hidden",
         fontFamily: "system-ui, -apple-system, sans-serif",
-        transition: "width 0.18s ease",
+        transition: "width 0.18s ease, max-width 0.18s ease",
       }}
     >
+      <style>{`
+        @media (max-width: 640px) {
+          [data-wb-drawer="chemistry-formulas"] .wb-drawer-pills {
+            flex-wrap: nowrap !important;
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+          }
+        }
+        @media (max-height: 780px) {
+          [data-wb-drawer="chemistry-formulas"] .wb-drawer-header {
+            padding: 8px 12px !important;
+          }
+          [data-wb-drawer="chemistry-formulas"] .wb-drawer-search {
+            padding: 6px 12px 2px !important;
+          }
+          [data-wb-drawer="chemistry-formulas"] .wb-drawer-pills {
+            padding: 5px 12px 6px !important;
+          }
+        }
+        @media (max-width: 374px) {
+          [data-wb-drawer="chemistry-formulas"] .wb-drawer-body {
+            padding: 8px !important;
+          }
+        }
+      `}</style>
       {/* Header */}
       <div
+        className="wb-drawer-header"
         style={{
-          padding: "12px 14px 10px",
+          padding: "var(--wb-card-pad, 14px)",
           borderBottom: "1px solid #e2e8f0",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 8,
+          gap: "var(--wb-gap-sm, 6px)",
+          flexShrink: 0,
         }}
       >
-        <div>
-          <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 700, color: "#0f172a", lineHeight: 1.3 }}>
             🧪 Hoá học 10–11–12 &amp; Bảng Tuần Hoàn
           </div>
-          <div style={{ fontSize: 11.5, color: "#64748b" }}>
+          <div style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b", lineHeight: 1.35, marginTop: 2 }}>
             Công thức theo chủ đề &amp; Bảng tuần hoàn 118 nguyên tố tương tác
           </div>
         </div>
@@ -84,11 +121,16 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
             border: "none",
             background: "#f1f5f9",
             color: "#334155",
-            borderRadius: 8,
-            width: 28,
-            height: 28,
+            borderRadius: "var(--wb-radius-sm, 8px)",
+            minWidth: "var(--wb-btn-h, 32px)",
+            minHeight: "var(--wb-btn-h, 32px)",
             cursor: "pointer",
             fontWeight: 700,
+            fontSize: "var(--wb-font-md, 13.5px)",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            flexShrink: 0,
           }}
         >
           ✕
@@ -99,10 +141,11 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
       <div
         style={{
           display: "flex",
-          gap: 6,
-          padding: "8px 12px 6px",
+          gap: "var(--wb-gap-sm, 6px)",
+          padding: "var(--wb-gap-sm, 6px) var(--wb-card-pad, 14px)",
           borderBottom: "1px solid #e2e8f0",
           background: "#f8fafc",
+          flexShrink: 0,
         }}
       >
         <button
@@ -111,14 +154,18 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
           onClick={() => setTab("formulas")}
           style={{
             flex: 1,
-            padding: "6px 10px",
-            borderRadius: 8,
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "4px 10px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: tab === "formulas" ? "1px solid #059669" : "1px solid #e2e8f0",
             background: tab === "formulas" ? "#ecfdf5" : "#ffffff",
             color: tab === "formulas" ? "#047857" : "#475569",
-            fontSize: 12.5,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             fontWeight: 700,
             cursor: "pointer",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
           }}
         >
           📐 Công thức Hoá
@@ -129,14 +176,18 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
           onClick={() => setTab("periodic")}
           style={{
             flex: 1,
-            padding: "6px 10px",
-            borderRadius: 8,
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "4px 10px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: tab === "periodic" ? "1px solid #059669" : "1px solid #e2e8f0",
             background: tab === "periodic" ? "#ecfdf5" : "#ffffff",
             color: tab === "periodic" ? "#047857" : "#475569",
-            fontSize: 12.5,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             fontWeight: 700,
             cursor: "pointer",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
           }}
         >
           ⚛ Bảng Tuần Hoàn (118 NT)
@@ -144,7 +195,7 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
       </div>
 
       {tab === "periodic" ? (
-        <div style={{ flex: 1, overflowY: "auto" }}>
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", WebkitOverflowScrolling: "touch" }}>
           <PeriodicTablePanel
             onInsertFormulaLatex={(latex) => {
               onInsertFormulaLatex(latex);
@@ -156,7 +207,7 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
         <>
 
       {/* Search */}
-      <div style={{ padding: "8px 12px 4px" }}>
+      <div className="wb-drawer-search" style={{ padding: "var(--wb-gap-md, 10px) var(--wb-card-pad, 14px) 4px", flexShrink: 0 }}>
         <input
           type="text"
           value={query}
@@ -164,10 +215,12 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
           placeholder="Tìm công thức Hoá (vd: mol, nong do, ph, enthalpy, faraday...)"
           style={{
             width: "100%",
-            padding: "7px 10px",
-            borderRadius: 8,
+            boxSizing: "border-box",
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "0 12px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: "1px solid #cbd5e1",
-            fontSize: 12.5,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             outline: "none",
           }}
         />
@@ -175,26 +228,31 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
 
       {/* Topic Filter Pills */}
       <div
+        className="wb-drawer-pills"
         style={{
           display: "flex",
-          gap: 4,
-          padding: "6px 12px",
+          gap: "var(--wb-gap-sm, 6px)",
+          padding: "var(--wb-gap-sm, 6px) var(--wb-card-pad, 14px) var(--wb-gap-md, 10px)",
           borderBottom: "1px solid #e2e8f0",
           flexWrap: "wrap",
+          flexShrink: 0,
         }}
       >
         <button
           type="button"
           onClick={() => setTopicFilter("all")}
           style={{
-            padding: "4px 9px",
+            minHeight: "var(--wb-btn-h-sm, 26px)",
+            padding: "4px 10px",
             borderRadius: 999,
             border: topicFilter === "all" ? "1px solid #059669" : "1px solid #e2e8f0",
             background: topicFilter === "all" ? "#ecfdf5" : "#ffffff",
             color: topicFilter === "all" ? "#047857" : "#475569",
-            fontSize: 11.5,
+            fontSize: "var(--wb-font-xs, 11px)",
             fontWeight: topicFilter === "all" ? 700 : 500,
             cursor: "pointer",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
           }}
         >
           Tất cả ({filteredAll.length})
@@ -209,14 +267,17 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
               type="button"
               onClick={() => setTopicFilter(g.id)}
               style={{
-                padding: "4px 9px",
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "4px 10px",
                 borderRadius: 999,
                 border: active ? "1px solid #059669" : "1px solid #e2e8f0",
                 background: active ? "#ecfdf5" : "#ffffff",
                 color: active ? "#047857" : "#475569",
-                fontSize: 11.5,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: active ? 700 : 500,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
               }}
             >
               {g.label} ({count})
@@ -227,13 +288,16 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
 
       {/* Formula List grouped by topic */}
       <div
+        className="wb-drawer-body"
         style={{
           flex: 1,
+          minHeight: 0,
           overflowY: "auto",
-          padding: "10px 12px 14px",
+          WebkitOverflowScrolling: "touch",
+          padding: "var(--wb-card-pad, 14px)",
           display: "flex",
           flexDirection: "column",
-          gap: 12,
+          gap: "var(--wb-gap-lg, 14px)",
         }}
       >
         {CHEMISTRY_TOPIC_GROUPS.filter(
@@ -244,11 +308,11 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
           return (
             <section
               key={group.id}
-              style={{ display: "flex", flexDirection: "column", gap: 6 }}
+              style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-sm, 6px)" }}
             >
               <div
                 style={{
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   color: "#047857",
                   textTransform: "uppercase",
@@ -264,12 +328,13 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
                   key={f.id}
                   style={{
                     border: "1px solid #e2e8f0",
-                    borderRadius: 10,
-                    padding: "8px 10px",
+                    borderRadius: "var(--wb-radius-md, 12px)",
+                    padding: "var(--wb-card-pad, 14px)",
                     background: "#ffffff",
                     display: "flex",
                     flexDirection: "column",
-                    gap: 4,
+                    gap: "var(--wb-gap-sm, 6px)",
+                    boxSizing: "border-box",
                   }}
                 >
                   <div
@@ -277,10 +342,11 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
                       display: "flex",
                       justifyContent: "space-between",
                       alignItems: "center",
-                      gap: 8,
+                      gap: "var(--wb-gap-sm, 6px)",
+                      flexWrap: "wrap",
                     }}
                   >
-                    <div style={{ fontSize: 12.5, fontWeight: 700, color: "#0f172a" }}>
+                    <div style={{ fontSize: "var(--wb-font-sm, 12.5px)", fontWeight: 700, color: "#0f172a", lineHeight: 1.35, flex: 1, minWidth: 0 }}>
                       {f.name}
                     </div>
                     <button
@@ -292,14 +358,16 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
                       }}
                       style={{
                         flexShrink: 0,
-                        padding: "3px 8px",
-                        borderRadius: 6,
+                        minHeight: "var(--wb-btn-h-sm, 26px)",
+                        padding: "4px 10px",
+                        borderRadius: "var(--wb-radius-sm, 8px)",
                         border: "1px solid #a7f3d0",
                         background: "#ecfdf5",
                         color: "#047857",
-                        fontSize: 11,
+                        fontSize: "var(--wb-font-xs, 11px)",
                         fontWeight: 700,
                         cursor: "pointer",
+                        whiteSpace: "nowrap",
                       }}
                     >
                       + Chèn bảng
@@ -308,17 +376,18 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
                   <div
                     style={{
                       overflowX: "auto",
-                      padding: "4px 6px",
+                      WebkitOverflowScrolling: "touch",
+                      padding: "6px 8px",
                       background: "#f8fafc",
-                      borderRadius: 6,
-                      fontSize: 13,
+                      borderRadius: "var(--wb-radius-sm, 8px)",
+                      fontSize: "var(--wb-font-md, 13.5px)",
                       color: "#0f172a",
                     }}
                   >
                     <KaTeXFormula latex={f.latex} />
                   </div>
                   {f.note && (
-                    <div style={{ fontSize: 11, color: "#64748b", lineHeight: 1.35 }}>
+                    <div style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b", lineHeight: 1.35 }}>
                       {f.note}
                     </div>
                   )}
@@ -329,7 +398,7 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
         })}
 
         {filteredAll.length === 0 && (
-          <div style={{ textAlign: "center", padding: 24, color: "#64748b", fontSize: 12.5 }}>
+          <div style={{ textAlign: "center", padding: 24, color: "#64748b", fontSize: "var(--wb-font-sm, 12.5px)" }}>
             Không tìm thấy công thức Hoá học phù hợp với &ldquo;{query}&rdquo;.
           </div>
         )}

@@ -111,24 +111,38 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
         data-export-skip="true"
         style={{
           position: "fixed",
-          bottom: 24,
-          left: 24,
+          bottom: "max(16px, env(safe-area-inset-bottom, 0px))",
+          left: "max(12px, env(safe-area-inset-left, 0px))",
+          maxWidth: "calc(100vw - 24px)",
+          minHeight: "var(--wb-btn-h-lg, 38px)",
+          boxSizing: "border-box",
           zIndex: 100,
           background: "#0f172a",
           color: "#ffffff",
           borderRadius: 30,
-          padding: "8px 16px",
+          padding: "6px 14px",
           display: "flex",
           alignItems: "center",
-          gap: 10,
+          gap: "var(--wb-gap-md, 10px)",
           boxShadow: "0 8px 24px rgba(0,0,0,0.3)",
           cursor: "pointer",
+          fontFamily:
+            'var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif)',
         }}
         onClick={() => setIsMinimized(false)}
       >
-        <span style={{ fontSize: 13, fontWeight: 600 }}>📑 Quản lý trang ({totalPages})</span>
+        <span
+          style={{
+            fontSize: "var(--wb-font-sm, 12.5px)",
+            fontWeight: 600,
+            whiteSpace: "nowrap",
+          }}
+        >
+          📑 Quản lý trang ({totalPages})
+        </span>
         <button
           type="button"
+          aria-label="Mở lại trình quản lý trang"
           onClick={(e) => {
             e.stopPropagation();
             setIsMinimized(false);
@@ -138,13 +152,14 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
             border: "none",
             color: "#fff",
             borderRadius: "50%",
-            width: 22,
-            height: 22,
+            width: "var(--wb-btn-h-sm, 26px)",
+            height: "var(--wb-btn-h-sm, 26px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             cursor: "pointer",
-            fontSize: 11,
+            fontSize: "var(--wb-font-xs, 11px)",
+            flexShrink: 0,
           }}
         >
           ▲
@@ -158,78 +173,215 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
       data-export-skip="true"
       style={{
         position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
+        inset: 0,
         zIndex: 95,
         background: "rgba(15,23,42,0.45)",
         backdropFilter: "blur(4px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 20,
+        padding:
+          "max(12px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))",
+        boxSizing: "border-box",
       }}
       onClick={onClose}
     >
+      <style>{`
+        .wb-pm-header {
+          padding: var(--wb-card-pad, 14px) var(--wb-panel-pad, 18px);
+          border-bottom: 1px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px);
+          background: #f8fafc;
+          flex-shrink: 0;
+          box-sizing: border-box;
+        }
+        .wb-pm-grid {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          overflow-x: hidden;
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+          gap: var(--wb-gap-lg, 14px);
+          padding: var(--wb-panel-pad, 18px);
+          background: #f1f5f9;
+          box-sizing: border-box;
+          align-content: start;
+        }
+        .wb-pm-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px);
+          padding: var(--wb-gap-md, 10px) var(--wb-panel-pad, 18px);
+          border-bottom: 1px solid #e2e8f0;
+          background: #ffffff;
+          box-sizing: border-box;
+          flex-shrink: 0;
+        }
+        .wb-pm-toolbar-group {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px);
+        }
+        .wb-pm-footer {
+          padding: var(--wb-card-pad, 14px) var(--wb-panel-pad, 18px);
+          border-top: 1px solid #e2e8f0;
+          background: #f8fafc;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px);
+          flex-shrink: 0;
+          box-sizing: border-box;
+        }
+        @media (max-width: 639px) {
+          .wb-pm-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+            padding: 12px;
+          }
+          .wb-pm-toolbar-group {
+            width: 100%;
+          }
+          .wb-pm-primary-btn {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+            height: auto !important;
+            padding: 8px 14px !important;
+          }
+          .wb-pm-footer-tip {
+            font-size: var(--wb-font-md, 14px) !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .wb-pm-header {
+            padding: 10px 10px;
+          }
+          .wb-pm-toolbar {
+            padding: 8px 10px;
+          }
+          .wb-pm-grid {
+            gap: 8px;
+            padding: 10px;
+          }
+          .wb-pm-card {
+            padding: 6px 6px 8px !important;
+          }
+          .wb-pm-footer {
+            padding: 10px 10px;
+          }
+        }
+        @media (min-width: 640px) and (max-width: 1024px) {
+          .wb-pm-grid {
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            padding: 16px;
+          }
+        }
+        @media (max-height: 780px) {
+          .wb-pm-header {
+            padding: 8px 14px;
+          }
+          .wb-pm-toolbar {
+            padding: 6px 14px;
+          }
+          .wb-pm-footer {
+            padding: 7px 14px;
+          }
+        }
+      `}</style>
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Trình quản lý trang sổ tay"
         onClick={(e) => e.stopPropagation()}
         style={{
           background: "#ffffff",
-          borderRadius: 14,
+          borderRadius: "var(--wb-radius-lg, 16px)",
           boxShadow: "0 20px 45px rgba(15,23,42,0.22)",
-          width: "90%",
-          maxWidth: 780,
-          maxHeight: "85vh",
+          width: "100%",
+          maxWidth: "min(calc(100vw - 16px), 1080px)",
+          maxHeight: "min(calc(100dvh - 24px), 860px)",
+          boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
           border: "1px solid #cbd5e1",
+          fontFamily:
+            'var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif)',
         }}
       >
         {/* Header */}
-        <div
-          style={{
-            padding: "14px 20px",
-            borderBottom: "1px solid #e2e8f0",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            background: "#f8fafc",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span style={{ fontSize: 16 }}>📑</span>
-            <span style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+        <div className="wb-pm-header">
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "var(--wb-gap-sm, 6px)",
+              minWidth: 0,
+              flexWrap: "wrap",
+            }}
+          >
+            <span style={{ fontSize: "var(--wb-icon-md, 18px)", flexShrink: 0 }}>
+              📑
+            </span>
+            <span
+              style={{
+                fontSize: "var(--wb-font-lg, 15.5px)",
+                fontWeight: 700,
+                color: "#0f172a",
+                lineHeight: 1.3,
+              }}
+            >
               Trình quản lý trang sổ tay
             </span>
             <span
               style={{
-                fontSize: 12,
-                color: "#64748b",
+                fontSize: "var(--wb-font-xs, 11px)",
+                color: "#475569",
                 background: "#e2e8f0",
-                padding: "2px 8px",
-                borderRadius: 12,
+                padding: "3px 9px",
+                borderRadius: 999,
                 fontWeight: 600,
+                whiteSpace: "nowrap",
               }}
             >
               {totalPages} trang
             </span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+              flexShrink: 0,
+            }}
+          >
             <button
               type="button"
               onClick={() => setIsMinimized(true)}
               title="Thu nhỏ cửa sổ"
+              aria-label="Thu nhỏ cửa sổ"
               style={{
                 background: "transparent",
                 border: "none",
-                fontSize: 14,
+                fontSize: "var(--wb-icon-sm, 15px)",
                 color: "#64748b",
                 cursor: "pointer",
-                padding: "4px 8px",
-                borderRadius: 4,
+                width: "var(--wb-btn-h, 32px)",
+                height: "var(--wb-btn-h, 32px)",
+                borderRadius: "var(--wb-radius-sm, 8px)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
               ➖
@@ -238,14 +390,19 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
               type="button"
               onClick={onClose}
               title="Đóng"
+              aria-label="Đóng"
               style={{
                 background: "transparent",
                 border: "none",
-                fontSize: 16,
+                fontSize: "var(--wb-icon-md, 18px)",
                 color: "#64748b",
                 cursor: "pointer",
-                padding: "4px 8px",
-                borderRadius: 4,
+                width: "var(--wb-btn-h, 32px)",
+                height: "var(--wb-btn-h, 32px)",
+                borderRadius: "var(--wb-radius-sm, 8px)",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
               }}
             >
               ✕
@@ -254,31 +411,22 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
         </div>
 
         {/* Toolbar Bar */}
-        <div
-          style={{
-            padding: "10px 20px",
-            borderBottom: "1px solid #e2e8f0",
-            background: "#ffffff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="wb-pm-toolbar">
+          <div className="wb-pm-toolbar-group">
             <button
               type="button"
               onClick={selectAll}
               style={{
+                height: "var(--wb-btn-h, 32px)",
                 background: "#f1f5f9",
                 border: "1px solid #cbd5e1",
-                borderRadius: 6,
-                padding: "4px 10px",
-                fontSize: 12,
+                borderRadius: "var(--wb-radius-sm, 8px)",
+                padding: "0 11px",
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 fontWeight: 600,
                 color: "#334155",
                 cursor: "pointer",
+                whiteSpace: "nowrap",
               }}
             >
               Chọn tất cả
@@ -288,42 +436,53 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
               onClick={deselectAll}
               disabled={selectedPages.length === 0}
               style={{
+                height: "var(--wb-btn-h, 32px)",
                 background: "#f1f5f9",
                 border: "1px solid #cbd5e1",
-                borderRadius: 6,
-                padding: "4px 10px",
-                fontSize: 12,
+                borderRadius: "var(--wb-radius-sm, 8px)",
+                padding: "0 11px",
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 fontWeight: 600,
                 color: selectedPages.length === 0 ? "#94a3b8" : "#334155",
                 cursor: selectedPages.length === 0 ? "not-allowed" : "pointer",
+                whiteSpace: "nowrap",
               }}
             >
               Bỏ chọn
             </button>
             {selectedPages.length > 0 && (
-              <span style={{ fontSize: 12, color: "#2563eb", fontWeight: 600 }}>
+              <span
+                style={{
+                  fontSize: "var(--wb-font-sm, 12.5px)",
+                  color: "#2563eb",
+                  fontWeight: 600,
+                  whiteSpace: "nowrap",
+                }}
+              >
                 Đã chọn: {selectedPages.length} trang
               </span>
             )}
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div className="wb-pm-toolbar-group">
             <button
               type="button"
               onClick={handleDuplicateSelected}
               disabled={selectedPages.length === 0}
               style={{
+                height: "var(--wb-btn-h, 32px)",
                 background: selectedPages.length === 0 ? "#f1f5f9" : "#0284c7",
                 border: "none",
                 color: selectedPages.length === 0 ? "#94a3b8" : "#ffffff",
-                borderRadius: 6,
-                padding: "6px 12px",
-                fontSize: 12,
+                borderRadius: "var(--wb-radius-sm, 8px)",
+                padding: "0 12px",
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 fontWeight: 600,
                 cursor: selectedPages.length === 0 ? "not-allowed" : "pointer",
-                display: "flex",
+                display: "inline-flex",
                 alignItems: "center",
-                gap: 4,
+                gap: 5,
+                whiteSpace: "nowrap",
               }}
             >
               <span>📋</span>
@@ -335,38 +494,43 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
               onClick={handleDeleteSelected}
               disabled={selectedPages.length === 0}
               style={{
+                height: "var(--wb-btn-h, 32px)",
                 background: selectedPages.length === 0 ? "#f1f5f9" : "#ef4444",
                 border: "none",
                 color: selectedPages.length === 0 ? "#94a3b8" : "#ffffff",
-                borderRadius: 6,
-                padding: "6px 12px",
-                fontSize: 12,
+                borderRadius: "var(--wb-radius-sm, 8px)",
+                padding: "0 12px",
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 fontWeight: 600,
                 cursor: selectedPages.length === 0 ? "not-allowed" : "pointer",
-                display: "flex",
+                display: "inline-flex",
                 alignItems: "center",
-                gap: 4,
+                gap: 5,
+                whiteSpace: "nowrap",
               }}
             >
               <span>🗑️</span>
-              <span>Xóa các trang đã chọn ({selectedPages.length})</span>
+              <span>Xóa ({selectedPages.length})</span>
             </button>
 
             <button
               type="button"
+              className="wb-pm-primary-btn"
               onClick={() => addYjsPage(doc)}
               style={{
+                height: "var(--wb-btn-h, 32px)",
                 background: "#2563eb",
                 border: "none",
                 color: "#ffffff",
-                borderRadius: 6,
-                padding: "6px 12px",
-                fontSize: 12,
+                borderRadius: "var(--wb-radius-sm, 8px)",
+                padding: "0 12px",
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 fontWeight: 600,
                 cursor: "pointer",
-                display: "flex",
+                display: "inline-flex",
                 alignItems: "center",
-                gap: 4,
+                gap: 5,
+                whiteSpace: "nowrap",
               }}
             >
               <span>+</span>
@@ -376,86 +540,133 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
         </div>
 
         {/* Pages Grid */}
-        <div
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: 20,
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))",
-            gap: 16,
-            background: "#f1f5f9",
-          }}
-        >
+        <div className="wb-pm-grid">
           {pages.map((p) => {
             const isCur = p === currentPage;
             const isSel = selectedPages.includes(p);
             return (
               <div
                 key={p}
+                className="wb-pm-card"
                 onClick={() => toggleSelectPage(p)}
                 style={{
                   background: "#ffffff",
-                  borderRadius: 8,
+                  borderRadius: "var(--wb-radius-md, 12px)",
                   border: isSel
                     ? "2.5px solid #2563eb"
                     : isCur
                       ? "2px solid #0284c7"
                       : "1px solid #cbd5e1",
-                  padding: 8,
+                  padding: "var(--wb-gap-sm, 6px) var(--wb-gap-md, 10px) var(--wb-gap-md, 10px)",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   cursor: "pointer",
                   position: "relative",
+                  boxSizing: "border-box",
+                  minWidth: 0,
                   boxShadow: isSel
                     ? "0 0 0 3px rgba(37,99,235,0.2), 0 4px 12px rgba(15,23,42,0.12)"
                     : "0 2px 6px rgba(15,23,42,0.06)",
                   transition: "all 140ms ease",
                 }}
               >
-                {/* Top bar on card: Checkbox & Page Number */}
+                {/* Top bar on card: Checkbox, Page Number & Delete button */}
                 <div
                   style={{
                     width: "100%",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "space-between",
-                    marginBottom: 6,
+                    gap: 4,
+                    marginBottom: "var(--wb-gap-sm, 6px)",
+                    minHeight: 24,
                   }}
                 >
-                  <input
-                    type="checkbox"
-                    checked={isSel}
-                    onChange={(e) => {
-                      e.stopPropagation();
-                      toggleSelectPage(p);
-                    }}
-                    style={{ cursor: "pointer", width: 15, height: 15 }}
-                  />
-                  <span
+                  <div
                     style={{
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: isCur ? "#0284c7" : "#475569",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 5,
+                      minWidth: 0,
+                      flex: 1,
                     }}
                   >
-                    Trang {p} {isCur ? "★" : ""}
-                  </span>
+                    <input
+                      type="checkbox"
+                      checked={isSel}
+                      onChange={(e) => {
+                        e.stopPropagation();
+                        toggleSelectPage(p);
+                      }}
+                      aria-label={`Chọn trang ${p}`}
+                      style={{
+                        cursor: "pointer",
+                        width: 16,
+                        height: 16,
+                        flexShrink: 0,
+                        accentColor: "#2563eb",
+                      }}
+                    />
+                    <span
+                      style={{
+                        fontSize: "var(--wb-font-xs, 11px)",
+                        fontWeight: 700,
+                        color: isCur ? "#0284c7" : "#475569",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      Trang {p} {isCur ? "★" : ""}
+                    </span>
+                  </div>
+
+                  {totalPages > 1 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (window.confirm(`Xoá trang ${p}?`)) {
+                          deleteYjsPages(doc, [p]);
+                        }
+                      }}
+                      title={`Xóa trang ${p}`}
+                      aria-label={`Xóa trang ${p}`}
+                      style={{
+                        background: "rgba(239,68,68,0.14)",
+                        color: "#dc2626",
+                        border: "none",
+                        borderRadius: 999,
+                        width: 22,
+                        height: 22,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: 10,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        flexShrink: 0,
+                      }}
+                    >
+                      ✕
+                    </button>
+                  )}
                 </div>
 
                 {/* Sheet preview representation */}
                 <div
                   style={{
                     width: "100%",
-                    height: 120,
-                    borderRadius: 4,
+                    height: 116,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     background: "#ffffff",
                     border: "1px solid #e2e8f0",
                     position: "relative",
                     overflow: "hidden",
                     display: "flex",
                     flexDirection: "column",
+                    boxSizing: "border-box",
                   }}
                 >
                   <div
@@ -499,15 +710,16 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                     title="Chuyển đến trang này"
                     style={{
                       position: "absolute",
-                      bottom: 4,
-                      left: 4,
-                      right: 4,
-                      background: isCur ? "#0284c7" : "rgba(15,23,42,0.85)",
+                      bottom: 5,
+                      left: 5,
+                      right: 5,
+                      minHeight: "var(--wb-btn-h-sm, 26px)",
+                      background: isCur ? "#0284c7" : "rgba(15,23,42,0.86)",
                       color: "#ffffff",
                       border: "none",
-                      borderRadius: 4,
-                      padding: "4px 0",
-                      fontSize: 11,
+                      borderRadius: 6,
+                      padding: "0 4px",
+                      fontSize: "var(--wb-font-xs, 11px)",
                       fontWeight: 600,
                       cursor: "pointer",
                       textAlign: "center",
@@ -516,67 +728,34 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                     {isCur ? "Đang mở" : "Mở trang"}
                   </button>
                 </div>
-
-                {/* Delete single page button */}
-                {totalPages > 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (window.confirm(`Xoá trang ${p}?`)) {
-                        deleteYjsPages(doc, [p]);
-                      }
-                    }}
-                    title={`Xóa trang ${p}`}
-                    style={{
-                      position: "absolute",
-                      top: 6,
-                      right: 6,
-                      background: "rgba(239,68,68,0.15)",
-                      color: "#dc2626",
-                      border: "none",
-                      borderRadius: 999,
-                      width: 18,
-                      height: 18,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: 10,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    ✕
-                  </button>
-                )}
               </div>
             );
           })}
         </div>
 
         {/* Footer */}
-        <div
-          style={{
-            padding: "10px 20px",
-            borderTop: "1px solid #e2e8f0",
-            background: "#f8fafc",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <span style={{ fontSize: 12, color: "#64748b" }}>
+        <div className="wb-pm-footer">
+          <span
+            className="wb-pm-footer-tip"
+            style={{
+              fontSize: "var(--wb-font-sm, 12.5px)",
+              lineHeight: 1.4,
+              color: "#64748b",
+            }}
+          >
             Mẹo: Nhấn chọn nhiều trang để xóa hoặc nhân đôi cùng một lúc.
           </span>
           <button
             type="button"
+            className="wb-pm-primary-btn"
             onClick={onClose}
             style={{
-              padding: "6px 16px",
-              borderRadius: 6,
+              height: "var(--wb-btn-h, 32px)",
+              padding: "0 16px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #cbd5e1",
               background: "#ffffff",
-              fontSize: 13,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontWeight: 600,
               color: "#334155",
               cursor: "pointer",

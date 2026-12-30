@@ -185,21 +185,40 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 12,
-        fontFamily: "system-ui, -apple-system, sans-serif",
+        padding: 8,
+        fontFamily:
+          'var(--font-sans, "Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif)',
       }}
     >
       <style>{`
         .fg-modal-card {
-          width: min(1140px, 100%);
-          max-height: min(94vh, 840px);
+          width: min(1140px, calc(100vw - 16px));
+          max-width: min(calc(100vw - 16px), min(1140px, var(--wb-container-max, 1360px)));
+          max-height: min(calc(100dvh - 24px), 840px);
+          box-sizing: border-box;
           background: #ffffff;
-          border-radius: 18px;
+          border-radius: var(--wb-radius-lg, 16px);
           box-shadow: 0 24px 64px rgba(15, 23, 42, 0.34);
           border: 1px solid #e2e8f0;
           display: flex;
           flex-direction: column;
           overflow: hidden;
+        }
+        .fg-header {
+          padding: var(--wb-card-pad, 12px) var(--wb-panel-pad, 18px);
+          border-bottom: 1px solid #e2e8f0;
+          background: linear-gradient(135deg, #eef2ff 0%, #f0fdfa 55%, #fdf2f8 100%);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--wb-gap-md, 10px);
+          flex-wrap: wrap;
+        }
+        .fg-header-actions {
+          display: flex;
+          align-items: center;
+          gap: var(--wb-gap-sm, 6px);
+          flex-wrap: wrap;
         }
         .fg-body-split {
           flex: 1;
@@ -209,31 +228,46 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
           overflow: hidden;
         }
         .fg-nav-rail {
-          width: 280px;
+          width: 268px;
           flex-shrink: 0;
           background: #f8fafc;
           border-right: 1px solid #e2e8f0;
-          padding: 10px;
+          padding: var(--wb-card-pad, 10px);
           overflow-y: auto;
           display: flex;
           flex-direction: column;
           gap: 5px;
+          box-sizing: border-box;
+        }
+        .fg-nav-search {
+          width: 100%;
+          min-height: var(--wb-btn-h-sm, 30px);
+          padding: 0 9px;
+          border-radius: var(--wb-radius-sm, 8px);
+          border: 1px solid #cbd5e1;
+          font-size: var(--wb-font-sm, 12.5px);
+          margin-bottom: 4px;
+          outline: none;
+          background: #ffffff;
+          box-sizing: border-box;
         }
         .fg-nav-btn {
           width: 100%;
+          min-height: var(--wb-btn-h, 34px);
           display: flex;
           align-items: center;
           gap: 8px;
-          padding: 7px 9px;
-          border-radius: 10px;
+          padding: 6px 9px;
+          border-radius: var(--wb-radius-sm, 10px);
           border: 1px solid transparent;
           background: transparent;
           color: #334155;
-          font-size: 12px;
+          font-size: var(--wb-font-sm, 12.5px);
           font-weight: 600;
           text-align: left;
           cursor: pointer;
           transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+          box-sizing: border-box;
         }
         .fg-nav-btn:hover {
           background: #eef2ff;
@@ -247,11 +281,12 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
           flex: 1;
           min-width: 0;
           overflow-y: auto;
-          padding: 16px 20px;
+          padding: var(--wb-panel-pad, 16px) var(--wb-panel-pad, 20px);
           display: flex;
           flex-direction: column;
-          gap: 13px;
+          gap: var(--wb-gap-lg, 13px);
           background: #ffffff;
+          box-sizing: border-box;
         }
         .fg-content-pane > * {
           flex-shrink: 0;
@@ -261,7 +296,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
           margin: 0 auto;
           flex-shrink: 0;
           aspect-ratio: 16 / 10;
-          border-radius: 12px;
+          border-radius: var(--wb-radius-md, 12px);
           overflow: hidden;
           background: #f8fafc;
           border: 1px solid #cbd5e1;
@@ -279,17 +314,46 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
         .fg-two-col {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 10px;
+          gap: var(--wb-gap-md, 10px);
         }
         .fg-highlights-grid {
           display: grid;
           grid-template-columns: repeat(2, minmax(0, 1fr));
-          gap: 8px;
+          gap: var(--wb-gap-sm, 8px);
+        }
+        .fg-catalog-grid {
+          flex: 1;
+          min-height: 0;
+          overflow-y: auto;
+          padding: var(--wb-card-pad, 14px);
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+          gap: var(--wb-gap-md, 10px);
+          align-content: start;
+          box-sizing: border-box;
+        }
+        .fg-footer {
+          padding: var(--wb-gap-md, 10px) var(--wb-panel-pad, 16px);
+          border-top: 1px solid #e2e8f0;
+          background: #f8fafc;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--wb-gap-md, 10px);
+          flex-wrap: wrap;
+        }
+        @media (max-width: 1024px) {
+          .fg-nav-rail {
+            width: 224px;
+          }
+          .fg-catalog-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
         }
         @media (max-width: 820px) {
           .fg-modal-card {
-            max-height: 95vh;
-            border-radius: 14px;
+            max-height: calc(100dvh - 24px);
+            border-radius: var(--wb-radius-lg, 14px);
           }
           .fg-body-split {
             flex-direction: column;
@@ -299,88 +363,147 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
             max-height: 112px;
             flex-shrink: 0;
             flex-direction: row;
+            align-items: center;
             overflow-x: auto;
             overflow-y: hidden;
             border-right: none;
             border-bottom: 1px solid #e2e8f0;
             padding: 8px 10px;
             gap: 6px;
+            -webkit-overflow-scrolling: touch;
+          }
+          .fg-nav-rail::-webkit-scrollbar {
+            display: none;
+          }
+          .fg-nav-search {
+            width: 150px;
+            min-width: 150px;
+            flex-shrink: 0;
+            margin-bottom: 0;
           }
           .fg-nav-btn {
             width: auto;
             white-space: nowrap;
             flex-shrink: 0;
-            padding: 6px 10px;
-            font-size: 12px;
+            padding: 0 10px;
             border: 1px solid #e2e8f0;
             background: #ffffff;
           }
           .fg-content-pane {
-            padding: 12px 14px;
-            gap: 10px;
+            padding: var(--wb-card-pad, 12px);
+            gap: var(--wb-gap-md, 10px);
           }
           .fg-two-col,
-          .fg-highlights-grid {
+          .fg-highlights-grid,
+          .fg-catalog-grid {
             grid-template-columns: 1fr;
+          }
+        }
+        @media (max-width: 640px) {
+          .fg-header-actions {
+            width: 100%;
+          }
+          .fg-header-actions > button {
+            font-size: var(--wb-font-xs, 11.5px) !important;
+          }
+          .fg-content-pane {
+            font-size: var(--wb-font-md, 14px);
+          }
+          .fg-content-pane pre,
+          .fg-content-pane table,
+          .fg-catalog-grid pre,
+          .fg-catalog-grid table {
+            overflow-x: auto;
+            max-width: 100%;
+          }
+          .fg-content-pane code,
+          .fg-catalog-grid code {
+            overflow-wrap: anywhere;
+          }
+          .fg-footer [data-testid="feature-guide-next"] {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .fg-header {
+            padding: 8px 10px;
+            gap: 6px;
+          }
+          .fg-header-actions > button {
+            padding: 0 8px !important;
+          }
+          .fg-content-pane {
+            padding: 10px;
+          }
+          .fg-footer {
+            padding: 8px 10px;
+          }
+        }
+        @media (max-height: 780px) {
+          .fg-header {
+            padding: 7px 14px;
+            gap: 6px;
+          }
+          .fg-footer {
+            padding: 7px 14px;
+            gap: 6px;
+          }
+          .fg-content-pane {
+            padding: 10px 16px;
+            gap: 10px;
+          }
+          .fg-media-shell {
+            max-height: 46dvh;
           }
         }
       `}</style>
 
       <div className="fg-modal-card" role="dialog" aria-modal="true" aria-label="Cẩm nang Hướng dẫn PhysBoard">
         {/* Header */}
-        <div
-          style={{
-            padding: "11px 16px",
-            borderBottom: "1px solid #e2e8f0",
-            background: "linear-gradient(135deg, #eef2ff 0%, #f0fdfa 55%, #fdf2f8 100%)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+        <div className="fg-header">
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-md, 10px)", minWidth: 0, flex: "1 1 220px" }}>
             <span
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 10,
+                width: "var(--wb-btn-h-lg, 36px)",
+                height: "var(--wb-btn-h-lg, 36px)",
+                borderRadius: "var(--wb-radius-md, 10px)",
                 background: "#ffffff",
                 border: "1px solid #c7d2fe",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: 18,
+                fontSize: "var(--wb-icon-md, 18px)",
                 flexShrink: 0,
               }}
             >
               🎓
             </span>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#1e1b4b", lineHeight: 1.2 }}>
+              <div style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 800, color: "#1e1b4b", lineHeight: 1.25 }}>
                 Cẩm nang PhysBoard — Toàn bộ Tính năng Dạy học
               </div>
-              <div style={{ fontSize: 11.5, color: "#475569", marginTop: 1 }}>
+              <div style={{ fontSize: "var(--wb-font-xs, 11.5px)", color: "#475569", marginTop: 2, lineHeight: 1.35 }}>
                 {total} chuyên đề minh hoạ ①②③ &bull; {COMPLETE_FEATURE_CATALOG.length} nhóm chức năng tra cứu chi tiết &bull; Zalo hỗ trợ {SUPPORT_INFO.zaloDisplay}
               </div>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 7, flexWrap: "wrap" }}>
+          <div className="fg-header-actions">
             <button
               type="button"
               data-testid="guide-tab-chapters"
               onClick={() => setMode("chapters")}
               style={{
-                padding: "6px 11px",
-                borderRadius: 9,
+                minHeight: "var(--wb-btn-h, 32px)",
+                padding: "0 11px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: mode === "chapters" ? "1px solid #2563eb" : "1px solid #cbd5e1",
                 background: mode === "chapters" ? "#2563eb" : "#ffffff",
                 color: mode === "chapters" ? "#ffffff" : "#1e293b",
-                fontSize: 12,
+                fontSize: "var(--wb-font-sm, 12px)",
                 fontWeight: 700,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
               }}
             >
               📚 {total} Chuyên đề
@@ -391,14 +514,16 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
               data-testid="guide-tab-catalog"
               onClick={() => setMode("catalog")}
               style={{
-                padding: "6px 11px",
-                borderRadius: 9,
+                minHeight: "var(--wb-btn-h, 32px)",
+                padding: "0 11px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: mode === "catalog" ? "1px solid #4f46e5" : "1px solid #cbd5e1",
                 background: mode === "catalog" ? "#4f46e5" : "#ffffff",
                 color: mode === "catalog" ? "#ffffff" : "#1e293b",
-                fontSize: 12,
+                fontSize: "var(--wb-font-sm, 12px)",
                 fontWeight: 700,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
               }}
             >
               🔎 Tra cứu 100% Công cụ
@@ -410,15 +535,17 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                 data-testid="guide-open-pdf-btn"
                 onClick={() => onOpenPdfManual()}
                 style={{
-                  padding: "6px 12px",
-                  borderRadius: 9,
+                  minHeight: "var(--wb-btn-h, 32px)",
+                  padding: "0 12px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "none",
                   background: "linear-gradient(135deg, #dc2626 0%, #ea580c 100%)",
                   color: "#ffffff",
-                  fontSize: 12,
+                  fontSize: "var(--wb-font-sm, 12px)",
                   fontWeight: 700,
                   cursor: "pointer",
                   boxShadow: "0 2px 8px rgba(220, 38, 38, 0.24)",
+                  whiteSpace: "nowrap",
                 }}
               >
                 📄 Đọc / Tải Sách PDF Cẩm nang
@@ -430,15 +557,16 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
               onClick={handleClose}
               aria-label="Đóng hướng dẫn"
               style={{
-                width: 32,
-                height: 32,
-                borderRadius: 8,
+                width: "var(--wb-btn-h, 32px)",
+                height: "var(--wb-btn-h, 32px)",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #cbd5e1",
                 background: "#ffffff",
                 color: "#475569",
                 fontWeight: 700,
                 cursor: "pointer",
                 flexShrink: 0,
+                marginLeft: "auto",
               }}
             >
               ✕
@@ -452,19 +580,10 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
             <nav className="fg-nav-rail" aria-label="Danh sách 20 chuyên đề hướng dẫn">
               <input
                 type="text"
+                className="fg-nav-search"
                 value={chapterQuery}
                 onChange={(e) => setChapterQuery(e.target.value)}
                 placeholder="Lọc nhanh bài học..."
-                style={{
-                  width: "100%",
-                  padding: "6px 9px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 12,
-                  marginBottom: 4,
-                  outline: "none",
-                  background: "#ffffff",
-                }}
               />
               {filteredChapters.map(({ c: item, idx }) => {
                 const isActive = idx === activeIdx;
@@ -532,11 +651,11 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
             {/* Main Chapter View */}
             <div className="fg-content-pane">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, flexWrap: "wrap" }}>
-                <div style={{ flex: 1, minWidth: 260 }}>
+                <div style={{ flex: 1, minWidth: "min(100%, 240px)" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 4 }}>
                     <span
                       style={{
-                        fontSize: 11,
+                        fontSize: "var(--wb-font-xs, 11px)",
                         fontWeight: 700,
                         padding: "2px 8px",
                         borderRadius: 999,
@@ -547,14 +666,14 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                     >
                       {chapter.badge}
                     </span>
-                    <span style={{ fontSize: 11.5, color: "#64748b", fontWeight: 600 }}>
+                    <span style={{ fontSize: "var(--wb-font-xs, 11.5px)", color: "#64748b", fontWeight: 600 }}>
                       Bài {chapter.stepLabel} / {total} &bull; Chương {chapter.pdfChapterNum} Sách PDF
                     </span>
                   </div>
-                  <h2 style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
+                  <h2 style={{ margin: "0 0 4px", fontSize: "var(--wb-font-xl, 17px)", fontWeight: 800, color: "#0f172a", lineHeight: 1.3 }}>
                     {chapter.title}
                   </h2>
-                  <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: "var(--wb-font-md, 13px)", color: "#475569", lineHeight: 1.55 }}>
                     {chapter.summary}
                   </p>
                 </div>
@@ -565,16 +684,18 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                     data-testid="guide-open-tutorial-board-btn"
                     onClick={() => void onOpenTutorialBoard(chapter.tutorialBoardId!)}
                     style={{
-                      padding: "8px 13px",
-                      borderRadius: 10,
+                      minHeight: "var(--wb-btn-h, 34px)",
+                      padding: "0 13px",
+                      borderRadius: "var(--wb-radius-sm, 10px)",
                       border: "none",
                       background: "linear-gradient(135deg, #059669 0%, #0d9488 100%)",
                       color: "#ffffff",
-                      fontSize: 12.5,
+                      fontSize: "var(--wb-font-sm, 12.5px)",
                       fontWeight: 700,
                       cursor: "pointer",
                       boxShadow: "0 3px 10px rgba(5, 150, 105, 0.25)",
                       flexShrink: 0,
+                      whiteSpace: "nowrap",
                     }}
                   >
                     🧪 Mở bảng thực hành mẫu
@@ -856,7 +977,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                 gap: 8,
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-md, 10px)", flexWrap: "wrap" }}>
                 <input
                   type="text"
                   data-testid="guide-catalog-search"
@@ -864,16 +985,19 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                   onChange={(e) => setCatalogQuery(e.target.value)}
                   placeholder="Tìm mọi công cụ không dấu (vd: thiet dien, bayes, casio, zalo, net dut, oxyz...)"
                   style={{
-                    flex: "1 1 280px",
-                    padding: "8px 12px",
-                    borderRadius: 10,
+                    flex: "1 1 220px",
+                    minWidth: 0,
+                    minHeight: "var(--wb-btn-h, 36px)",
+                    padding: "0 12px",
+                    borderRadius: "var(--wb-radius-sm, 10px)",
                     border: "1px solid #cbd5e1",
-                    fontSize: 13,
+                    fontSize: "var(--wb-font-md, 13px)",
                     outline: "none",
                     background: "#ffffff",
+                    boxSizing: "border-box",
                   }}
                 />
-                <span style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>
+                <span style={{ fontSize: "var(--wb-font-sm, 12px)", fontWeight: 700, color: "#475569" }}>
                   Hiển thị {filteredCatalog.length} nhóm chức năng + {filteredSubTools.length} lệnh/công cụ chi tiết
                 </span>
               </div>
@@ -919,17 +1043,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
               </div>
             </div>
 
-            <div
-              style={{
-                flex: 1,
-                overflowY: "auto",
-                padding: 14,
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))",
-                gap: 10,
-                alignContent: "start",
-              }}
-            >
+            <div className="fg-catalog-grid">
               {filteredCatalog.map((item) => {
                 const targetIdx = FEATURE_GUIDE_CHAPTERS.findIndex((c) => c.id === item.guideChapterId);
                 return (
@@ -1109,27 +1223,17 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
         )}
 
         {/* Footer Controls */}
-        <div
-          style={{
-            padding: "10px 16px",
-            borderTop: "1px solid #e2e8f0",
-            background: "#f8fafc",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
+        <div className="fg-footer">
           <label
             style={{
               display: "inline-flex",
               alignItems: "center",
               gap: 7,
-              fontSize: 12.5,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               color: "#334155",
               cursor: "pointer",
               userSelect: "none",
+              lineHeight: 1.4,
             }}
           >
             <input
@@ -1137,12 +1241,12 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
               data-testid="feature-guide-dont-show"
               checked={dontShowOnStartup}
               onChange={(e) => setDontShowOnStartup(e.target.checked)}
-              style={{ accentColor: "#2563eb", cursor: "pointer" }}
+              style={{ accentColor: "#2563eb", cursor: "pointer", flexShrink: 0 }}
             />
             <span>Không tự động hiện lại khi mở ứng dụng (luôn mở lại ở nút 🎓 Hướng dẫn)</span>
           </label>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: "auto" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-sm, 8px)", marginLeft: "auto", flexWrap: "wrap" }}>
             {mode === "chapters" && (
               <>
                 <button
@@ -1150,14 +1254,16 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                   disabled={activeIdx === 0}
                   onClick={handlePrev}
                   style={{
-                    padding: "7px 13px",
-                    borderRadius: 9,
+                    minHeight: "var(--wb-btn-h, 34px)",
+                    padding: "0 13px",
+                    borderRadius: "var(--wb-radius-sm, 9px)",
                     border: "1px solid #cbd5e1",
                     background: activeIdx === 0 ? "#f1f5f9" : "#ffffff",
                     color: activeIdx === 0 ? "#94a3b8" : "#1e293b",
-                    fontSize: 12.5,
+                    fontSize: "var(--wb-font-sm, 12.5px)",
                     fontWeight: 700,
                     cursor: activeIdx === 0 ? "not-allowed" : "pointer",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   ← Trước
@@ -1168,18 +1274,20 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                   onClick={handleNext}
                   data-testid="feature-guide-next"
                   style={{
-                    padding: "7px 16px",
-                    borderRadius: 9,
+                    minHeight: "var(--wb-btn-h, 34px)",
+                    padding: "0 16px",
+                    borderRadius: "var(--wb-radius-sm, 9px)",
                     border: "none",
                     background:
                       activeIdx >= total - 1
                         ? "linear-gradient(135deg, #16a34a 0%, #059669 100%)"
                         : "linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)",
                     color: "#ffffff",
-                    fontSize: 12.5,
+                    fontSize: "var(--wb-font-sm, 12.5px)",
                     fontWeight: 700,
                     cursor: "pointer",
                     boxShadow: "0 3px 10px rgba(37, 99, 235, 0.25)",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   {activeIdx >= total - 1 ? "✓ Bắt đầu dạy học" : "Tiếp theo →"}
@@ -1214,7 +1322,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
             onClick={(e) => e.stopPropagation()}
             style={{
               maxWidth: "96vw",
-              maxHeight: "78vh",
+              maxHeight: "78dvh",
               borderRadius: 12,
               background: "#ffffff",
               boxShadow: "0 20px 60px rgba(0,0,0,0.45)",

@@ -182,6 +182,21 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
+  const [isTabletViewport, setIsTabletViewport] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+
+  useEffect(() => {
+    const syncViewport = () => {
+      const w = window.innerWidth;
+      setIsMobileViewport(w < 640);
+      setIsTabletViewport(w >= 640 && w <= 1024);
+      if (w >= 640) setMobileDrawerOpen(false);
+    };
+    syncViewport();
+    window.addEventListener("resize", syncViewport);
+    return () => window.removeEventListener("resize", syncViewport);
+  }, []);
 
   // Default Light Theme per user request
   const [isDarkTheme, setIsDarkTheme] = useState<boolean>(() => {
@@ -728,12 +743,71 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
         color: textPrimary,
         zIndex: 9999,
         display: "flex",
-        padding: 8,
-        gap: 8,
+        padding: isMobileViewport
+          ? "max(6px, var(--sai-top, 0px)) max(6px, var(--sai-right, 0px)) max(6px, var(--sai-bottom, 0px)) max(6px, var(--sai-left, 0px))"
+          : 8,
+        gap: isMobileViewport ? 0 : 8,
+        boxSizing: "border-box",
+        overflow: "hidden",
         fontFamily:
           'var(--font-sans, "Be Vietnam Pro", "Inter", -apple-system, BlinkMacSystemFont, Roboto, sans-serif)',
       }}
     >
+      <style>{`
+        .bm-main-inner {
+          width: 100%;
+          max-width: var(--wb-container-max, 1360px);
+          margin: 0 auto;
+          box-sizing: border-box;
+        }
+        .bm-board-grid {
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+          gap: 16px;
+        }
+        @media (max-width: 1024px) {
+          .bm-board-grid {
+            grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+          }
+        }
+        @media (max-width: 640px) {
+          .bm-board-grid {
+            grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+            gap: 12px;
+          }
+          .bm-dialog-primary-btn {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .bm-board-grid {
+            grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+            gap: 10px;
+          }
+          .bm-header-actions {
+            gap: 4px !important;
+          }
+        }
+        @media (max-height: 780px) {
+          .bm-top-header {
+            min-height: 40px !important;
+            padding: 2px 6px !important;
+          }
+        }
+      `}</style>
+      {/* Mobile Drawer Backdrop */}
+      {isMobileViewport && mobileDrawerOpen && (
+        <div
+          onClick={() => setMobileDrawerOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.45)",
+            backdropFilter: "blur(2px)",
+            zIndex: 60,
+          }}
+        />
+      )}
       {/* Hidden Inputs */}
       <input
         ref={fileInputRef}
@@ -754,19 +828,32 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
         }}
       />
 
-      {/* Left Samsung Notes Style Rounded Sidebar */}
+      {/* Left Samsung Notes Style Rounded Sidebar (slide-over drawer on mobile <640px) */}
       <aside
         style={{
-          width: isSidebarCollapsed ? 56 : 232,
+          position: isMobileViewport ? "fixed" : "relative",
+          top: isMobileViewport ? 0 : undefined,
+          bottom: isMobileViewport ? 0 : undefined,
+          left: isMobileViewport ? 0 : undefined,
+          zIndex: isMobileViewport ? 70 : undefined,
+          width: isMobileViewport
+            ? "min(272px, 84vw)"
+            : isSidebarCollapsed
+            ? 56
+            : isTabletViewport
+            ? 200
+            : 232,
           flexShrink: 0,
           backgroundColor: bgSidebar,
-          borderRadius: 18,
-          display: "flex",
+          borderRadius: isMobileViewport ? "0 18px 18px 0" : "var(--wb-radius-lg, 16px)",
+          boxShadow: isMobileViewport && mobileDrawerOpen ? "0 16px 48px rgba(15, 23, 42, 0.28)" : "none",
+          display: isMobileViewport && !mobileDrawerOpen ? "none" : "flex",
           flexDirection: "column",
-          padding: isSidebarCollapsed ? "10px 6px" : "10px 10px",
-          gap: 6,
+          padding: isSidebarCollapsed && !isMobileViewport ? "10px 6px" : "10px 10px",
+          gap: "var(--wb-gap-sm, 6px)",
           transition: "width 0.18s ease",
           overflow: "hidden",
+          boxSizing: "border-box",
         }}
       >
         {/* Top Row: Menu + Settings + Theme */}
@@ -774,18 +861,22 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
           style={{
             display: "flex",
             alignItems: "center",
-            justifyContent: isSidebarCollapsed ? "center" : "space-between",
+            justifyContent: isSidebarCollapsed && !isMobileViewport ? "center" : "space-between",
             padding: "2px 4px 8px",
           }}
         >
           <button
             type="button"
-            onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-            title="Thu gọn / Mở rộng danh mục"
+            onClick={() =>
+              isMobileViewport
+                ? setMobileDrawerOpen(false)
+                : setIsSidebarCollapsed(!isSidebarCollapsed)
+            }
+            title={isMobileViewport ? "Đóng danh mục" : "Thu gọn / Mở rộng danh mục"}
             style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
+              width: "var(--wb-btn-h, 34px)",
+              height: "var(--wb-btn-h, 34px)",
+              borderRadius: "var(--wb-radius-sm, 10px)",
               border: "none",
               background: "transparent",
               color: textPrimary,
@@ -795,7 +886,7 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
               justifyContent: "center",
             }}
           >
-            <Menu size={19} />
+            {isMobileViewport ? <X size={19} /> : <Menu size={19} />}
           </button>
 
           {!isSidebarCollapsed && (
@@ -1089,10 +1180,11 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                           display: "flex",
                           alignItems: "center",
                           justifyContent: "space-between",
-                          gap: 8,
-                          marginLeft: depth * 20,
-                          padding: "10px 12px",
-                          borderRadius: 12,
+                          flexWrap: "wrap",
+                          gap: "var(--wb-gap-sm, 8px)",
+                          marginLeft: isMobileViewport ? Math.min(depth * 12, 36) : depth * 20,
+                          padding: "var(--wb-card-pad, 10px) 12px",
+                          borderRadius: "var(--wb-radius-md, 12px)",
                           background: bgCard,
                           border: `1px solid ${borderCol}`,
                         }}
@@ -1100,12 +1192,12 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                         <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                           <Folder size={17} color={fColor} />
                           <div style={{ minWidth: 0 }}>
-                            <div style={{ fontSize: 13.5, fontWeight: 600, color: textPrimary }}>
+                            <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 600, color: textPrimary }}>
                               {f.name}
                             </div>
                           </div>
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
                           <span style={{ fontSize: 12, color: textSecondary, marginRight: 4 }}>
                             {count} bảng
                           </span>
@@ -1237,6 +1329,7 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
           <>
             {/* Top Main Header Bar (Breadcrumb Pill + Quick Actions + 3-Dots Menu) */}
             <header
+              className="bm-top-header bm-main-inner"
               style={{
                 minHeight: 46,
                 display: "flex",
@@ -1301,17 +1394,41 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                 </div>
               ) : (
                 <>
+                  {/* Mobile Drawer Trigger */}
+                  {isMobileViewport && (
+                    <button
+                      type="button"
+                      onClick={() => setMobileDrawerOpen(true)}
+                      aria-label="Mở danh mục thư mục"
+                      style={{
+                        width: "var(--wb-btn-h, 36px)",
+                        height: "var(--wb-btn-h, 36px)",
+                        borderRadius: 999,
+                        border: "none",
+                        background: bgPill,
+                        color: textPrimary,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <Menu size={18} />
+                    </button>
+                  )}
+
                   {/* Breadcrumb Pill */}
                   <div
                     style={{
-                      flex: "1 1 200px",
+                      flex: isMobileViewport ? "1 1 120px" : "1 1 200px",
                       minWidth: 0,
                       display: "flex",
                       alignItems: "center",
                       gap: 6,
                       background: bgPill,
                       borderRadius: 999,
-                      padding: "6px 14px",
+                      padding: isMobileViewport ? "6px 10px" : "6px 14px",
                       overflowX: "auto",
                     }}
                   >
@@ -1393,7 +1510,7 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                   </div>
 
                   {/* Action Buttons */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+                  <div className="bm-header-actions" style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0, flexWrap: "wrap" }}>
                     {backupMsg && (
                       <span
                         style={{
@@ -1410,44 +1527,46 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                       type="button"
                       onClick={() => fileInputRef.current?.click()}
                       style={{
-                        height: 34,
-                        padding: "0 12px",
+                        minHeight: "var(--wb-btn-h, 34px)",
+                        padding: isMobileViewport ? "0 10px" : "0 12px",
                         borderRadius: 999,
                         border: `1px solid ${borderCol}`,
                         background: bgCard,
                         color: textPrimary,
-                        fontSize: 12.5,
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         fontWeight: 600,
                         cursor: "pointer",
                         display: "inline-flex",
                         alignItems: "center",
-                        gap: 6,
+                        gap: 5,
+                        whiteSpace: "nowrap",
                       }}
                     >
                       <FileUp size={15} color="#0284c7" />
-                      <span>Chèn PDF</span>
+                      <span>{isMobileViewport ? "PDF" : "Chèn PDF"}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={handleCreateNewBoard}
                       style={{
-                        height: 34,
-                        padding: "0 14px",
+                        minHeight: "var(--wb-btn-h, 34px)",
+                        padding: isMobileViewport ? "0 11px" : "0 14px",
                         borderRadius: 999,
                         border: "none",
                         background: accentBlue,
                         color: "#ffffff",
-                        fontSize: 12.5,
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         fontWeight: 700,
                         cursor: "pointer",
                         display: "inline-flex",
                         alignItems: "center",
                         gap: 5,
+                        whiteSpace: "nowrap",
                       }}
                     >
                       <Plus size={15} />
-                      <span>Tạo bảng mới</span>
+                      <span>{isMobileViewport ? "Tạo mới" : "Tạo bảng mới"}</span>
                     </button>
 
                     <button
@@ -1721,6 +1840,7 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
 
             {/* Main Scrollable Grid / List */}
             <div style={{ flex: 1, overflowY: "auto", padding: "10px 10px 84px" }}>
+              <div className="bm-main-inner">
               {/* Subfolder Strip (Samsung Notes style colored folder cards) */}
               {visibleSubfolders.length > 0 && (
                 <div
@@ -1886,13 +2006,7 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                 </div>
               ) : (
                 /* Samsung Notes Portrait 3:4 Card Grid */
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fill, minmax(128px, 1fr))",
-                    gap: 16,
-                  }}
-                >
+                <div className="bm-board-grid">
                   {filteredBoards.map((b) => {
                     const isSelected = selectedIds.includes(b.id);
                     const isCurrent = b.id === currentRoomId;
@@ -2067,6 +2181,7 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                   })}
                 </div>
               )}
+              </div>
             </div>
 
             {/* Bottom Multi-Select Action Bar (Image 8 style) OR Floating Create New FAB */}
@@ -2074,18 +2189,22 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
               <div
                 style={{
                   position: "absolute",
-                  bottom: 16,
+                  bottom: "max(14px, var(--sai-bottom, 0px))",
                   left: "50%",
                   transform: "translateX(-50%)",
+                  maxWidth: "calc(100% - 16px)",
+                  overflowX: "auto",
+                  boxSizing: "border-box",
                   background: isDarkTheme ? "#222731" : "#ffffff",
                   border: `1px solid ${borderCol}`,
                   borderRadius: 999,
                   boxShadow: "0 12px 32px rgba(15, 23, 42, 0.2)",
-                  padding: "6px 14px",
+                  padding: isMobileViewport ? "6px 12px" : "6px 16px",
                   display: "flex",
                   alignItems: "center",
-                  gap: 14,
+                  gap: isMobileViewport ? 10 : 14,
                   zIndex: 40,
+                  WebkitOverflowScrolling: "touch",
                 }}
               >
                 {activeSection === "trash" ? (
@@ -2354,15 +2473,19 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
         >
           <div
             style={{
-              width: "min(340px, 100%)",
+              width: "min(360px, calc(100vw - 16px))",
+              maxWidth: "min(calc(100vw - 16px), 360px)",
+              maxHeight: "min(calc(100dvh - 24px), 640px)",
+              overflowY: "auto",
+              boxSizing: "border-box",
               background: bgCard,
               color: textPrimary,
-              borderRadius: 18,
+              borderRadius: "var(--wb-radius-lg, 16px)",
               border: `1px solid ${borderCol}`,
-              padding: 16,
+              padding: "var(--wb-panel-pad, 16px)",
               display: "flex",
               flexDirection: "column",
-              gap: 8,
+              gap: "var(--wb-gap-sm, 8px)",
             }}
           >
             <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>
@@ -2433,15 +2556,19 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
         >
           <div
             style={{
-              width: "min(340px, 100%)",
+              width: "min(360px, calc(100vw - 16px))",
+              maxWidth: "min(calc(100vw - 16px), 360px)",
+              maxHeight: "min(calc(100dvh - 24px), 640px)",
+              overflowY: "auto",
+              boxSizing: "border-box",
               background: bgCard,
               color: textPrimary,
-              borderRadius: 18,
+              borderRadius: "var(--wb-radius-lg, 16px)",
               border: `1px solid ${borderCol}`,
-              padding: 18,
+              padding: "var(--wb-panel-pad, 18px)",
               display: "flex",
               flexDirection: "column",
-              gap: 12,
+              gap: "var(--wb-gap-md, 12px)",
             }}
           >
             <div style={{ fontSize: 15.5, fontWeight: 700 }}>Tạo thư mục mới</div>
@@ -2525,6 +2652,7 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
               </button>
               <button
                 type="button"
+                className="bm-dialog-primary-btn"
                 onClick={handleCreateFolderSubmit}
                 style={{
                   padding: "8px 16px",

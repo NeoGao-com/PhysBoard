@@ -779,43 +779,178 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 16,
+        padding: 8,
         fontFamily:
-          "'Be Vietnam Pro', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+          'var(--font-sans, "Be Vietnam Pro", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif)',
         WebkitFontSmoothing: "antialiased",
       }}
     >
-      <div
-        style={{
-          width: "min(980px, 100%)",
-          maxHeight: "91vh",
-          background: "#ffffff",
-          borderRadius: 16,
-          boxShadow:
-            "0 24px 64px -12px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.06)",
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-        }}
-      >
+      <style>{`
+        .qc-modal-card {
+          width: min(980px, calc(100vw - 16px));
+          max-width: min(calc(100vw - 16px), min(980px, var(--wb-container-max, 1360px)));
+          max-height: min(calc(100dvh - 24px), 920px);
+          box-sizing: border-box;
+          background: #ffffff;
+          border-radius: var(--wb-radius-lg, 16px);
+          box-shadow: 0 24px 64px -12px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(15, 23, 42, 0.06);
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+        .qc-header {
+          padding: var(--wb-card-pad, 12px) var(--wb-panel-pad, 18px);
+          border-bottom: 1px solid #f1f5f9;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--wb-gap-md, 10px);
+          flex-wrap: wrap;
+          background: #ffffff;
+        }
+        .qc-header-actions {
+          display: flex;
+          align-items: center;
+          gap: var(--wb-gap-sm, 8px);
+          flex-shrink: 0;
+          flex-wrap: wrap;
+        }
+        .qc-action-bar {
+          padding: var(--wb-gap-sm, 8px) var(--wb-panel-pad, 18px);
+          border-bottom: 1px solid #e2e8f0;
+          background: #f8fafc;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 8px);
+        }
+        .qc-action-group {
+          display: flex;
+          align-items: center;
+          gap: var(--wb-gap-sm, 8px);
+          flex-wrap: wrap;
+        }
+        .qc-action-group-right {
+          display: flex;
+          align-items: center;
+          gap: var(--wb-gap-sm, 8px);
+          flex-wrap: wrap;
+          margin-left: auto;
+        }
+        .qc-batch-grid {
+          width: 100%;
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+          gap: var(--wb-gap-md, 12px);
+          align-items: start;
+        }
+        .qc-dropzone {
+          border: 1.5px dashed #cbd5e1;
+          border-radius: var(--wb-radius-lg, 16px);
+          background: #ffffff;
+          padding: 36px 28px;
+          text-align: center;
+          max-width: 460px;
+          width: 100%;
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: var(--wb-gap-md, 12px);
+          cursor: pointer;
+          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+        }
+        .qc-preview-img {
+          display: block;
+          max-width: 100%;
+          max-height: 56dvh;
+          width: auto;
+          height: auto;
+          pointer-events: none;
+        }
+        .qc-footer {
+          padding: var(--wb-gap-md, 10px) var(--wb-panel-pad, 18px);
+          border-top: 1px solid #e2e8f0;
+          background: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--wb-gap-md, 10px);
+          flex-wrap: wrap;
+        }
+        @media (max-width: 1024px) {
+          .qc-batch-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+          }
+        }
+        @media (max-width: 640px) {
+          .qc-action-group-right {
+            margin-left: 0;
+            width: 100%;
+          }
+          .qc-batch-grid {
+            grid-template-columns: 1fr;
+          }
+          .qc-dropzone {
+            padding: 24px 16px;
+          }
+          .qc-preview-img {
+            max-height: 48dvh;
+          }
+          .qc-footer {
+            overflow-x: auto;
+          }
+          .qc-commit-btn {
+            width: 100%;
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+            justify-content: center;
+            margin-left: 0 !important;
+          }
+          .qc-primary-cta {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .qc-header,
+          .qc-action-bar,
+          .qc-footer {
+            padding: 8px 10px;
+            gap: 6px;
+          }
+          .qc-header-actions,
+          .qc-action-group,
+          .qc-action-group-right {
+            gap: 4px;
+          }
+          .qc-dropzone {
+            padding: 18px 12px;
+          }
+        }
+        @media (max-height: 780px) {
+          .qc-header {
+            padding: 7px 14px;
+          }
+          .qc-action-bar {
+            padding: 5px 14px;
+          }
+          .qc-footer {
+            padding: 7px 14px;
+          }
+          .qc-preview-img {
+            max-height: 46dvh;
+          }
+        }
+      `}</style>
+      <div className="qc-modal-card">
         {/* Modern 1-Row Header */}
-        <div
-          style={{
-            padding: "12px 18px",
-            borderBottom: "1px solid #f1f5f9",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            background: "#ffffff",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0 }}>
+        <div className="qc-header">
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-md, 10px)", minWidth: 0, flex: "1 1 200px" }}>
             <div
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: 9,
+                width: "var(--wb-btn-h, 34px)",
+                height: "var(--wb-btn-h, 34px)",
+                borderRadius: "var(--wb-radius-sm, 9px)",
                 background: "#eff6ff",
                 border: "1px solid #dbeafe",
                 color: "#2563eb",
@@ -828,13 +963,14 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
               <Scissors size={17} strokeWidth={2.2} />
             </div>
             <div style={{ minWidth: 0 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-sm, 8px)", flexWrap: "wrap" }}>
                 <span
                   style={{
-                    fontSize: 14.5,
+                    fontSize: "var(--wb-font-lg, 14.5px)",
                     fontWeight: 600,
                     color: "#0f172a",
                     letterSpacing: "-0.01em",
+                    lineHeight: 1.3,
                   }}
                 >
                   Cắt câu hỏi từ PDF / Ảnh
@@ -851,9 +987,9 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                       background: "#f8fafc",
                       border: "1px solid #e2e8f0",
                       color: "#475569",
-                      fontSize: 11.5,
+                      fontSize: "var(--wb-font-xs, 11.5px)",
                       fontWeight: 500,
-                      maxWidth: 260,
+                      maxWidth: 240,
                       overflow: "hidden",
                       textOverflow: "ellipsis",
                       whiteSpace: "nowrap",
@@ -867,14 +1003,14 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 )}
               </div>
               {!sourceName && (
-                <div style={{ fontSize: 12, color: "#64748b", marginTop: 1 }}>
+                <div style={{ fontSize: "var(--wb-font-sm, 12px)", color: "#64748b", marginTop: 1, lineHeight: 1.35 }}>
                   Mở file PDF/Ảnh hoặc bấm Ctrl+V dán ảnh chụp, sau đó tách tự động hoặc khoanh tay
                 </div>
               )}
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          <div className="qc-header-actions">
             <button
               type="button"
               data-testid="toggle-crop-sharpen"
@@ -882,13 +1018,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
               onClick={handleToggleSharpenOnCrop}
               title="Tự động khử mờ và làm nét chữ khi cắt câu hỏi đưa lên bảng"
               style={{
-                height: 30,
+                minHeight: "var(--wb-btn-h-sm, 30px)",
                 padding: "0 10px",
-                borderRadius: 8,
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: sharpenOnCrop ? "1px solid #a7f3d0" : "1px solid #e2e8f0",
                 background: sharpenOnCrop ? "#ecfdf5" : "#f8fafc",
                 color: sharpenOnCrop ? "#047857" : "#64748b",
-                fontSize: 12,
+                fontSize: "var(--wb-font-sm, 12px)",
                 fontWeight: 600,
                 cursor: "pointer",
                 display: "inline-flex",
@@ -897,7 +1033,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              <Sparkles size={13} />
+              <Sparkles size={14} />
               <span>{sharpenOnCrop ? "Làm nét đề" : "Giữ ảnh gốc"}</span>
             </button>
             <button
@@ -906,13 +1042,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
               onClick={() => setLockOnInsert((v) => !v)}
               title="Khoá vị trí câu hỏi sau khi chèn để không bị trượt tay khi viết"
               style={{
-                height: 30,
+                minHeight: "var(--wb-btn-h-sm, 30px)",
                 padding: "0 10px",
-                borderRadius: 8,
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: lockOnInsert ? "1px solid #bfdbfe" : "1px solid #e2e8f0",
                 background: lockOnInsert ? "#eff6ff" : "#f8fafc",
                 color: lockOnInsert ? "#1d4ed8" : "#64748b",
-                fontSize: 12,
+                fontSize: "var(--wb-font-sm, 12px)",
                 fontWeight: 600,
                 cursor: "pointer",
                 display: "inline-flex",
@@ -921,7 +1057,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              {lockOnInsert ? <Lock size={13} /> : <Unlock size={13} />}
+              {lockOnInsert ? <Lock size={14} /> : <Unlock size={14} />}
               <span>{lockOnInsert ? "Tự khoá đề" : "Không khoá"}</span>
             </button>
             <button
@@ -929,9 +1065,9 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
               onClick={onClose}
               aria-label="Đóng"
               style={{
-                width: 30,
-                height: 30,
-                borderRadius: 8,
+                width: "var(--wb-btn-h, 30px)",
+                height: "var(--wb-btn-h, 30px)",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #e2e8f0",
                 background: "#ffffff",
                 color: "#64748b",
@@ -939,6 +1075,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexShrink: 0,
               }}
             >
               <X size={16} />
@@ -947,19 +1084,8 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
         </div>
 
         {/* Sleek Single-Row Action Bar */}
-        <div
-          style={{
-            padding: "8px 18px",
-            borderBottom: "1px solid #e2e8f0",
-            background: "#f8fafc",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: 8,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <div className="qc-action-bar">
+          <div className="qc-action-group">
             <input
               ref={fileInputRef}
               type="file"
@@ -976,13 +1102,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
               disabled={loading}
               onClick={() => fileInputRef.current?.click()}
               style={{
-                height: 32,
+                minHeight: "var(--wb-btn-h, 32px)",
                 padding: "0 12px",
-                borderRadius: 8,
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #cbd5e1",
                 background: "#ffffff",
                 color: "#0f172a",
-                fontSize: 12.5,
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 fontWeight: 600,
                 cursor: loading ? "wait" : "pointer",
                 display: "inline-flex",
@@ -992,19 +1118,19 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              {loading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} color="#2563eb" />}
+              {loading ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} color="#2563eb" />}
               <span>{loading ? "Đang nạp..." : "Chọn PDF / Ảnh"}</span>
             </button>
 
             {totalPages > 1 && (
               <div
                 style={{
-                  height: 32,
+                  minHeight: "var(--wb-btn-h, 32px)",
                   display: "inline-flex",
                   alignItems: "center",
                   background: "#ffffff",
                   border: "1px solid #cbd5e1",
-                  borderRadius: 8,
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   padding: "0 2px",
                   boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
                 }}
@@ -1016,8 +1142,8 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                   disabled={loading || pageIdx <= 0}
                   onClick={() => void goToPage(Math.max(0, pageIdx - 1))}
                   style={{
-                    width: 26,
-                    height: 26,
+                    width: "var(--wb-btn-h-sm, 26px)",
+                    height: "var(--wb-btn-h-sm, 26px)",
                     borderRadius: 6,
                     border: "none",
                     background: "transparent",
@@ -1028,7 +1154,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                     justifyContent: "center",
                   }}
                 >
-                  <ChevronLeft size={15} />
+                  <ChevronLeft size={16} />
                 </button>
                 <span
                   style={{
@@ -1036,7 +1162,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                     alignItems: "center",
                     gap: 4,
                     padding: "0 6px",
-                    fontSize: 12,
+                    fontSize: "var(--wb-font-sm, 12px)",
                     fontWeight: 600,
                     color: "#475569",
                     fontVariantNumeric: "tabular-nums",
@@ -1066,13 +1192,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                       }
                     }}
                     style={{
-                      width: 36,
-                      height: 22,
+                      width: 38,
+                      height: 24,
                       borderRadius: 5,
                       border: "1px solid #e2e8f0",
                       background: "#f8fafc",
                       textAlign: "center",
-                      fontSize: 12,
+                      fontSize: "var(--wb-font-sm, 12px)",
                       fontWeight: 600,
                       color: "#0f172a",
                     }}
@@ -1086,8 +1212,8 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                   disabled={loading || pageIdx >= totalPages - 1}
                   onClick={() => void goToPage(Math.min(totalPages - 1, pageIdx + 1))}
                   style={{
-                    width: 26,
-                    height: 26,
+                    width: "var(--wb-btn-h-sm, 26px)",
+                    height: "var(--wb-btn-h-sm, 26px)",
                     borderRadius: 6,
                     border: "none",
                     background: "transparent",
@@ -1098,27 +1224,27 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                     justifyContent: "center",
                   }}
                 >
-                  <ChevronRight size={15} />
+                  <ChevronRight size={16} />
                 </button>
               </div>
             )}
           </div>
 
           {currentPage && (
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginLeft: "auto" }}>
+            <div className="qc-action-group-right">
               <button
                 type="button"
                 data-testid="auto-detect-questions-btn"
                 disabled={loading || detecting}
                 onClick={() => void handleAutoDetect()}
                 style={{
-                  height: 32,
+                  minHeight: "var(--wb-btn-h, 32px)",
                   padding: "0 12px",
-                  borderRadius: 8,
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #1d4ed8",
                   background: "#2563eb",
                   color: "#ffffff",
-                  fontSize: 12.5,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: 600,
                   cursor: loading || detecting ? "wait" : "pointer",
                   display: "inline-flex",
@@ -1129,25 +1255,26 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                   opacity: loading || detecting ? 0.85 : 1,
                 }}
               >
-                {detecting ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                {detecting ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />}
                 <span>{detecting ? "Đang nhận diện..." : "Tự nhận diện trang này"}</span>
               </button>
 
               {totalPages > 1 && (
                 <div
                   style={{
-                    height: 32,
+                    minHeight: "var(--wb-btn-h, 32px)",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 4,
                     padding: "2px 3px 2px 8px",
-                    borderRadius: 8,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     background: "#ffffff",
                     border: "1px solid #cbd5e1",
                     boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+                    flexWrap: "wrap",
                   }}
                 >
-                  <span style={{ fontSize: 11.5, color: "#64748b", fontWeight: 600 }}>Tr.</span>
+                  <span style={{ fontSize: "var(--wb-font-xs, 11.5px)", color: "#64748b", fontWeight: 600 }}>Tr.</span>
                   <input
                     type="number"
                     min={1}
@@ -1158,18 +1285,18 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                       if (!Number.isNaN(n)) setScanFromPage(Math.max(1, Math.min(totalPages, n)));
                     }}
                     style={{
-                      width: 34,
-                      height: 22,
+                      width: 36,
+                      height: 24,
                       borderRadius: 5,
                       border: "1px solid #e2e8f0",
                       background: "#f8fafc",
                       textAlign: "center",
-                      fontSize: 12,
+                      fontSize: "var(--wb-font-sm, 12px)",
                       fontWeight: 600,
                       color: "#0f172a",
                     }}
                   />
-                  <span style={{ fontSize: 11.5, color: "#94a3b8" }}>–</span>
+                  <span style={{ fontSize: "var(--wb-font-xs, 11.5px)", color: "#94a3b8" }}>–</span>
                   <input
                     type="number"
                     min={1}
@@ -1180,13 +1307,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                       if (!Number.isNaN(n)) setScanToPage(Math.max(1, Math.min(totalPages, n)));
                     }}
                     style={{
-                      width: 34,
-                      height: 22,
+                      width: 36,
+                      height: 24,
                       borderRadius: 5,
                       border: "1px solid #e2e8f0",
                       background: "#f8fafc",
                       textAlign: "center",
-                      fontSize: 12,
+                      fontSize: "var(--wb-font-sm, 12px)",
                       fontWeight: 600,
                       color: "#0f172a",
                     }}
@@ -1197,13 +1324,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                     disabled={loading || detecting}
                     onClick={() => void handleMultiPageAutoDetect()}
                     style={{
-                      height: 26,
+                      minHeight: "var(--wb-btn-h-sm, 26px)",
                       padding: "0 10px",
                       borderRadius: 6,
                       border: "none",
                       background: "#0f766e",
                       color: "#ffffff",
-                      fontSize: 12,
+                      fontSize: "var(--wb-font-sm, 12px)",
                       fontWeight: 600,
                       cursor: loading || detecting ? "wait" : "pointer",
                       display: "inline-flex",
@@ -1212,7 +1339,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                       whiteSpace: "nowrap",
                     }}
                   >
-                    <Layers size={13} />
+                    <Layers size={14} />
                     <span>Quét &amp; nối vắt trang</span>
                   </button>
                 </div>
@@ -1229,13 +1356,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                     setDetectInfo(null);
                   }}
                   style={{
-                    height: 32,
+                    minHeight: "var(--wb-btn-h, 32px)",
                     padding: "0 10px",
-                    borderRadius: 8,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     border: "1px solid #e2e8f0",
                     background: "#ffffff",
                     color: "#64748b",
-                    fontSize: 12,
+                    fontSize: "var(--wb-font-sm, 12px)",
                     fontWeight: 600,
                     cursor: "pointer",
                     display: "inline-flex",
@@ -1244,7 +1371,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                     whiteSpace: "nowrap",
                   }}
                 >
-                  <Trash2 size={13} />
+                  <Trash2 size={14} />
                   <span>Xoá khung</span>
                 </button>
               )}
@@ -1256,8 +1383,9 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
         <div
           style={{
             flex: 1,
+            minHeight: 0,
             overflow: "auto",
-            padding: 18,
+            padding: "var(--wb-panel-pad, 16px)",
             backgroundColor: "#f1f5f9",
             backgroundImage: "radial-gradient(#cbd5e1 1px, transparent 1px)",
             backgroundSize: "20px 20px",
@@ -1265,7 +1393,6 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
             flexDirection: "column",
             alignItems: "center",
             justifyContent: currentPage ? "flex-start" : "center",
-            minHeight: 340,
           }}
         >
           {detecting && detectProgress && (
@@ -1348,11 +1475,14 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 background: "#fffbeb",
                 border: "1px solid #fde68a",
                 color: "#92400e",
-                fontSize: 12.5,
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 fontWeight: 600,
                 display: "flex",
                 alignItems: "center",
-                gap: 10,
+                flexWrap: "wrap",
+                gap: "var(--wb-gap-sm, 8px)",
+                maxWidth: "100%",
+                boxSizing: "border-box",
               }}
             >
               <Link2 size={15} />
@@ -1383,13 +1513,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
           {multiPageBatch.length > 0 ? (
             <div
               data-testid="multi-page-batch-list"
-              style={{
-                width: "100%",
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))",
-                gap: 12,
-                alignItems: "start",
-              }}
+              className="qc-batch-grid"
             >
               {multiPageBatch.map((item) => (
                 <div
@@ -1497,20 +1621,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 if (f) handleLoadFile(f);
               }}
               onClick={() => fileInputRef.current?.click()}
-              style={{
-                border: "1.5px dashed #cbd5e1",
-                borderRadius: 16,
-                background: "#ffffff",
-                padding: "40px 32px",
-                textAlign: "center",
-                maxWidth: 460,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 12,
-                cursor: "pointer",
-                boxShadow: "0 4px 16px rgba(15, 23, 42, 0.04)",
-              }}
+              className="qc-dropzone"
             >
               <div
                 style={{
@@ -1575,14 +1686,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 src={currentPage.src}
                 alt={`Trang ${pageIdx + 1}`}
                 draggable={false}
-                style={{
-                  display: "block",
-                  maxWidth: "100%",
-                  maxHeight: "61vh",
-                  width: "auto",
-                  height: "auto",
-                  pointerEvents: "none",
-                }}
+                className="qc-preview-img"
               />
 
               {detectedBoxes.map((box, idx) => {
@@ -1775,22 +1879,11 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
         </div>
 
         {/* Clean SaaS Footer */}
-        <div
-          style={{
-            padding: "10px 18px",
-            borderTop: "1px solid #e2e8f0",
-            background: "#ffffff",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
+        <div className="qc-footer">
           {hasBatchMode ? (
             <>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: "#475569" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-sm, 8px)", flexWrap: "wrap" }}>
+                <span style={{ fontSize: "var(--wb-font-sm, 12px)", fontWeight: 600, color: "#475569" }}>
                   Khoảng cách giữa các câu:
                 </span>
                 <div
@@ -1798,7 +1891,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                     display: "inline-flex",
                     alignItems: "center",
                     padding: 2,
-                    borderRadius: 8,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     background: "#f1f5f9",
                     border: "1px solid #e2e8f0",
                     flexWrap: "wrap",
@@ -1814,12 +1907,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                         data-testid={`crop-gap-preset-${preset.value}`}
                         onClick={() => handleChangeGapWorld(preset.value)}
                         style={{
-                          padding: "4px 9px",
+                          minHeight: "var(--wb-btn-h-sm, 26px)",
+                          padding: "0 9px",
                           borderRadius: 6,
                           border: "none",
                           background: active ? "#ffffff" : "transparent",
                           color: active ? "#0f172a" : "#64748b",
-                          fontSize: 11.5,
+                          fontSize: "var(--wb-font-xs, 11.5px)",
                           fontWeight: 600,
                           cursor: "pointer",
                           boxShadow: active ? "0 1px 2px rgba(15, 23, 42, 0.08)" : "none",
@@ -1845,7 +1939,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                   <span
                     data-testid="crop-gap-value"
                     style={{
-                      fontSize: 11.5,
+                      fontSize: "var(--wb-font-xs, 11.5px)",
                       fontWeight: 700,
                       color: "#1d4ed8",
                       background: "#eff6ff",
@@ -1863,17 +1957,18 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
 
               <button
                 type="button"
+                className="qc-commit-btn"
                 data-testid="commit-batch-crop-btn"
                 disabled={selectedDetectedCount === 0}
                 onClick={() => void handleCommitBatch()}
                 style={{
-                  height: 34,
+                  minHeight: "var(--wb-btn-h, 34px)",
                   padding: "0 16px",
-                  borderRadius: 8,
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "none",
                   background: selectedDetectedCount > 0 ? "#059669" : "#cbd5e1",
                   color: "#ffffff",
-                  fontSize: 12.5,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: 600,
                   cursor: selectedDetectedCount > 0 ? "pointer" : "not-allowed",
                   display: "inline-flex",
@@ -1892,7 +1987,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
             </>
           ) : (
             <>
-              <div style={{ fontSize: 12, color: "#64748b" }}>
+              <div style={{ fontSize: "var(--wb-font-sm, 12px)", color: "#64748b", lineHeight: 1.4 }}>
                 {hasValidCrop
                   ? pendingStitchParts.length > 0
                     ? `Đã chọn phần tiếp nối. Bấm Ghép & ghim để nối với ${pendingStitchParts.length} mảnh trước.`
@@ -1900,20 +1995,20 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                   : "Kéo chuột để khoanh tay 1 câu, hoặc dùng nút Tự nhận diện ở trên."}
               </div>
 
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <div style={{ display: "flex", gap: "var(--wb-gap-sm, 8px)", flexWrap: "wrap" }}>
                 {hasValidCrop && totalPages > 1 && pageIdx < totalPages - 1 && (
                   <button
                     type="button"
                     data-testid="keep-and-stitch-next-btn"
                     onClick={handleKeepForNextPage}
                     style={{
-                      height: 32,
+                      minHeight: "var(--wb-btn-h, 32px)",
                       padding: "0 12px",
-                      borderRadius: 8,
+                      borderRadius: "var(--wb-radius-sm, 8px)",
                       border: "1px solid #fcd34d",
                       background: "#fffbeb",
                       color: "#92400e",
-                      fontSize: 12,
+                      fontSize: "var(--wb-font-sm, 12px)",
                       fontWeight: 600,
                       cursor: "pointer",
                       display: "inline-flex",
@@ -1921,7 +2016,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                       gap: 5,
                     }}
                   >
-                    <Link2 size={13} />
+                    <Link2 size={14} />
                     <span>Giữ &amp; nối trang sau</span>
                   </button>
                 )}
@@ -1930,13 +2025,13 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                   disabled={!hasValidCrop}
                   onClick={() => void handleCommitCrop(false)}
                   style={{
-                    height: 32,
+                    minHeight: "var(--wb-btn-h, 32px)",
                     padding: "0 12px",
-                    borderRadius: 8,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     border: "1px solid #cbd5e1",
                     background: "#ffffff",
                     color: hasValidCrop ? "#0f172a" : "#94a3b8",
-                    fontSize: 12,
+                    fontSize: "var(--wb-font-sm, 12px)",
                     fontWeight: 600,
                     cursor: hasValidCrop ? "pointer" : "not-allowed",
                   }}
@@ -1945,16 +2040,17 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                 </button>
                 <button
                   type="button"
+                  className="qc-primary-cta"
                   disabled={!hasValidCrop}
                   onClick={() => void handleCommitCrop(true)}
                   style={{
-                    height: 32,
+                    minHeight: "var(--wb-btn-h, 32px)",
                     padding: "0 14px",
-                    borderRadius: 8,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     border: "none",
                     background: hasValidCrop ? "#2563eb" : "#cbd5e1",
                     color: "#ffffff",
-                    fontSize: 12,
+                    fontSize: "var(--wb-font-sm, 12px)",
                     fontWeight: 600,
                     cursor: hasValidCrop ? "pointer" : "not-allowed",
                     display: "inline-flex",
@@ -1962,7 +2058,7 @@ export const QuestionCropModal: React.FC<QuestionCropModalProps> = ({
                     gap: 5,
                   }}
                 >
-                  <Scissors size={13} />
+                  <Scissors size={14} />
                   <span>{pendingStitchParts.length > 0 ? "Ghép & ghim lên bảng" : "Cắt & ghim lên bảng"}</span>
                 </button>
               </div>

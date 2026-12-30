@@ -25,6 +25,7 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
   const [zoomPct, setZoomPct] = useState(100);
   const [pageSrc, setPageSrc] = useState<string | null>(null);
   const [renderingPage, setRenderingPage] = useState(false);
+  const [tocOpen, setTocOpen] = useState(false);
 
   const pdfHandleRef = useRef<LazyPdfHandle | null>(null);
   const pdfBlobRef = useRef<Blob | null>(null);
@@ -116,7 +117,11 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        onClose();
+        if (tocOpen) {
+          setTocOpen(false);
+        } else {
+          onClose();
+        }
       } else if (e.key === "ArrowRight" || e.key === "PageDown") {
         e.stopPropagation();
         setCurrentPage((p) => {
@@ -135,7 +140,7 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [open, totalPages, onClose]);
+  }, [open, totalPages, onClose, tocOpen]);
 
   const jumpToPage = useCallback(
     (p: number) => {
@@ -143,6 +148,7 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
       const clamped = Math.max(1, Math.min(totalPages, Math.floor(p)));
       setCurrentPage(clamped);
       setPageInput(String(clamped));
+      setTocOpen(false);
     },
     [totalPages]
   );
@@ -175,7 +181,63 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
     }));
   }, [totalPages]);
 
+  const activeChapterId = useMemo(() => {
+    if (currentPage <= 2) return "__cover__";
+    let matched = chapterEstimatePages[0]?.id ?? "__cover__";
+    for (const ch of chapterEstimatePages) {
+      if (currentPage >= ch.page) matched = ch.id;
+    }
+    return matched;
+  }, [chapterEstimatePages, currentPage]);
+
   if (!open) return null;
+
+  const renderTocItems = () => (
+    <>
+      <button
+        type="button"
+        onClick={() => jumpToPage(1)}
+        style={{
+          textAlign: "left",
+          padding: "8px 10px",
+          borderRadius: "var(--wb-radius-sm, 8px)",
+          border: "none",
+          background: activeChapterId === "__cover__" ? "#eff6ff" : "transparent",
+          color: activeChapterId === "__cover__" ? "#1d4ed8" : "#334155",
+          fontWeight: 700,
+          fontSize: "var(--wb-font-sm, 12.5px)",
+          lineHeight: 1.35,
+          cursor: "pointer",
+        }}
+      >
+        📕 Trang Bìa &amp; Mục lục (1–2)
+      </button>
+      {chapterEstimatePages.map((ch) => {
+        const isActive = activeChapterId === ch.id;
+        return (
+          <button
+            key={ch.id}
+            type="button"
+            onClick={() => jumpToPage(ch.page)}
+            style={{
+              textAlign: "left",
+              padding: "7px 10px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
+              border: "none",
+              background: isActive ? "#eff6ff" : "transparent",
+              color: isActive ? "#1d4ed8" : "#334155",
+              fontWeight: isActive ? 700 : 600,
+              fontSize: "var(--wb-font-xs, 11px)",
+              lineHeight: 1.4,
+              cursor: "pointer",
+            }}
+          >
+            {ch.icon} {ch.title}
+          </button>
+        );
+      })}
+    </>
+  );
 
   return (
     <div
@@ -194,19 +256,149 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 12,
-        fontFamily: "system-ui, -apple-system, sans-serif",
+        padding:
+          "max(12px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px))",
+        boxSizing: "border-box",
+        fontFamily:
+          'var(--font-sans, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif)',
       }}
     >
+      <style>{`
+        .wb-pdf-header {
+          padding: var(--wb-gap-md, 10px) var(--wb-card-pad, 14px);
+          background: #ffffff;
+          border-bottom: 1px solid #e2e8f0;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px) var(--wb-gap-md, 10px);
+          flex-shrink: 0;
+          box-sizing: border-box;
+        }
+        .wb-pdf-title-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: var(--wb-gap-sm, 6px);
+          min-width: 0;
+          flex: 1 1 280px;
+        }
+        .wb-pdf-controls {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: var(--wb-gap-sm, 6px);
+        }
+        .wb-pdf-toc-toggle {
+          display: none;
+        }
+        .wb-pdf-close-mobile {
+          display: none;
+        }
+        .wb-pdf-close-desktop {
+          display: inline-flex;
+        }
+        .wb-pdf-sidebar {
+          width: 260px;
+          flex-shrink: 0;
+          background: #ffffff;
+          border-right: 1px solid #e2e8f0;
+          overflow-y: auto;
+          padding: var(--wb-gap-md, 10px);
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+          box-sizing: border-box;
+        }
+        .wb-pdf-mobile-toc-backdrop {
+          display: none;
+        }
+        @media (max-width: 1024px) {
+          .wb-pdf-sidebar {
+            width: 228px;
+          }
+        }
+        @media (max-width: 767px) {
+          .wb-pdf-subtitle {
+            display: none;
+          }
+          .wb-pdf-title-row {
+            flex: 1 1 100%;
+          }
+          .wb-pdf-controls {
+            width: 100%;
+            justify-content: space-between;
+            gap: 4px;
+          }
+          .wb-pdf-toc-toggle {
+            display: inline-flex;
+          }
+          .wb-pdf-close-mobile {
+            display: inline-flex;
+          }
+          .wb-pdf-close-desktop {
+            display: none;
+          }
+          .wb-pdf-sidebar {
+            display: none;
+          }
+          .wb-pdf-mobile-toc-backdrop {
+            display: flex;
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            background: rgba(15, 23, 42, 0.4);
+          }
+          .wb-pdf-nav-label {
+            display: none;
+          }
+          .wb-pdf-status-text {
+            font-size: var(--wb-font-md, 14px) !important;
+          }
+          .wb-pdf-retry-btn {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+            padding: 0 18px !important;
+            font-size: var(--wb-font-md, 14px) !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .wb-pdf-header {
+            padding: 8px 8px;
+          }
+          .wb-pdf-ctrl-btn {
+            padding: 0 7px !important;
+            min-width: 28px !important;
+          }
+          .wb-pdf-page-input {
+            width: 36px !important;
+            padding: 0 3px !important;
+          }
+          .wb-pdf-zoom-pct {
+            min-width: 34px !important;
+          }
+        }
+        @media (max-height: 780px) {
+          .wb-pdf-header {
+            padding: 6px 12px;
+          }
+          .wb-pdf-subtitle {
+            display: none;
+          }
+        }
+      `}</style>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Sách PDF Cẩm nang Toàn tập PhysBoard"
         style={{
-          width: "min(1160px, 100%)",
-          height: "min(93vh, 880px)",
+          width: "100%",
+          maxWidth: "min(calc(100vw - 16px), 1240px)",
+          height: "min(calc(100dvh - 24px), 880px)",
+          maxHeight: "min(calc(100dvh - 24px), 880px)",
+          boxSizing: "border-box",
           background: "#f8fafc",
-          borderRadius: 16,
+          borderRadius: "var(--wb-radius-lg, 16px)",
           boxShadow: "0 24px 64px rgba(15, 23, 42, 0.42)",
           border: "1px solid #cbd5e1",
           display: "flex",
@@ -215,129 +407,256 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
         }}
       >
         {/* Top Toolbar */}
-        <div
-          style={{
-            padding: "10px 14px",
-            background: "#ffffff",
-            borderBottom: "1px solid #e2e8f0",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10,
-            flexWrap: "wrap",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <span style={{ fontSize: 20 }}>📄</span>
-            <div>
-              <div style={{ fontSize: 14.5, fontWeight: 800, color: "#0f172a" }}>
-                Sách PDF Cẩm nang Toàn tập PhysBoard (100% Tính năng)
+        <div className="wb-pdf-header">
+          <div className="wb-pdf-title-row">
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "var(--wb-gap-sm, 6px)",
+                minWidth: 0,
+                flex: 1,
+              }}
+            >
+              <span style={{ fontSize: "var(--wb-icon-lg, 22px)", flexShrink: 0 }}>
+                📄
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: "var(--wb-font-lg, 15.5px)",
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    lineHeight: 1.25,
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                >
+                  Cẩm nang Toàn tập PhysBoard
+                </div>
+                <div
+                  className="wb-pdf-subtitle"
+                  style={{
+                    fontSize: "var(--wb-font-xs, 11px)",
+                    color: "#64748b",
+                    lineHeight: 1.35,
+                  }}
+                >
+                  Đọc Offline trực tiếp trên Windows &amp; Android • 14 Chương + Hình minh hoạ ①②③
+                </div>
               </div>
-              <div style={{ fontSize: 11.5, color: "#64748b" }}>
-                Đọc Offline trực tiếp trên Windows &amp; Android • Đầy đủ 14 Chương + Hình minh hoạ ①②③
-              </div>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}>
+              <button
+                type="button"
+                className="wb-pdf-toc-toggle"
+                onClick={() => setTocOpen((v) => !v)}
+                aria-label="Mở mục lục"
+                style={{
+                  height: "var(--wb-btn-h, 32px)",
+                  padding: "0 10px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
+                  border: tocOpen ? "1px solid #2563eb" : "1px solid #cbd5e1",
+                  background: tocOpen ? "#eff6ff" : "#ffffff",
+                  color: tocOpen ? "#1d4ed8" : "#334155",
+                  fontSize: "var(--wb-font-sm, 12.5px)",
+                  fontWeight: 600,
+                  alignItems: "center",
+                  gap: 4,
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                📑 Mục lục
+              </button>
+              <button
+                type="button"
+                className="wb-pdf-close-mobile"
+                onClick={onClose}
+                aria-label="Đóng trình đọc PDF"
+                style={{
+                  width: "var(--wb-btn-h, 32px)",
+                  height: "var(--wb-btn-h, 32px)",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  color: "#475569",
+                  fontWeight: 700,
+                  fontSize: "var(--wb-icon-sm, 15px)",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  flexShrink: 0,
+                }}
+              >
+                ✕
+              </button>
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => jumpToPage(currentPage - 1)}
-              style={{
-                padding: "5px 10px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: currentPage <= 1 ? "#f1f5f9" : "#ffffff",
-                color: currentPage <= 1 ? "#94a3b8" : "#1e293b",
-                fontWeight: 700,
-                fontSize: 12.5,
-                cursor: currentPage <= 1 ? "not-allowed" : "pointer",
-              }}
-            >
-              ◀ Trang trước
-            </button>
+          <div className="wb-pdf-controls">
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <button
+                type="button"
+                className="wb-pdf-ctrl-btn"
+                disabled={currentPage <= 1}
+                onClick={() => jumpToPage(currentPage - 1)}
+                aria-label="Trang trước"
+                style={{
+                  height: "var(--wb-btn-h, 32px)",
+                  padding: "0 10px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
+                  border: "1px solid #cbd5e1",
+                  background: currentPage <= 1 ? "#f1f5f9" : "#ffffff",
+                  color: currentPage <= 1 ? "#94a3b8" : "#1e293b",
+                  fontWeight: 700,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
+                  cursor: currentPage <= 1 ? "not-allowed" : "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span>◀</span>
+                <span className="wb-pdf-nav-label">Trang trước</span>
+              </button>
 
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const parsed = parseInt(pageInput, 10);
-                if (!Number.isNaN(parsed)) jumpToPage(parsed);
-              }}
-              style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12.5, color: "#334155" }}
-            >
-              <span>Trang</span>
-              <input
-                type="text"
-                value={pageInput}
-                onChange={(e) => setPageInput(e.target.value)}
-                onBlur={() => {
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
                   const parsed = parseInt(pageInput, 10);
                   if (!Number.isNaN(parsed)) jumpToPage(parsed);
                 }}
-                aria-label="Số trang hiện tại"
                 style={{
-                  width: 44,
-                  textAlign: "center",
-                  padding: "4px 6px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  fontWeight: 700,
-                  fontSize: 12.5,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
+                  color: "#334155",
                 }}
-              />
-              <span data-testid="pdf-manual-total-pages">/ {totalPages || "—"}</span>
-            </form>
+              >
+                <span className="wb-pdf-nav-label">Trang</span>
+                <input
+                  type="text"
+                  className="wb-pdf-page-input"
+                  value={pageInput}
+                  onChange={(e) => setPageInput(e.target.value)}
+                  onBlur={() => {
+                    const parsed = parseInt(pageInput, 10);
+                    if (!Number.isNaN(parsed)) jumpToPage(parsed);
+                  }}
+                  aria-label="Số trang hiện tại"
+                  style={{
+                    width: 44,
+                    height: "var(--wb-btn-h, 32px)",
+                    textAlign: "center",
+                    padding: "0 6px",
+                    borderRadius: "var(--wb-radius-sm, 8px)",
+                    border: "1px solid #cbd5e1",
+                    fontWeight: 700,
+                    fontSize: "var(--wb-font-sm, 12.5px)",
+                    boxSizing: "border-box",
+                  }}
+                />
+                <span
+                  data-testid="pdf-manual-total-pages"
+                  style={{ whiteSpace: "nowrap", fontWeight: 600 }}
+                >
+                  / {totalPages || "—"}
+                </span>
+              </form>
 
-            <button
-              type="button"
-              disabled={totalPages === 0 || currentPage >= totalPages}
-              onClick={() => jumpToPage(currentPage + 1)}
-              style={{
-                padding: "5px 10px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: totalPages === 0 || currentPage >= totalPages ? "#f1f5f9" : "#ffffff",
-                color: totalPages === 0 || currentPage >= totalPages ? "#94a3b8" : "#1e293b",
-                fontWeight: 700,
-                fontSize: 12.5,
-                cursor: totalPages === 0 || currentPage >= totalPages ? "not-allowed" : "pointer",
-              }}
-            >
-              Trang sau ▶
-            </button>
-
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 3, marginLeft: 4 }}>
               <button
                 type="button"
-                onClick={() => setZoomPct((z) => Math.max(60, z - 15))}
+                className="wb-pdf-ctrl-btn"
+                disabled={totalPages === 0 || currentPage >= totalPages}
+                onClick={() => jumpToPage(currentPage + 1)}
+                aria-label="Trang sau"
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 7,
+                  height: "var(--wb-btn-h, 32px)",
+                  padding: "0 10px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
+                  border: "1px solid #cbd5e1",
+                  background:
+                    totalPages === 0 || currentPage >= totalPages
+                      ? "#f1f5f9"
+                      : "#ffffff",
+                  color:
+                    totalPages === 0 || currentPage >= totalPages
+                      ? "#94a3b8"
+                      : "#1e293b",
+                  fontWeight: 700,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
+                  cursor:
+                    totalPages === 0 || currentPage >= totalPages
+                      ? "not-allowed"
+                      : "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 4,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span className="wb-pdf-nav-label">Trang sau</span>
+                <span>▶</span>
+              </button>
+            </div>
+
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <button
+                type="button"
+                className="wb-pdf-ctrl-btn"
+                onClick={() => setZoomPct((z) => Math.max(60, z - 15))}
+                aria-label="Thu nhỏ trang"
+                style={{
+                  width: "var(--wb-btn-h, 32px)",
+                  height: "var(--wb-btn-h, 32px)",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   cursor: "pointer",
                   fontWeight: 700,
+                  fontSize: "var(--wb-icon-sm, 15px)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
                 title="Thu nhỏ trang"
               >
                 −
               </button>
-              <span style={{ fontSize: 12, fontWeight: 700, minWidth: 42, textAlign: "center" }}>
+              <span
+                className="wb-pdf-zoom-pct"
+                style={{
+                  fontSize: "var(--wb-font-xs, 11px)",
+                  fontWeight: 700,
+                  minWidth: 40,
+                  textAlign: "center",
+                  color: "#334155",
+                }}
+              >
                 {zoomPct}%
               </span>
               <button
                 type="button"
+                className="wb-pdf-ctrl-btn"
                 onClick={() => setZoomPct((z) => Math.min(180, z + 15))}
+                aria-label="Phóng to trang"
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 7,
+                  width: "var(--wb-btn-h, 32px)",
+                  height: "var(--wb-btn-h, 32px)",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   cursor: "pointer",
                   fontWeight: 700,
+                  fontSize: "var(--wb-icon-sm, 15px)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
                 }}
                 title="Phóng to trang"
               >
@@ -347,36 +666,48 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
 
             <button
               type="button"
+              className="wb-pdf-ctrl-btn"
               data-testid="pdf-manual-download-btn"
               onClick={handleDownloadPdf}
               style={{
-                padding: "6px 12px",
-                borderRadius: 8,
+                height: "var(--wb-btn-h, 32px)",
+                padding: "0 12px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "none",
                 background: "linear-gradient(135deg, #2563eb 0%, #4f46e5 100%)",
                 color: "#ffffff",
                 fontWeight: 700,
-                fontSize: 12.5,
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 cursor: "pointer",
                 boxShadow: "0 2px 8px rgba(37, 99, 235, 0.28)",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                whiteSpace: "nowrap",
               }}
             >
-              ⬇ Tải file PDF về máy
+              <span>⬇</span>
+              <span className="wb-pdf-nav-label">Tải file PDF về máy</span>
             </button>
 
             <button
               type="button"
+              className="wb-pdf-close-desktop"
               onClick={onClose}
               aria-label="Đóng trình đọc PDF"
               style={{
-                width: 30,
-                height: 30,
-                borderRadius: 8,
+                width: "var(--wb-btn-h, 32px)",
+                height: "var(--wb-btn-h, 32px)",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #cbd5e1",
                 background: "#ffffff",
                 color: "#475569",
                 fontWeight: 700,
+                fontSize: "var(--wb-icon-sm, 15px)",
+                alignItems: "center",
+                justifyContent: "center",
                 cursor: "pointer",
+                flexShrink: 0,
               }}
             >
               ✕
@@ -385,93 +716,157 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
         </div>
 
         {/* Body: Quick TOC + Page View */}
-        <div style={{ flex: 1, minHeight: 0, display: "flex", overflow: "hidden" }}>
-          <aside
-            style={{
-              width: 255,
-              flexShrink: 0,
-              background: "#ffffff",
-              borderRight: "1px solid #e2e8f0",
-              overflowY: "auto",
-              padding: 8,
-              display: "flex",
-              flexDirection: "column",
-              gap: 4,
-            }}
-            className="hidden md:flex"
-          >
-            <button
-              type="button"
-              onClick={() => jumpToPage(1)}
-              style={{
-                textAlign: "left",
-                padding: "6px 9px",
-                borderRadius: 8,
-                border: "none",
-                background: currentPage === 1 ? "#eff6ff" : "transparent",
-                color: currentPage === 1 ? "#1d4ed8" : "#334155",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            display: "flex",
+            overflow: "hidden",
+            position: "relative",
+          }}
+        >
+          {/* Desktop / Tablet TOC Sidebar */}
+          <aside className="wb-pdf-sidebar">{renderTocItems()}</aside>
+
+          {/* Mobile TOC Drawer Overlay */}
+          {tocOpen && (
+            <div
+              className="wb-pdf-mobile-toc-backdrop"
+              onClick={() => setTocOpen(false)}
             >
-              📕 Trang Bìa &amp; Mục lục (1–2)
-            </button>
-            {chapterEstimatePages.map((ch) => (
-              <button
-                key={ch.id}
-                type="button"
-                onClick={() => jumpToPage(ch.page)}
+              <aside
+                onClick={(e) => e.stopPropagation()}
                 style={{
-                  textAlign: "left",
-                  padding: "6px 9px",
-                  borderRadius: 8,
-                  border: "none",
-                  background: "transparent",
-                  color: "#334155",
-                  fontWeight: 600,
-                  fontSize: 11.5,
-                  lineHeight: 1.35,
-                  cursor: "pointer",
+                  width: "min(82vw, 300px)",
+                  height: "100%",
+                  background: "#ffffff",
+                  boxShadow: "8px 0 24px rgba(15, 23, 42, 0.22)",
+                  overflowY: "auto",
+                  padding: "var(--wb-card-pad, 14px)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 4,
+                  boxSizing: "border-box",
                 }}
               >
-                {ch.icon} {ch.title}
-              </button>
-            ))}
-          </aside>
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    paddingBottom: "var(--wb-gap-sm, 6px)",
+                    marginBottom: 4,
+                    borderBottom: "1px solid #e2e8f0",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: "var(--wb-font-md, 13.5px)",
+                      fontWeight: 700,
+                      color: "#0f172a",
+                    }}
+                  >
+                    📑 Mục lục Cẩm nang
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setTocOpen(false)}
+                    aria-label="Đóng mục lục"
+                    style={{
+                      width: "var(--wb-btn-h, 32px)",
+                      height: "var(--wb-btn-h, 32px)",
+                      borderRadius: "var(--wb-radius-sm, 8px)",
+                      border: "none",
+                      background: "transparent",
+                      color: "#64748b",
+                      cursor: "pointer",
+                      fontSize: "var(--wb-icon-sm, 15px)",
+                    }}
+                  >
+                    ✕
+                  </button>
+                </div>
+                {renderTocItems()}
+              </aside>
+            </div>
+          )}
 
           {/* Rendered Page Area */}
           <div
             style={{
               flex: 1,
+              minWidth: 0,
               overflow: "auto",
-              padding: 16,
+              padding: "var(--wb-card-pad, 14px)",
               display: "flex",
               flexDirection: "column",
-              alignItems: "center",
+              alignItems: zoomPct > 100 ? "flex-start" : "center",
               justifyContent: loading || error ? "center" : "flex-start",
               background: "#e2e8f0",
+              boxSizing: "border-box",
             }}
           >
             {loading && (
-              <div style={{ padding: 24, background: "#ffffff", borderRadius: 12, fontWeight: 600, color: "#334155" }}>
+              <div
+                className="wb-pdf-status-text"
+                style={{
+                  padding: "var(--wb-panel-pad, 18px)",
+                  background: "#ffffff",
+                  borderRadius: "var(--wb-radius-md, 12px)",
+                  fontWeight: 600,
+                  fontSize: "var(--wb-font-md, 13.5px)",
+                  color: "#334155",
+                  boxSizing: "border-box",
+                }}
+              >
                 ⏳ Đang mở Sách Cẩm nang PDF...
               </div>
             )}
 
             {!loading && error && (
-              <div style={{ padding: 24, background: "#ffffff", borderRadius: 12, maxWidth: 460, textAlign: "center" }}>
-                <div style={{ fontWeight: 700, color: "#b91c1c", marginBottom: 6 }}>Không thể tải file PDF</div>
-                <div style={{ fontSize: 13, color: "#475569", marginBottom: 12 }}>{error}</div>
+              <div
+                style={{
+                  padding: "var(--wb-panel-pad, 18px)",
+                  background: "#ffffff",
+                  borderRadius: "var(--wb-radius-md, 12px)",
+                  maxWidth: "min(100%, 460px)",
+                  textAlign: "center",
+                  boxSizing: "border-box",
+                }}
+              >
+                <div
+                  style={{
+                    fontWeight: 700,
+                    fontSize: "var(--wb-font-lg, 15.5px)",
+                    color: "#b91c1c",
+                    marginBottom: 6,
+                  }}
+                >
+                  Không thể tải file PDF
+                </div>
+                <div
+                  className="wb-pdf-status-text"
+                  style={{
+                    fontSize: "var(--wb-font-sm, 12.5px)",
+                    lineHeight: 1.5,
+                    color: "#475569",
+                    marginBottom: 14,
+                  }}
+                >
+                  {error}
+                </div>
                 <button
                   type="button"
+                  className="wb-pdf-retry-btn"
                   onClick={() => void loadManualPdf()}
                   style={{
-                    padding: "7px 14px",
-                    borderRadius: 8,
+                    height: "var(--wb-btn-h, 32px)",
+                    padding: "0 16px",
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     border: "none",
                     background: "#2563eb",
                     color: "#ffffff",
+                    fontSize: "var(--wb-font-sm, 12.5px)",
                     fontWeight: 600,
                     cursor: "pointer",
                   }}
@@ -486,9 +881,11 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
                 style={{
                   position: "relative",
                   width: `${Math.round((720 * zoomPct) / 100)}px`,
-                  maxWidth: "100%",
+                  maxWidth: zoomPct <= 100 ? "100%" : "none",
+                  flexShrink: 0,
+                  margin: zoomPct > 100 ? "0 auto" : undefined,
                   background: "#ffffff",
-                  borderRadius: 6,
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   boxShadow: "0 10px 30px rgba(15, 23, 42, 0.25)",
                   overflow: "hidden",
                 }}
@@ -510,7 +907,7 @@ export const PdfManualViewerModal: React.FC<PdfManualViewerModalProps> = ({
                       borderRadius: 999,
                       background: "rgba(15, 23, 42, 0.78)",
                       color: "#ffffff",
-                      fontSize: 11.5,
+                      fontSize: "var(--wb-font-xs, 11px)",
                       fontWeight: 600,
                     }}
                   >

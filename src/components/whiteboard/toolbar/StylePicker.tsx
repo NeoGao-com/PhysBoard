@@ -105,9 +105,16 @@ export const StylePicker: React.FC<StylePickerProps> = ({
     }
     const rect = btnRef.current?.getBoundingClientRect();
     if (rect) {
+      const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+      const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+      const panelW = Math.min(vw - 16, 276);
+      const panelH = Math.min(vh - 76, 360);
+      const opensUpward = rect.bottom + panelH > vh && rect.top > panelH;
       setPos({
-        top: rect.bottom + 4,
-        left: Math.max(8, Math.min(rect.left, window.innerWidth - 268)),
+        top: opensUpward
+          ? Math.max(8, rect.top - panelH - 6)
+          : rect.bottom + 6,
+        left: Math.max(8, Math.min(rect.left, vw - panelW - 8)),
       });
       setIsOpen(true);
     }
@@ -146,15 +153,16 @@ export const StylePicker: React.FC<StylePickerProps> = ({
           display: "inline-flex",
           alignItems: "center",
           gap: iconOnly ? 4 : 6,
-          height: 28,
+          height: "var(--wb-btn-h, 32px)",
           padding: iconOnly ? "0 6px" : "0 10px",
-          borderRadius: 6,
+          borderRadius: "var(--wb-radius-sm, 8px)",
           border: "1px solid #cbd5e1",
           background: "#ffffff",
           color: "#334155",
-          fontSize: 13,
+          fontSize: "var(--wb-font-sm, 12.5px)",
           cursor: "pointer",
           userSelect: "none",
+          boxSizing: "border-box",
           ...buttonStyle,
         }}
       >
@@ -232,17 +240,20 @@ export const StylePicker: React.FC<StylePickerProps> = ({
               top: pos.top,
               left: pos.left,
               zIndex: 5000,
-              width: 250,
+              width: "min(calc(100vw - 16px), 276px)",
+              maxWidth: "min(calc(100vw - 16px), 276px)",
+              maxHeight: "min(calc(100dvh - 76px), 520px)",
+              overflowY: "auto",
               boxSizing: "border-box",
               background: "#ffffff",
               border: "1px solid #cbd5e1",
-              borderRadius: 10,
-              boxShadow: "0 6px 18px rgba(0,0,0,0.14)",
-              padding: 10,
+              borderRadius: "var(--wb-radius-md, 12px)",
+              boxShadow: "0 10px 28px rgba(15,23,42,0.16)",
+              padding: "var(--wb-card-pad, 12px)",
               display: "flex",
               flexDirection: "column",
-              gap: 10,
-              fontSize: 12.5,
+              gap: "var(--wb-gap-md, 10px)",
+              fontSize: "var(--wb-font-sm, 12.5px)",
               color: "#334155",
               fontFamily:
                 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
@@ -267,8 +278,8 @@ export const StylePicker: React.FC<StylePickerProps> = ({
               aria-label="Màu"
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(6, 28px)",
-                gap: 6,
+                gridTemplateColumns: "repeat(6, minmax(0, 1fr))",
+                gap: "var(--wb-gap-sm, 6px)",
               }}
             >
               {/* Auto swatch */}
@@ -279,9 +290,10 @@ export const StylePicker: React.FC<StylePickerProps> = ({
                 title="Tự động — mỗi loại hình giữ màu riêng (chỉ áp cho hình vẽ sau)"
                 onClick={handlePick({ stroke: null })}
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 6,
+                  width: "100%",
+                  aspectRatio: "1",
+                  minHeight: 30,
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   cursor: "pointer",
                   background:
@@ -304,9 +316,10 @@ export const StylePicker: React.FC<StylePickerProps> = ({
                   title={swatch.name}
                   onClick={handlePick({ stroke: swatch.hex })}
                   style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: 6,
+                    width: "100%",
+                    aspectRatio: "1",
+                    minHeight: 30,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     border: "1px solid rgba(0,0,0,0.15)",
                     background: swatch.hex,
                     cursor: "pointer",
@@ -327,9 +340,10 @@ export const StylePicker: React.FC<StylePickerProps> = ({
               <label
                 title="Chọn màu bất kỳ…"
                 style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: 6,
+                  width: "100%",
+                  aspectRatio: "1",
+                  minHeight: 30,
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   display: "grid",
                   placeItems: "center",
@@ -364,9 +378,9 @@ export const StylePicker: React.FC<StylePickerProps> = ({
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <label
                   style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 6,
+                    width: "var(--wb-btn-h-sm, 28px)",
+                    height: "var(--wb-btn-h-sm, 28px)",
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     border: "1px solid #cbd5e1",
                     background: /^#[0-9a-fA-F]{6}$/.test(displayedHex) ? displayedHex : "#2563eb",
                     position: "relative",
@@ -407,19 +421,20 @@ export const StylePicker: React.FC<StylePickerProps> = ({
                   style={{
                     flex: 1,
                     minWidth: 0,
-                    height: 24,
-                    padding: "0 7px",
-                    borderRadius: 6,
+                    height: "var(--wb-btn-h-sm, 28px)",
+                    padding: "0 8px",
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     border: "1px solid #cbd5e1",
-                    fontSize: 11.5,
+                    fontSize: "var(--wb-font-xs, 11.5px)",
                     fontFamily: "monospace",
                     color: "#0f172a",
+                    boxSizing: "border-box",
                   }}
                 />
               </div>
               {customColors.length > 0 && (
-                <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-                  <span style={{ fontSize: 10.5, color: "#64748b" }}>Gần đây:</span>
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5 }}>
+                  <span style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b" }}>Gần đây:</span>
                   {customColors.map((hex) => (
                     <button
                       key={hex}
@@ -432,9 +447,9 @@ export const StylePicker: React.FC<StylePickerProps> = ({
                         setIsOpen(false);
                       }}
                       style={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: 5,
+                        width: 24,
+                        height: 24,
+                        borderRadius: 6,
                         border: "1px solid rgba(0,0,0,0.18)",
                         background: hex,
                         cursor: "pointer",
@@ -451,7 +466,7 @@ export const StylePicker: React.FC<StylePickerProps> = ({
             <div
               role="radiogroup"
               aria-label="Độ dày nét"
-              style={{ display: "flex", gap: 6 }}
+              style={{ display: "flex", gap: "var(--wb-gap-sm, 6px)" }}
             >
               {STROKE_WIDTH_PRESETS.map((w) => {
                 const presetName =
@@ -474,8 +489,8 @@ export const StylePicker: React.FC<StylePickerProps> = ({
                     onClick={handlePick({ width: w.px })}
                     style={{
                       flex: 1,
-                      height: 30,
-                      borderRadius: 6,
+                      height: "var(--wb-btn-h, 32px)",
+                      borderRadius: "var(--wb-radius-sm, 8px)",
                       border: "1px solid #cbd5e1",
                       background: activeWidth === w.px ? "#e8f0fe" : "#ffffff",
                       cursor: "pointer",
@@ -517,7 +532,7 @@ export const StylePicker: React.FC<StylePickerProps> = ({
 
             {/* Custom Width Slider */}
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ fontSize: 11, color: "#64748b", whiteSpace: "nowrap" }}>
+              <span style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b", whiteSpace: "nowrap" }}>
                 Cỡ nét:
               </span>
               <input
@@ -530,9 +545,9 @@ export const StylePicker: React.FC<StylePickerProps> = ({
                 onChange={(e) =>
                   onPick({ width: Number(e.target.value) }, e.nativeEvent instanceof KeyboardEvent ? false : false)
                 }
-                style={{ flex: 1, cursor: "pointer", accentColor: "#2563eb" }}
+                style={{ flex: 1, minHeight: 28, cursor: "pointer", accentColor: "#2563eb" }}
               />
-              <span style={{ fontSize: 11, fontWeight: 600, minWidth: 28, textAlign: "right" }}>
+              <span style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 600, minWidth: 30, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>
                 {typeof activeWidth === "number" ? `${activeWidth}px` : "2px"}
               </span>
             </div>
@@ -541,7 +556,7 @@ export const StylePicker: React.FC<StylePickerProps> = ({
             <div
               role="radiogroup"
               aria-label="Kiểu nét"
-              style={{ display: "flex", gap: 6 }}
+              style={{ display: "flex", gap: "var(--wb-gap-sm, 6px)" }}
             >
               {STROKE_STYLE_PRESETS.map((style) => (
                 <button
@@ -553,8 +568,8 @@ export const StylePicker: React.FC<StylePickerProps> = ({
                   onClick={handlePick({ dash: style.v })}
                   style={{
                     flex: 1,
-                    height: 30,
-                    borderRadius: 6,
+                    height: "var(--wb-btn-h, 32px)",
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     border: "1px solid #cbd5e1",
                     background: activeDash === style.v ? "#e8f0fe" : "#ffffff",
                     cursor: "pointer",
@@ -562,6 +577,7 @@ export const StylePicker: React.FC<StylePickerProps> = ({
                     alignItems: "center",
                     justifyContent: "center",
                     gap: 6,
+                    fontSize: "var(--wb-font-sm, 12.5px)",
                     outline:
                       activeDash === style.v ? "2px solid #1a56db" : "none",
                     outlineOffset: 2,

@@ -115,22 +115,17 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
     (next: boolean) => {
       if (next && rootRef.current) {
         const rect = rootRef.current.getBoundingClientRect();
-        const menuHeight = 420;
+        const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+        const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+        const panelW = Math.min(vw - 16, 288);
+        const menuHeight = Math.min(vh - 76, 440);
         const opensUpward =
-          typeof window !== "undefined" &&
-          rect.bottom + menuHeight > window.innerHeight &&
-          rect.top > menuHeight;
+          rect.bottom + menuHeight > vh && rect.top > menuHeight;
         setPos({
           top: opensUpward
             ? Math.max(8, rect.top - menuHeight - 6)
             : rect.bottom + 6,
-          left: Math.max(
-            8,
-            Math.min(
-              rect.left,
-              (typeof window !== "undefined" ? window.innerWidth : 1280) - 280
-            )
-          ),
+          left: Math.max(8, Math.min(rect.left, vw - panelW - 8)),
         });
       }
       if (controlledOpen === undefined) setInternalOpen(next);
@@ -164,16 +159,16 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
   const isToolActive = Boolean(activeTool && PLANE_TOOL_SET.has(activeTool));
 
   const defaultTriggerStyle: React.CSSProperties = {
-    height: 28,
+    height: "var(--wb-btn-h, 32px)",
     padding: "0 8px",
     display: "inline-flex",
     alignItems: "center",
     gap: 4,
-    borderRadius: 6,
+    borderRadius: "var(--wb-radius-sm, 8px)",
     border: "none",
     background: isToolActive ? "#e8f0fe" : "transparent",
     color: isToolActive ? "#1a56db" : "#334155",
-    fontSize: 13,
+    fontSize: "var(--wb-font-sm, 12.5px)",
     fontWeight: isToolActive ? 600 : 500,
     cursor: "pointer",
     userSelect: "none",
@@ -202,9 +197,9 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
         style={defaultTriggerStyle}
         title="Dựng đường cao, trung tuyến, phân giác, trung trực…"
       >
-        <IconTriangle2D size={14} />
+        <IconTriangle2D size={15} style={{ width: "var(--wb-icon-sm, 15px)", height: "var(--wb-icon-sm, 15px)", flexShrink: 0 }} />
         <span>Hình phẳng</span>
-        <span style={{ fontSize: 9, opacity: 0.7 }}>▾</span>
+        <span style={{ fontSize: 10, opacity: 0.7 }}>▾</span>
       </button>
 
       {isOpen &&
@@ -214,27 +209,30 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
             ref={menuRef}
             role="menu"
             data-wb-plane-menu="true"
+            data-wb-portal-menu="true"
             style={{
               position: "fixed",
               top: pos?.top ?? 50,
               left: pos?.left ?? 100,
-              width: 272,
-              maxHeight: "calc(100vh - 64px)",
+              width: "min(calc(100vw - 16px), 288px)",
+              maxWidth: "min(calc(100vw - 16px), 288px)",
+              maxHeight: "min(calc(100dvh - 76px), 560px)",
               overflowY: "auto",
+              boxSizing: "border-box",
               background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            borderRadius: 8,
-            boxShadow: "0 10px 28px rgba(15, 23, 42, 0.14)",
-            padding: "6px 0",
-            zIndex: 100,
-            fontFamily: "system-ui, -apple-system, sans-serif",
-          }}
-        >
+              border: "1px solid #e2e8f0",
+              borderRadius: "var(--wb-radius-md, 12px)",
+              boxShadow: "0 10px 28px rgba(15, 23, 42, 0.14)",
+              padding: "var(--wb-gap-sm, 6px) 0",
+              zIndex: 5200,
+              fontFamily: "system-ui, -apple-system, sans-serif",
+            }}
+          >
           {PLANE_GEOMETRY_SECTIONS.map((section, sIdx) => (
             <div key={section.title} style={{ paddingTop: sIdx > 0 ? 4 : 0 }}>
               <div
                 style={{
-                  fontSize: 10.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   color: "#64748b",
                   letterSpacing: "0.04em",
@@ -261,16 +259,18 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 6,
+                      gap: "var(--wb-gap-sm, 6px)",
                       width: "100%",
-                      padding: "5px 12px",
+                      minHeight: "var(--wb-btn-h, 32px)",
+                      padding: "6px 12px",
                       border: "none",
                       background: selected ? "#e8f0fe" : "transparent",
                       color: selected ? "#1a56db" : "#1e293b",
-                      fontSize: 13,
+                      fontSize: "var(--wb-font-sm, 12.5px)",
                       fontWeight: selected ? 600 : 400,
                       textAlign: "left",
                       cursor: "pointer",
+                      boxSizing: "border-box",
                     }}
                   >
                     {item.label}
@@ -284,14 +284,16 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
             style={{
               display: "flex",
               alignItems: "center",
-              gap: 7,
+              gap: 8,
               marginTop: 4,
+              minHeight: "var(--wb-btn-h, 32px)",
               padding: "8px 12px 4px",
               borderTop: "1px solid #e8eaed",
-              fontSize: 12.5,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               color: "#334155",
               cursor: "pointer",
               userSelect: "none",
+              boxSizing: "border-box",
             }}
             title="Tự thêm ô vuông góc, gạch bằng nhau, cung góc bằng nhau như hình trong sách giáo khoa. Tắt khi cần hình trơn."
           >
@@ -300,7 +302,7 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
               data-wb-construct-marks="true"
               checked={marksEnabled}
               onChange={handleToggleMarks}
-              style={{ accentColor: "#2563eb", cursor: "pointer" }}
+              style={{ width: 16, height: 16, accentColor: "#2563eb", cursor: "pointer", flexShrink: 0 }}
             />
             <span>Tự vẽ ký hiệu (ô vuông, gạch bằng nhau)</span>
           </label>

@@ -154,22 +154,17 @@ export const SpaceGeometryMenu: React.FC<SpaceGeometryMenuProps> = ({
     (next: boolean) => {
       if (next && rootRef.current) {
         const rect = rootRef.current.getBoundingClientRect();
-        const menuHeight = 440;
+        const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+        const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+        const panelW = Math.min(vw - 16, 356);
+        const menuHeight = Math.min(vh - 76, 460);
         const opensUpward =
-          typeof window !== "undefined" &&
-          rect.bottom + menuHeight > window.innerHeight &&
-          rect.top > menuHeight;
+          rect.bottom + menuHeight > vh && rect.top > menuHeight;
         setPos({
           top: opensUpward
             ? Math.max(8, rect.top - menuHeight - 6)
             : rect.bottom + 6,
-          left: Math.max(
-            8,
-            Math.min(
-              rect.left,
-              (typeof window !== "undefined" ? window.innerWidth : 1280) - 360
-            )
-          ),
+          left: Math.max(8, Math.min(rect.left, vw - panelW - 8)),
         });
       }
       if (controlledOpen === undefined) setInternalOpen(next);
@@ -203,16 +198,16 @@ export const SpaceGeometryMenu: React.FC<SpaceGeometryMenuProps> = ({
   const isToolActive = Boolean(activeTool && SPACE_TOOL_SET.has(activeTool));
 
   const defaultTriggerStyle: React.CSSProperties = {
-    height: 28,
+    height: "var(--wb-btn-h, 32px)",
     padding: "0 8px",
     display: "inline-flex",
     alignItems: "center",
     gap: 4,
-    borderRadius: 6,
+    borderRadius: "var(--wb-radius-sm, 8px)",
     border: "none",
     background: isToolActive ? "#e8f0fe" : "transparent",
     color: isToolActive ? "#1a56db" : "#334155",
-    fontSize: 13,
+    fontSize: "var(--wb-font-sm, 12.5px)",
     fontWeight: isToolActive ? 600 : 500,
     cursor: "pointer",
     userSelect: "none",
@@ -235,9 +230,9 @@ export const SpaceGeometryMenu: React.FC<SpaceGeometryMenuProps> = ({
         style={defaultTriggerStyle}
         title="Hình hộp, lập phương, lăng trụ, chóp, chóp cụt, trụ, nón, cầu, hệ trục Oxyz, thiết diện…"
       >
-        <IconCube3D size={14} />
+        <IconCube3D size={15} style={{ width: "var(--wb-icon-sm, 15px)", height: "var(--wb-icon-sm, 15px)", flexShrink: 0 }} />
         <span>Không gian</span>
-        <span style={{ fontSize: 9, opacity: 0.7 }}>▾</span>
+        <span style={{ fontSize: 10, opacity: 0.7 }}>▾</span>
       </button>
 
       {isOpen &&
@@ -247,18 +242,21 @@ export const SpaceGeometryMenu: React.FC<SpaceGeometryMenuProps> = ({
             ref={menuRef}
             role="menu"
             data-wb-space-menu="true"
+            data-wb-portal-menu="true"
             style={{
               position: "fixed",
               top: pos?.top ?? 50,
               left: pos?.left ?? 100,
-              width: 348,
-              maxHeight: "calc(100vh - 64px)",
+              width: "min(calc(100vw - 16px), 356px)",
+              maxWidth: "min(calc(100vw - 16px), 356px)",
+              maxHeight: "min(calc(100dvh - 76px), 560px)",
               overflowY: "auto",
+              boxSizing: "border-box",
               background: "#ffffff",
               border: "1px solid #e2e8f0",
-              borderRadius: 8,
+              borderRadius: "var(--wb-radius-md, 12px)",
               boxShadow: "0 10px 28px rgba(15, 23, 42, 0.14)",
-              padding: "6px 0",
+              padding: "var(--wb-gap-sm, 6px) 0",
               zIndex: 5200,
               fontFamily: "system-ui, -apple-system, sans-serif",
             }}
@@ -267,7 +265,7 @@ export const SpaceGeometryMenu: React.FC<SpaceGeometryMenuProps> = ({
             <div key={section.title} style={{ paddingTop: sIdx > 0 ? 4 : 0 }}>
               <div
                 style={{
-                  fontSize: 10.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 600,
                   color: "#64748b",
                   letterSpacing: "0.04em",
@@ -286,10 +284,11 @@ export const SpaceGeometryMenu: React.FC<SpaceGeometryMenuProps> = ({
                       title={item.title}
                       style={{
                         display: "flex",
+                        flexWrap: "wrap",
                         alignItems: "center",
-                        gap: 6,
-                        padding: "4px 12px",
-                        fontSize: 13,
+                        gap: "var(--wb-gap-sm, 6px)",
+                        padding: "5px 12px",
+                        fontSize: "var(--wb-font-sm, 12.5px)",
                         color: "#1e293b",
                       }}
                     >
@@ -312,14 +311,15 @@ export const SpaceGeometryMenu: React.FC<SpaceGeometryMenuProps> = ({
                                 setOpen(false);
                               }}
                               style={{
-                                padding: "2px 8px",
+                                minHeight: "var(--wb-btn-h-sm, 26px)",
+                                padding: "2px 10px",
                                 borderRadius: 999,
                                 border: selected
                                   ? "1px solid #2563eb"
                                   : "1px solid #cbd5e1",
                                 background: selected ? "#e8f0fe" : "#f8fafc",
                                 color: selected ? "#1a56db" : "#334155",
-                                fontSize: 11.5,
+                                fontSize: "var(--wb-font-xs, 11px)",
                                 fontWeight: selected ? 600 : 500,
                                 cursor: "pointer",
                                 whiteSpace: "nowrap",
@@ -354,16 +354,18 @@ export const SpaceGeometryMenu: React.FC<SpaceGeometryMenuProps> = ({
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 6,
+                      gap: "var(--wb-gap-sm, 6px)",
                       width: "100%",
-                      padding: "5px 12px",
+                      minHeight: "var(--wb-btn-h, 32px)",
+                      padding: "6px 12px",
                       border: "none",
                       background: selected ? "#e8f0fe" : "transparent",
                       color: selected ? "#1a56db" : "#1e293b",
-                      fontSize: 13,
+                      fontSize: "var(--wb-font-sm, 12.5px)",
                       fontWeight: selected ? 600 : 400,
                       textAlign: "left",
                       cursor: "pointer",
+                      boxSizing: "border-box",
                     }}
                   >
                     {item.label}

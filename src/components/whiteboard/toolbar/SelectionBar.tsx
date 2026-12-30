@@ -67,20 +67,24 @@ export interface SelectionBarProps {
 }
 
 const actionBtnStyle: React.CSSProperties = {
-  padding: "8px 12px",
-  borderRadius: 10,
+  minHeight: "var(--wb-btn-h, 32px)",
+  padding: "6px 11px",
+  borderRadius: "var(--wb-radius-sm, 8px)",
   border: "1px solid #cbd5e1",
   background: "#ffffff",
   color: "#1e293b",
   fontWeight: 600,
   cursor: "pointer",
-  fontSize: 14,
+  fontSize: "var(--wb-font-sm, 12.5px)",
   fontFamily:
     'var(--font-anime, "Comfortaa", "Nunito", "Quicksand", system-ui, -apple-system, sans-serif)',
   boxShadow: "0 2px 8px rgba(15,23,42,0.12)",
   display: "inline-flex",
   alignItems: "center",
   gap: 5,
+  whiteSpace: "nowrap",
+  flexShrink: 0,
+  boxSizing: "border-box",
   transition:
     "transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, box-shadow 0.18s ease",
 };
@@ -90,16 +94,17 @@ const menuItemStyle: React.CSSProperties = {
   alignItems: "center",
   gap: 8,
   width: "100%",
-  padding: "7px 12px",
-  borderRadius: 7,
+  minHeight: "var(--wb-btn-h, 32px)",
+  padding: "6px 12px",
+  borderRadius: "var(--wb-radius-sm, 8px)",
   border: "none",
   background: "transparent",
   color: "#1e293b",
-  fontSize: 13.5,
+  fontSize: "var(--wb-font-sm, 12.5px)",
   fontWeight: 500,
   cursor: "pointer",
   textAlign: "left",
-  whiteSpace: "nowrap",
+  boxSizing: "border-box",
   fontFamily:
     'var(--font-anime, "Comfortaa", "Nunito", "Quicksand", system-ui, -apple-system, sans-serif)',
   transition: "all 0.15s ease",
@@ -109,14 +114,18 @@ const pillGroupStyle: React.CSSProperties = {
   display: "inline-flex",
   alignItems: "center",
   gap: 2,
-  padding: "4px 8px",
-  borderRadius: 10,
+  minHeight: "var(--wb-btn-h, 32px)",
+  padding: "2px 6px",
+  borderRadius: "var(--wb-radius-sm, 8px)",
   border: "1px solid #cbd5e1",
   background: "#ffffff",
   color: "#1e293b",
-  fontSize: 13.5,
+  fontSize: "var(--wb-font-sm, 12.5px)",
   fontFamily: "system-ui, -apple-system, sans-serif",
   boxShadow: "0 2px 8px rgba(15,23,42,0.12)",
+  whiteSpace: "nowrap",
+  flexShrink: 0,
+  boxSizing: "border-box",
 };
 
 const pillMiniBtnStyle: React.CSSProperties = {
@@ -125,11 +134,16 @@ const pillMiniBtnStyle: React.CSSProperties = {
   color: "#1e293b",
   fontWeight: 600,
   cursor: "pointer",
-  padding: "3px 6px",
+  minHeight: "var(--wb-btn-h-sm, 26px)",
+  minWidth: "var(--wb-btn-h-sm, 26px)",
+  padding: "2px 6px",
   borderRadius: 6,
-  fontSize: 13.5,
+  fontSize: "var(--wb-font-sm, 12.5px)",
   fontFamily: "system-ui, -apple-system, sans-serif",
   lineHeight: 1.2,
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
 };
 
 function describeLockedElement(el: CanvasElement): string {
@@ -234,10 +248,29 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
   isPortrait = false,
 }) => {
   const [moreAxesOpen, setMoreAxesOpen] = useState(false);
+  const [moreMenuPos, setMoreMenuPos] = useState<{ bottom: number; left: number } | null>(null);
   const [lockedMenuOpen, setLockedMenuOpen] = useState(false);
   const moreWrapRef = useRef<HTMLDivElement>(null);
   const lockedWrapRef = useRef<HTMLDivElement>(null);
-  const barLeft = sidebarOpen ? 152 : 38;
+  const barLeft = sidebarOpen
+    ? "calc(var(--wb-sidebar-w, 144px) + 8px)"
+    : "calc(var(--wb-sidebar-collapsed-w, 28px) + 8px)";
+  const openMoreMenu = (panelMaxW: number) => {
+    setMoreAxesOpen((prev) => {
+      const next = !prev;
+      if (next && moreWrapRef.current) {
+        const rect = moreWrapRef.current.getBoundingClientRect();
+        const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+        const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+        const w = Math.min(vw - 16, panelMaxW);
+        setMoreMenuPos({
+          bottom: Math.max(56, vh - rect.top + 8),
+          left: Math.max(8, Math.min(rect.left, vw - w - 8)),
+        });
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (!lockedMenuOpen) return;
@@ -308,29 +341,35 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
           style={{
             position: "fixed",
             left: barLeft,
-            bottom: 12,
+            bottom: isPortrait ? 56 : 12,
             zIndex: 70,
             display: "flex",
             flexWrap: "wrap",
             alignItems: "center",
-            gap: 8,
-            maxWidth: `calc(100vw - ${barLeft + 12}px)`,
+            gap: "var(--wb-gap-sm, 6px)",
+            maxWidth: `calc(100vw - (${barLeft}) - 12px)`,
+            boxSizing: "border-box",
             transition: "left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
           }}
         >
           <span
             data-wb-solid-badge="true"
             style={{
-              padding: "8px 14px",
-              borderRadius: 10,
+              minHeight: "var(--wb-btn-h, 32px)",
+              display: "inline-flex",
+              alignItems: "center",
+              padding: "4px 12px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #fcd34d",
               background: "#fef3c7",
               color: "#92400e",
               fontWeight: 700,
-              fontSize: 14,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               fontFamily:
                 'var(--font-anime, "Comfortaa", "Nunito", "Quicksand", system-ui, -apple-system, sans-serif)',
               boxShadow: "0 2px 8px rgba(15,23,42,0.1)",
+              whiteSpace: "nowrap",
+              boxSizing: "border-box",
             }}
           >
             {badgeLabel}
@@ -421,7 +460,7 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
               data-action="solid-sub-more"
               aria-haspopup="menu"
               aria-expanded={moreAxesOpen}
-              onClick={() => setMoreAxesOpen((v) => !v)}
+              onClick={() => openMoreMenu(250)}
               title="Thêm tuỳ chọn cho mặt / cạnh / khối không gian"
               style={{
                 ...actionBtnStyle,
@@ -441,15 +480,19 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
                 data-wb-solid-sub-menu="true"
                 onPointerDown={(e) => e.stopPropagation()}
                 style={{
-                  position: "absolute",
-                  left: 0,
-                  bottom: "calc(100% + 10px)",
-                  minWidth: 230,
+                  position: "fixed",
+                  left: moreMenuPos?.left ?? 12,
+                  bottom: moreMenuPos?.bottom ?? 58,
+                  width: "min(calc(100vw - 16px), 250px)",
+                  maxWidth: "min(calc(100vw - 16px), 250px)",
+                  maxHeight: "min(calc(100dvh - 120px), 380px)",
+                  overflowY: "auto",
+                  boxSizing: "border-box",
                   background: "#ffffff",
                   border: "1px solid #e2e8f0",
-                  borderRadius: 12,
+                  borderRadius: "var(--wb-radius-md, 12px)",
                   boxShadow: "0 14px 36px rgba(15, 23, 42, 0.22)",
-                  padding: "6px",
+                  padding: "var(--wb-gap-sm, 6px)",
                   zIndex: 10020,
                   display: "flex",
                   flexDirection: "column",
@@ -528,8 +571,11 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
           WebkitOverflowScrolling: "touch",
           paddingBottom: isPortrait ? 4 : 0,
           alignItems: "center",
-          gap: 8,
-          maxWidth: isPortrait ? `calc(100vw - ${barLeft + 12}px)` : `calc(100vw - ${barLeft + 170}px)`,
+          gap: "var(--wb-gap-sm, 6px)",
+          maxWidth: isPortrait
+            ? `calc(100vw - (${barLeft}) - 12px)`
+            : `calc(100vw - (${barLeft}) - 168px)`,
+          boxSizing: "border-box",
           transition: "left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
           scrollbarWidth: "none",
         }}
@@ -541,16 +587,22 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
           onClick={onDelete}
           title="Xóa phần đang chọn"
           style={{
-            padding: "9px 18px",
-            borderRadius: 10,
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "6px 14px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: "none",
             background: "#dc2626",
             color: "#ffffff",
             fontWeight: 700,
             cursor: "pointer",
-            fontSize: 15,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             fontFamily: "system-ui, -apple-system, sans-serif",
-            boxShadow: "0 4px 16px rgba(220,38,38,0.45)",
+            boxShadow: "0 4px 14px rgba(220,38,38,0.4)",
+            whiteSpace: "nowrap",
+            flexShrink: 0,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
           }}
         >
           🗑 Xoá{selectedCount > 1 ? ` (${selectedCount})` : ""}
@@ -929,7 +981,7 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
               data-action="axes-more"
               aria-haspopup="menu"
               aria-expanded={moreAxesOpen}
-              onClick={() => setMoreAxesOpen((v) => !v)}
+              onClick={() => openMoreMenu(340)}
               title="Thêm tuỳ chọn hệ trục & vẽ đường, cônic, bất phương trình, tham số, dãy số"
               style={{
                 ...actionBtnStyle,
@@ -949,15 +1001,19 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
                 data-wb-axes-menu="true"
                 onPointerDown={(e) => e.stopPropagation()}
                 style={{
-                  position: "absolute",
-                  left: 0,
-                  bottom: "calc(100% + 10px)",
-                  minWidth: 336,
+                  position: "fixed",
+                  left: moreMenuPos?.left ?? 12,
+                  bottom: moreMenuPos?.bottom ?? 58,
+                  width: "min(calc(100vw - 16px), 340px)",
+                  maxWidth: "min(calc(100vw - 16px), 340px)",
+                  maxHeight: "min(calc(100dvh - 120px), 420px)",
+                  overflowY: "auto",
+                  boxSizing: "border-box",
                   background: "#ffffff",
                   border: "1px solid #e2e8f0",
-                  borderRadius: 12,
+                  borderRadius: "var(--wb-radius-md, 12px)",
                   boxShadow: "0 14px 36px rgba(15, 23, 42, 0.22)",
-                  padding: "6px",
+                  padding: "var(--wb-gap-sm, 6px)",
                   zIndex: 10020,
                   display: "flex",
                   flexDirection: "column",
@@ -1176,7 +1232,7 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
               data-action="point-more"
               aria-haspopup="menu"
               aria-expanded={moreAxesOpen}
-              onClick={() => setMoreAxesOpen((v) => !v)}
+              onClick={() => openMoreMenu(210)}
               title="Thêm thao tác (Nhân bản, Sao chép, Cắt, Ẩn)"
               style={{
                 ...actionBtnStyle,
@@ -1196,15 +1252,19 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
                 data-wb-point-menu="true"
                 onPointerDown={(e) => e.stopPropagation()}
                 style={{
-                  position: "absolute",
-                  left: 0,
-                  bottom: "calc(100% + 10px)",
-                  minWidth: 190,
+                  position: "fixed",
+                  left: moreMenuPos?.left ?? 12,
+                  bottom: moreMenuPos?.bottom ?? 58,
+                  width: "min(calc(100vw - 16px), 210px)",
+                  maxWidth: "min(calc(100vw - 16px), 210px)",
+                  maxHeight: "min(calc(100dvh - 120px), 320px)",
+                  overflowY: "auto",
+                  boxSizing: "border-box",
                   background: "#ffffff",
                   border: "1px solid #e2e8f0",
-                  borderRadius: 12,
+                  borderRadius: "var(--wb-radius-md, 12px)",
                   boxShadow: "0 14px 36px rgba(15, 23, 42, 0.22)",
-                  padding: "6px",
+                  padding: "var(--wb-gap-sm, 6px)",
                   zIndex: 10020,
                   display: "flex",
                   flexDirection: "column",
@@ -1279,11 +1339,13 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
         style={{
           position: "fixed",
           left: barLeft,
-          bottom: 12,
+          bottom: isPortrait ? 56 : 12,
           zIndex: 55,
           display: "flex",
           flexWrap: "wrap",
-          gap: 8,
+          gap: "var(--wb-gap-sm, 6px)",
+          maxWidth: `calc(100vw - (${barLeft}) - 12px)`,
+          boxSizing: "border-box",
           transition: "left 0.2s cubic-bezier(0.34, 1.56, 0.64, 1)",
         }}
       >
@@ -1304,21 +1366,22 @@ export const SelectionBar: React.FC<SelectionBarProps> = ({
               <div
                 data-testid="locked-elements-popover"
                 style={{
-                  position: "absolute",
-                  left: 0,
-                  bottom: "calc(100% + 8px)",
-                  width: 290,
-                  maxWidth: "calc(100vw - 32px)",
-                  maxHeight: 280,
+                  position: "fixed",
+                  left: 8,
+                  bottom: isPortrait ? 104 : 58,
+                  width: "min(calc(100vw - 16px), 300px)",
+                  maxWidth: "min(calc(100vw - 16px), 300px)",
+                  maxHeight: "min(calc(100dvh - 120px), 320px)",
                   overflowY: "auto",
+                  boxSizing: "border-box",
                   background: "#ffffff",
                   border: "1px solid #cbd5e1",
-                  borderRadius: 12,
+                  borderRadius: "var(--wb-radius-md, 12px)",
                   boxShadow: "0 12px 32px rgba(15, 23, 42, 0.2)",
-                  padding: 8,
+                  padding: "var(--wb-gap-sm, 8px)",
                   display: "flex",
                   flexDirection: "column",
-                  gap: 6,
+                  gap: "var(--wb-gap-sm, 6px)",
                   zIndex: 80,
                 }}
               >

@@ -46,20 +46,35 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
   const meta = ELEMENT_CATEGORY_META[selectedElement.category];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "10px 12px 14px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-md, 10px)", padding: "var(--wb-card-pad, 14px)", boxSizing: "border-box" }}>
+      <style>{`
+        .wb-pt-scroll-hint { display: none; }
+        @media (max-width: 900px) {
+          .wb-pt-scroll-hint { display: block; }
+        }
+        @media (max-width: 640px), (pointer: coarse) {
+          [data-element-z] { min-height: 40px !important; }
+        }
+        @media (max-height: 780px) {
+          [data-testid="periodic-detail-card"] { padding: 9px 10px !important; }
+        }
+      `}</style>
       {/* Search + Category Filter */}
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+      <div style={{ display: "flex", gap: "var(--wb-gap-sm, 6px)", flexWrap: "wrap", alignItems: "center" }}>
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Tìm nguyên tố (vd: Fe, Sắt, 26, Oxi, Na...)"
           style={{
-            flex: "1 1 200px",
-            padding: "6px 10px",
-            borderRadius: 8,
+            flex: "1 1 180px",
+            minWidth: 0,
+            boxSizing: "border-box",
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "0 10px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: "1px solid #cbd5e1",
-            fontSize: 12.5,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             outline: "none",
           }}
         />
@@ -67,11 +82,15 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
           value={catFilter}
           onChange={(e) => setCatFilter(e.target.value as ElementCategory | "all")}
           style={{
-            padding: "6px 8px",
-            borderRadius: 8,
+            flex: "1 1 160px",
+            maxWidth: "100%",
+            boxSizing: "border-box",
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "0 8px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: "1px solid #cbd5e1",
             background: "#ffffff",
-            fontSize: 12,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             color: "#334155",
             fontWeight: 600,
           }}
@@ -85,23 +104,38 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
         </select>
       </div>
 
+      <div
+        className="wb-pt-scroll-hint"
+        style={{
+          fontSize: "var(--wb-font-xs, 11px)",
+          color: "#64748b",
+          textAlign: "center",
+          padding: "2px 0",
+        }}
+      >
+        ← Vuốt ngang để xem đủ 18 nhóm nguyên tố →
+      </div>
+
       {/* Interactive 18-Column Grid */}
       <div
         style={{
           overflowX: "auto",
+          WebkitOverflowScrolling: "touch",
+          scrollbarWidth: "thin",
           border: "1px solid #e2e8f0",
-          borderRadius: 10,
-          padding: 8,
+          borderRadius: "var(--wb-radius-md, 12px)",
+          padding: "var(--wb-gap-sm, 6px)",
           background: "#f8fafc",
+          boxSizing: "border-box",
         }}
       >
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(18, minmax(38px, 1fr))",
+            gridTemplateColumns: "repeat(18, minmax(39px, 1fr))",
             gridTemplateRows: "repeat(10, auto)",
             gap: 3,
-            minWidth: 720,
+            minWidth: 740,
           }}
         >
           {PERIODIC_ELEMENTS.map((el: PeriodicElement) => {
@@ -118,8 +152,9 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
                 style={{
                   gridColumn: el.col,
                   gridRow: el.row,
+                  minHeight: 38,
                   padding: "3px 2px",
-                  borderRadius: 5,
+                  borderRadius: 6,
                   border: isSel ? "2px solid #0f172a" : `1px solid ${c.border}`,
                   background: c.bg,
                   color: c.text,
@@ -128,15 +163,16 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  lineHeight: 1.05,
+                  lineHeight: 1.08,
                   opacity: isMatch ? 1 : 0.22,
                   transform: isSel ? "scale(1.06)" : "none",
                   boxShadow: isSel ? "0 3px 10px rgba(15,23,42,0.22)" : "none",
                   zIndex: isSel ? 2 : 1,
+                  boxSizing: "border-box",
                 }}
               >
-                <span style={{ fontSize: 8.5, fontWeight: 700, opacity: 0.85 }}>{el.z}</span>
-                <span style={{ fontSize: 12, fontWeight: 800 }}>{el.symbol}</span>
+                <span style={{ fontSize: 9, fontWeight: 700, opacity: 0.85 }}>{el.z}</span>
+                <span style={{ fontSize: 12.5, fontWeight: 800 }}>{el.symbol}</span>
                 <span style={{ fontSize: 7.5, opacity: 0.8 }}>
                   {el.mass.replace(/[()]/g, "").slice(0, 5)}
                 </span>
@@ -157,7 +193,7 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
               color: "#9d174d",
               background: "#fce7f3",
               border: "1px dashed #f9a8d4",
-              borderRadius: 5,
+              borderRadius: 6,
             }}
           >
             57–71
@@ -174,7 +210,7 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
               color: "#9f1239",
               background: "#ffe4e6",
               border: "1px dashed #fda4af",
-              borderRadius: 5,
+              borderRadius: 6,
             }}
           >
             89–103
@@ -188,20 +224,21 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
         style={{
           border: `1px solid ${meta.border}`,
           background: "#ffffff",
-          borderRadius: 12,
-          padding: 12,
+          borderRadius: "var(--wb-radius-md, 12px)",
+          padding: "var(--wb-card-pad, 14px)",
           display: "flex",
           flexDirection: "column",
-          gap: 8,
+          gap: "var(--wb-gap-sm, 6px)",
           boxShadow: "0 4px 12px rgba(15, 23, 42, 0.06)",
+          boxSizing: "border-box",
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-md, 10px)", flexWrap: "wrap" }}>
           <div
             style={{
-              width: 56,
-              height: 56,
-              borderRadius: 10,
+              width: 58,
+              height: 58,
+              borderRadius: "var(--wb-radius-sm, 8px)",
               background: meta.bg,
               border: `2px solid ${meta.border}`,
               color: meta.text,
@@ -212,21 +249,21 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
               flexShrink: 0,
             }}
           >
-            <span style={{ fontSize: 10, fontWeight: 700 }}>Z = {selectedElement.z}</span>
+            <span style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 700 }}>Z={selectedElement.z}</span>
             <span style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.05 }}>
               {selectedElement.symbol}
             </span>
           </div>
 
-          <div style={{ flex: 1, minWidth: 180 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-              <span style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
+          <div style={{ flex: "1 1 140px", minWidth: 0 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--wb-gap-sm, 6px)", flexWrap: "wrap" }}>
+              <span style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 800, color: "#0f172a", lineHeight: 1.25, overflowWrap: "anywhere" }}>
                 {selectedElement.name}
                 {selectedElement.viName ? ` (${selectedElement.viName})` : ""}
               </span>
               <span
                 style={{
-                  fontSize: 10.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   padding: "2px 8px",
                   borderRadius: 999,
@@ -241,9 +278,9 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
             <div
               style={{
                 display: "flex",
-                gap: 12,
+                gap: "var(--wb-gap-md, 10px)",
                 flexWrap: "wrap",
-                fontSize: 12,
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 color: "#475569",
                 marginTop: 4,
               }}
@@ -272,19 +309,19 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            gap: 8,
+            gap: "var(--wb-gap-sm, 6px)",
             flexWrap: "wrap",
             background: "#f8fafc",
-            borderRadius: 8,
-            padding: "6px 10px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
+            padding: "8px 10px",
           }}
         >
-          <div style={{ fontSize: 12.5, color: "#0f172a", display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 11.5, fontWeight: 700, color: "#64748b" }}>Cấu hình e:</span>
+          <div style={{ fontSize: "var(--wb-font-sm, 12.5px)", color: "#0f172a", display: "flex", alignItems: "center", gap: 6, overflowX: "auto", maxWidth: "100%" }}>
+            <span style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 700, color: "#64748b", whiteSpace: "nowrap" }}>Cấu hình e:</span>
             <KaTeXFormula latex={selectedElement.config} />
           </div>
 
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "var(--wb-gap-sm, 6px)", flexWrap: "wrap" }}>
             <button
               type="button"
               onClick={() =>
@@ -293,14 +330,16 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
                 )
               }
               style={{
-                padding: "4px 9px",
-                borderRadius: 6,
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "4px 10px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #a7f3d0",
                 background: "#ecfdf5",
                 color: "#047857",
-                fontSize: 11.5,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 700,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
               }}
             >
               + Chèn ký hiệu &amp; M
@@ -313,14 +352,16 @@ export const PeriodicTablePanel: React.FC<PeriodicTablePanelProps> = ({
                 )
               }
               style={{
-                padding: "4px 9px",
-                borderRadius: 6,
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "4px 10px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #bfdbfe",
                 background: "#eff6ff",
                 color: "#1d4ed8",
-                fontSize: 11.5,
+                fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 700,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
               }}
             >
               + Chèn cấu hình e

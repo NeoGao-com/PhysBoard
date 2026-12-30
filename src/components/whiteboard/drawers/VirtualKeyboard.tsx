@@ -194,18 +194,20 @@ export const VirtualKeyboardToggle: React.FC<VirtualKeyboardToggleProps> = ({
     onMouseDown={(e) => e.preventDefault()}
     onClick={onToggle}
     style={{
-      height: 26,
-      padding: "0 8px",
-      borderRadius: 6,
+      minHeight: "var(--wb-btn-h-sm, 26px)",
+      padding: "0 10px",
+      borderRadius: "var(--wb-radius-sm, 8px)",
       border: "1px solid #cbd5e1",
       background: open ? "#e8f0fe" : "#f8fafc",
       color: open ? "#1a56db" : "#334155",
-      fontSize: 12,
+      fontSize: "var(--wb-font-sm, 12.5px)",
       fontWeight: 600,
       cursor: "pointer",
       display: "inline-flex",
       alignItems: "center",
-      gap: 4,
+      gap: "var(--wb-gap-sm, 6px)",
+      whiteSpace: "nowrap",
+      boxSizing: "border-box",
     }}
   >
     ⌨ Bàn phím
@@ -243,16 +245,46 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
       style={{
         background: "#ffffff",
         border: "1px solid #cbd5e1",
-        borderRadius: 10,
+        borderRadius: "var(--wb-radius-md, 12px)",
         boxShadow: "0 8px 24px rgba(15, 23, 42, 0.14)",
-        padding: 8,
-        width: 440,
-        maxWidth: "calc(100vw - 24px)",
+        padding: "var(--wb-gap-md, 10px)",
+        width: "min(calc(100vw - 16px), 460px)",
+        maxWidth: "min(calc(100vw - 16px), 460px)",
+        maxHeight: "min(calc(100dvh - 150px), 340px)",
+        boxSizing: "border-box",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
         fontFamily: "system-ui, -apple-system, sans-serif",
         userSelect: "none",
         zIndex: 80,
       }}
     >
+      <style>{`
+        @media (max-height: 780px) {
+          .wb-virtual-keyboard {
+            max-height: min(calc(100dvh - 220px), 250px) !important;
+            padding: 8px !important;
+          }
+          .wb-virtual-keyboard [data-insert] {
+            min-height: 30px !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .wb-virtual-keyboard {
+            padding: 6px !important;
+          }
+          .wb-virtual-keyboard .wb-vk-grid {
+            gap: 4px !important;
+          }
+          .wb-virtual-keyboard [data-insert] {
+            min-width: 34px !important;
+            min-height: 34px !important;
+            padding: 0 6px !important;
+            font-size: 13px !important;
+          }
+        }
+      `}</style>
       {/* Category Tabs */}
       <div
         role="tablist"
@@ -260,11 +292,15 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
         style={{
           display: "flex",
           alignItems: "center",
-          gap: 3,
-          flexWrap: "wrap",
-          paddingBottom: 6,
-          marginBottom: 6,
+          gap: 4,
+          flexWrap: "nowrap",
+          overflowX: "auto",
+          WebkitOverflowScrolling: "touch",
+          scrollbarWidth: "none",
+          paddingBottom: "var(--wb-gap-sm, 6px)",
+          marginBottom: "var(--wb-gap-sm, 6px)",
           borderBottom: "1px solid #e2e8f0",
+          flexShrink: 0,
         }}
       >
         {VIRTUAL_KEYBOARD_TABS.map((tab) => {
@@ -280,14 +316,21 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => setActiveTab(tab.id)}
               style={{
-                padding: "3px 8px",
-                borderRadius: 6,
+                minHeight: "var(--wb-btn-h-sm, 26px)",
+                padding: "0 9px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "none",
                 background: isActive ? "#e8f0fe" : "#f1f5f9",
                 color: isActive ? "#1a56db" : "#475569",
-                fontSize: 11.5,
-                fontWeight: isActive ? 600 : 500,
+                fontSize: "var(--wb-font-xs, 11px)",
+                fontWeight: isActive ? 700 : 500,
                 cursor: "pointer",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                boxSizing: "border-box",
               }}
             >
               {tab.label}
@@ -305,10 +348,16 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
               border: "none",
               background: "transparent",
               color: "#64748b",
-              fontSize: 13,
+              fontSize: "var(--wb-font-sm, 12.5px)",
               cursor: "pointer",
-              padding: "2px 6px",
-              borderRadius: 4,
+              minWidth: "var(--wb-btn-h-sm, 26px)",
+              minHeight: "var(--wb-btn-h-sm, 26px)",
+              padding: "0 6px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
             }}
           >
             ✕
@@ -318,10 +367,15 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
 
       {/* Symbol Grid */}
       <div
+        className="wb-vk-grid"
         style={{
           display: "flex",
           flexWrap: "wrap",
-          gap: 4,
+          gap: "var(--wb-gap-sm, 6px)",
+          overflowY: "auto",
+          WebkitOverflowScrolling: "touch",
+          paddingBottom: 2,
+          minHeight: 0,
         }}
       >
         {currentTab.items.map((item) => (
@@ -334,19 +388,21 @@ export const VirtualKeyboard: React.FC<VirtualKeyboardProps> = ({
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => onInsert(item.latex)}
             style={{
-              minWidth: 34,
-              height: 30,
-              padding: "0 7px",
-              borderRadius: 6,
+              minWidth: "max(38px, var(--wb-btn-h, 32px))",
+              minHeight: "var(--wb-btn-h, 32px)",
+              padding: "0 8px",
+              borderRadius: "var(--wb-radius-sm, 8px)",
               border: "1px solid #e2e8f0",
               background: "#f8fafc",
               color: "#0f172a",
-              fontSize: 13,
+              fontSize: "var(--wb-font-md, 13.5px)",
               fontWeight: 500,
               cursor: "pointer",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
+              whiteSpace: "nowrap",
+              boxSizing: "border-box",
             }}
           >
             {item.label}

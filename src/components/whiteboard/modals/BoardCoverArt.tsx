@@ -315,29 +315,64 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
         padding: 16,
       }}
     >
+      <style>{`
+        .wb-cover-preview-box {
+          position: relative;
+          width: 96px;
+          height: 124px;
+        }
+        @media (max-width: 640px) {
+          .wb-cover-apply-btn {
+            min-height: var(--wb-btn-h-lg, 44px) !important;
+          }
+        }
+        @media (max-width: 374px) {
+          .wb-cover-dialog {
+            padding: 12px !important;
+            gap: 10px !important;
+          }
+        }
+        @media (max-height: 780px) {
+          .wb-cover-dialog {
+            padding: 12px 14px !important;
+            gap: 10px !important;
+          }
+          .wb-cover-preview-box {
+            width: 78px;
+            height: 100px;
+          }
+        }
+      `}</style>
       <div
+        className="wb-cover-dialog"
         style={{
-          width: "min(380px, 100%)",
+          width: "min(400px, calc(100vw - 16px))",
+          maxWidth: "min(calc(100vw - 16px), 400px)",
+          maxHeight: "min(calc(100dvh - 24px), 680px)",
+          overflowY: "auto",
+          boxSizing: "border-box",
           background: surface,
           color: textPrimary,
-          borderRadius: 20,
+          borderRadius: "var(--wb-radius-lg, 16px)",
           border: `1px solid ${borderCol}`,
           boxShadow: "0 20px 50px rgba(15, 23, 42, 0.25)",
-          padding: 18,
+          padding: "var(--wb-panel-pad, 18px)",
           display: "flex",
           flexDirection: "column",
-          gap: 14,
+          gap: "var(--wb-gap-lg, 14px)",
+          fontFamily:
+            'var(--font-sans, "Be Vietnam Pro", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif)',
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <span style={{ fontSize: 16, fontWeight: 700 }}>Sửa bìa</span>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--wb-gap-md, 10px)" }}>
+          <span style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 700, lineHeight: 1.3 }}>Sửa bìa</span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng"
             style={{
-              width: 30,
-              height: 30,
+              width: "var(--wb-btn-h, 32px)",
+              height: "var(--wb-btn-h, 32px)",
               borderRadius: 999,
               border: "none",
               background: pillBg,
@@ -346,20 +381,21 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              flexShrink: 0,
             }}
           >
-            <X size={16} />
+            <X size={17} />
           </button>
         </div>
 
         {/* Cover Preview */}
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-          <div style={{ position: "relative", width: 96, height: 124 }}>
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--wb-gap-sm, 6px)" }}>
+          <div className="wb-cover-preview-box">
             <div
               style={{
                 width: "100%",
                 height: "100%",
-                borderRadius: 12,
+                borderRadius: "var(--wb-radius-md, 12px)",
                 overflow: "hidden",
                 border: `1px solid ${borderCol}`,
                 boxShadow: "0 4px 12px rgba(15,23,42,0.12)",
@@ -376,13 +412,14 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
                   position: "absolute",
                   top: -6,
                   right: -6,
-                  width: 22,
-                  height: 22,
+                  width: "var(--wb-btn-h-sm, 26px)",
+                  height: "var(--wb-btn-h-sm, 26px)",
                   borderRadius: 999,
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   color: "#334155",
-                  fontSize: 12,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
+                  fontWeight: 700,
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
@@ -393,7 +430,7 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
               </button>
             )}
           </div>
-          <span style={{ fontSize: 12, color: textSecondary }}>Bìa</span>
+          <span style={{ fontSize: "var(--wb-font-xs, 11px)", color: textSecondary }}>Bìa</span>
         </div>
 
         {/* Tabs */}
@@ -404,7 +441,7 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
             gap: 4,
             background: pillBg,
             padding: 4,
-            borderRadius: 12,
+            borderRadius: "var(--wb-radius-md, 12px)",
           }}
         >
           {[
@@ -417,15 +454,17 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
               type="button"
               onClick={() => setTab(t.id)}
               style={{
-                padding: "6px 8px",
-                borderRadius: 9,
+                minHeight: "var(--wb-btn-h, 32px)",
+                padding: "0 8px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "none",
                 background: tab === t.id ? (isDarkTheme ? "#3b4351" : "#ffffff") : "transparent",
                 color: tab === t.id ? textPrimary : textSecondary,
-                fontSize: 12.5,
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 fontWeight: tab === t.id ? 700 : 500,
                 cursor: "pointer",
                 boxShadow: tab === t.id ? "0 1px 3px rgba(0,0,0,0.08)" : "none",
+                whiteSpace: "nowrap",
               }}
             >
               {t.label}
@@ -435,7 +474,7 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
 
         {/* Tab Body */}
         {tab === "pattern" && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "var(--wb-gap-sm, 6px)" }}>
             {COVER_PATTERNS.map((pat) => {
               const selected = draft?.kind === "pattern" && draft.presetId === pat.id;
               return (
@@ -446,7 +485,7 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
                   title={pat.label}
                   style={{
                     aspectRatio: "1 / 1",
-                    borderRadius: 10,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     padding: 0,
                     overflow: "hidden",
                     border: selected ? "2.5px solid #2563eb" : `1px solid ${borderCol}`,
@@ -461,7 +500,7 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
         )}
 
         {tab === "illustration" && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "var(--wb-gap-sm, 6px)" }}>
             {COVER_ILLUSTRATIONS.map((ill) => {
               const selected = draft?.kind === "illustration" && draft.presetId === ill.id;
               return (
@@ -472,7 +511,7 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
                   title={ill.label}
                   style={{
                     aspectRatio: "1 / 1",
-                    borderRadius: 10,
+                    borderRadius: "var(--wb-radius-sm, 8px)",
                     padding: 0,
                     overflow: "hidden",
                     border: selected ? "2.5px solid #2563eb" : `1px solid ${borderCol}`,
@@ -487,9 +526,9 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
         )}
 
         {tab === "solid" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ fontSize: 12, fontWeight: 600, color: textSecondary }}>Màu bìa</div>
-            <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-md, 10px)" }}>
+            <div style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 600, color: textSecondary }}>Màu bìa</div>
+            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "var(--wb-gap-sm, 6px)" }}>
               {COVER_SOLID_COLORS.map((col) => {
                 const active = (draft?.color || "#fb7185") === col;
                 return (
@@ -506,19 +545,20 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
                       })
                     }
                     style={{
-                      width: 30,
-                      height: 30,
+                      width: "var(--wb-btn-h, 32px)",
+                      height: "var(--wb-btn-h, 32px)",
                       borderRadius: 999,
                       background: col,
                       border: active ? "2.5px solid #0f172a" : "2px solid transparent",
                       cursor: "pointer",
+                      flexShrink: 0,
                     }}
                   />
                 );
               })}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "var(--wb-gap-sm, 6px)" }}>
               {COVER_SOLID_LAYOUTS.map((l) => {
                 const active = draft?.kind === "solid" && (draft.layout || "header") === l.id;
                 const col = draft?.color || "#fb7185";
@@ -538,7 +578,7 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
                     title={l.label}
                     style={{
                       aspectRatio: "1 / 1",
-                      borderRadius: 10,
+                      borderRadius: "var(--wb-radius-sm, 8px)",
                       padding: 0,
                       overflow: "hidden",
                       border: active ? "2.5px solid #2563eb" : `1px solid ${borderCol}`,
@@ -554,8 +594,8 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
               })}
             </div>
 
-            <div style={{ fontSize: 12, fontWeight: 600, color: textSecondary }}>Sticker</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 6 }}>
+            <div style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 600, color: textSecondary }}>Sticker</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: "var(--wb-gap-sm, 6px)" }}>
               {COVER_STICKERS.map((st) => {
                 const active = draft?.sticker === st;
                 return (
@@ -572,12 +612,15 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
                       })
                     }
                     style={{
-                      height: 32,
-                      borderRadius: 8,
+                      minHeight: "var(--wb-btn-h, 32px)",
+                      borderRadius: "var(--wb-radius-sm, 8px)",
                       border: active ? "1.5px solid #2563eb" : `1px solid ${borderCol}`,
                       background: active ? pillBg : "transparent",
-                      fontSize: 16,
+                      fontSize: "var(--wb-font-lg, 15.5px)",
                       cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
                     }}
                   >
                     {st}
@@ -590,18 +633,19 @@ export const EditCoverDialog: React.FC<EditCoverDialogProps> = ({
 
         <button
           type="button"
+          className="wb-cover-apply-btn"
           onClick={() => {
             onApply(draft);
             onClose();
           }}
           style={{
             width: "100%",
-            height: 40,
-            borderRadius: 12,
+            minHeight: "var(--wb-btn-h-lg, 40px)",
+            borderRadius: "var(--wb-radius-md, 12px)",
             border: "none",
             background: "#2563eb",
             color: "#ffffff",
-            fontSize: 14,
+            fontSize: "var(--wb-font-md, 13.5px)",
             fontWeight: 700,
             cursor: "pointer",
           }}

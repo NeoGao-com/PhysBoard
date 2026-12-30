@@ -80,8 +80,25 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
   const [picking, setPicking] = useState(false);
 
   // Dragging state
-  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 24, y: 74 });
+  const [pos, setPos] = useState<{ x: number; y: number }>(() => ({
+    x: typeof window !== "undefined" && window.innerWidth < 640 ? 8 : 20,
+    y: 74,
+  }));
+  const widgetRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
+
+  useEffect(() => {
+    const clampToViewport = () => {
+      const w = widgetRef.current?.offsetWidth || Math.min(320, window.innerWidth - 16);
+      const h = widgetRef.current?.offsetHeight || 220;
+      setPos((prev) => ({
+        x: Math.max(8, Math.min(Math.max(8, window.innerWidth - w - 8), prev.x)),
+        y: Math.max(52, Math.min(Math.max(52, window.innerHeight - h - 8), prev.y)),
+      }));
+    };
+    window.addEventListener("resize", clampToViewport);
+    return () => window.removeEventListener("resize", clampToViewport);
+  }, []);
 
   useEffect(() => {
     if (!running) return;
@@ -151,6 +168,7 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
 
   return (
     <div
+      ref={widgetRef}
       data-testid="classroom-tools-widget"
       data-export-skip="true"
       onPointerDown={(e) => e.stopPropagation()}
@@ -158,19 +176,38 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
         position: "fixed",
         right: pos.x,
         top: pos.y,
-        width: 300,
-        maxWidth: "calc(100vw - 24px)",
+        width: "min(calc(100vw - 16px), 320px)",
+        maxWidth: "min(calc(100vw - 16px), 320px)",
+        maxHeight: "min(calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)), 640px)",
+        boxSizing: "border-box",
         zIndex: 95,
-        borderRadius: 18,
+        borderRadius: "var(--wb-radius-lg, 16px)",
         background: "rgba(255, 255, 255, 0.96)",
         backdropFilter: "blur(16px)",
         WebkitBackdropFilter: "blur(16px)",
         border: "1.5px solid #e0e7ff",
         boxShadow: "0 16px 38px rgba(99, 102, 241, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08)",
         fontFamily: 'var(--font-anime, "Comfortaa", "Nunito", system-ui, sans-serif)',
+        display: "flex",
+        flexDirection: "column",
         overflow: "hidden",
       }}
     >
+      <style>{`
+        @media (max-height: 780px) {
+          [data-testid="classroom-tools-widget"] [data-testid="timer-display"] {
+            font-size: clamp(28px, 6vw, 34px) !important;
+          }
+          [data-testid="classroom-tools-widget"] .wb-cw-body {
+            padding: 8px 10px 10px !important;
+          }
+        }
+        @media (max-width: 374px) {
+          [data-testid="classroom-tools-widget"] .wb-cw-body {
+            padding: 8px !important;
+          }
+        }
+      `}</style>
       {/* Draggable Header */}
       <div
         onPointerDown={(e) => {
@@ -187,9 +224,11 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
           if (!dragRef.current) return;
           const dx = e.clientX - dragRef.current.startX;
           const dy = e.clientY - dragRef.current.startY;
+          const w = widgetRef.current?.offsetWidth || Math.min(320, window.innerWidth - 16);
+          const h = widgetRef.current?.offsetHeight || 220;
           setPos({
-            x: Math.max(8, Math.min(window.innerWidth - 310, dragRef.current.origX - dx)),
-            y: Math.max(48, Math.min(window.innerHeight - 160, dragRef.current.origY + dy)),
+            x: Math.max(8, Math.min(Math.max(8, window.innerWidth - w - 8), dragRef.current.origX - dx)),
+            y: Math.max(48, Math.min(Math.max(48, window.innerHeight - h - 8), dragRef.current.origY + dy)),
           });
         }}
         onPointerUp={() => {
@@ -199,18 +238,20 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
           dragRef.current = null;
         }}
         style={{
-          padding: "10px 12px",
+          padding: "var(--wb-gap-md, 10px) var(--wb-card-pad, 14px)",
           background: "linear-gradient(135deg, #eef2ff 0%, #fdf2f8 100%)",
           borderBottom: "1px solid #e0e7ff",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          gap: "var(--wb-gap-sm, 6px)",
           cursor: "grab",
           userSelect: "none",
           touchAction: "none",
+          flexShrink: 0,
         }}
       >
-        <div style={{ fontSize: 13.5, fontWeight: 800, color: "#312e81" }}>
+        <div style={{ fontSize: "var(--wb-font-md, 13.5px)", fontWeight: 800, color: "#312e81" }}>
           ⏱ Công cụ Lớp học
         </div>
         <button
@@ -218,15 +259,18 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
           onClick={onClose}
           aria-label="Đóng công cụ lớp học"
           style={{
-            width: 24,
-            height: 24,
-            borderRadius: 7,
+            minWidth: "var(--wb-btn-h-sm, 26px)",
+            minHeight: "var(--wb-btn-h-sm, 26px)",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: "1px solid #cbd5e1",
             background: "#ffffff",
             color: "#475569",
             fontWeight: 700,
             cursor: "pointer",
-            fontSize: 12,
+            fontSize: "var(--wb-font-sm, 12.5px)",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
           ✕
@@ -234,20 +278,22 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
       </div>
 
       {/* Tabs */}
-      <div style={{ display: "flex", gap: 6, padding: "8px 10px 4px" }}>
+      <div style={{ display: "flex", gap: "var(--wb-gap-sm, 6px)", padding: "var(--wb-gap-sm, 6px) var(--wb-card-pad, 14px) 4px", flexShrink: 0 }}>
         <button
           type="button"
           onClick={() => setTab("timer")}
           style={{
             flex: 1,
-            padding: "6px 8px",
-            borderRadius: 9,
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "4px 8px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: tab === "timer" ? "1px solid #6366f1" : "1px solid #e2e8f0",
             background: tab === "timer" ? "#eef2ff" : "#f8fafc",
             color: tab === "timer" ? "#4338ca" : "#475569",
-            fontSize: 12,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             fontWeight: 700,
             cursor: "pointer",
+            whiteSpace: "nowrap",
           }}
         >
           ⏱ Đếm ngược
@@ -257,14 +303,16 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
           onClick={() => setTab("picker")}
           style={{
             flex: 1,
-            padding: "6px 8px",
-            borderRadius: 9,
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "4px 8px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
             border: tab === "picker" ? "1px solid #ec4899" : "1px solid #e2e8f0",
             background: tab === "picker" ? "#fdf2f8" : "#f8fafc",
             color: tab === "picker" ? "#be185d" : "#475569",
-            fontSize: 12,
+            fontSize: "var(--wb-font-sm, 12.5px)",
             fontWeight: 700,
             cursor: "pointer",
+            whiteSpace: "nowrap",
           }}
         >
           🎲 Gọi tên ({studentsList.length})
@@ -272,14 +320,14 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
       </div>
 
       {/* Body */}
-      <div style={{ padding: "10px 12px 14px" }}>
+      <div className="wb-cw-body" style={{ flex: 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", padding: "var(--wb-gap-md, 10px) var(--wb-card-pad, 14px) var(--wb-card-pad, 14px)" }}>
         {tab === "timer" ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-md, 10px)" }}>
             <div
               style={{
                 textAlign: "center",
-                padding: "12px 8px",
-                borderRadius: 12,
+                padding: "var(--wb-card-pad, 14px) 8px",
+                borderRadius: "var(--wb-radius-md, 12px)",
                 background: remainingSec === 0 ? "#fef2f2" : "#f8fafc",
                 border: `1.5px solid ${remainingSec === 0 ? "#fca5a5" : "#e2e8f0"}`,
               }}
@@ -287,7 +335,7 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
               <div
                 data-testid="timer-display"
                 style={{
-                  fontSize: 38,
+                  fontSize: "clamp(32px, 8vw, 40px)",
                   fontWeight: 800,
                   letterSpacing: "0.04em",
                   color: remainingSec === 0 ? "#dc2626" : running ? "#2563eb" : "#0f172a",
@@ -321,7 +369,7 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
             </div>
 
             {/* Quick presets */}
-            <div style={{ display: "flex", gap: 5, justifyContent: "center", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: "var(--wb-gap-sm, 6px)", justifyContent: "center", flexWrap: "wrap" }}>
               {[1, 3, 5, 10, 15].map((m) => (
                 <button
                   key={m}
@@ -334,12 +382,13 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
                     setCustomSecInput("00");
                   }}
                   style={{
-                    padding: "4px 9px",
+                    minHeight: "var(--wb-btn-h-sm, 26px)",
+                    padding: "4px 10px",
                     borderRadius: 999,
                     border: durationSec === m * 60 ? "1px solid #6366f1" : "1px solid #cbd5e1",
                     background: durationSec === m * 60 ? "#eef2ff" : "#ffffff",
                     color: durationSec === m * 60 ? "#4338ca" : "#475569",
-                    fontSize: 11.5,
+                    fontSize: "var(--wb-font-xs, 11px)",
                     fontWeight: 700,
                     cursor: "pointer",
                   }}
@@ -355,14 +404,15 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                flexWrap: "wrap",
                 gap: 5,
-                padding: "5px 8px",
-                borderRadius: 10,
+                padding: "6px 8px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 background: "#f8fafc",
                 border: "1px solid #e2e8f0",
               }}
             >
-              <span style={{ fontSize: 11, fontWeight: 600, color: "#64748b" }}>Tuỳ chỉnh:</span>
+              <span style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 600, color: "#64748b" }}>Tuỳ chỉnh:</span>
               <input
                 type="number"
                 data-testid="timer-custom-min"
@@ -375,19 +425,20 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
                   if (e.key === "Enter") applyCustomDuration(customMinInput, customSecInput);
                 }}
                 style={{
-                  width: 44,
-                  height: 26,
-                  borderRadius: 6,
+                  width: 48,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   textAlign: "center",
-                  fontSize: 12.5,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: 700,
                   color: "#0f172a",
                   fontVariantNumeric: "tabular-nums",
+                  boxSizing: "border-box",
                 }}
               />
-              <span style={{ fontSize: 11.5, fontWeight: 700, color: "#475569" }}>p :</span>
+              <span style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 700, color: "#475569" }}>p :</span>
               <input
                 type="number"
                 data-testid="timer-custom-sec"
@@ -400,31 +451,32 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
                   if (e.key === "Enter") applyCustomDuration(customMinInput, customSecInput);
                 }}
                 style={{
-                  width: 44,
-                  height: 26,
-                  borderRadius: 6,
+                  width: 48,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#ffffff",
                   textAlign: "center",
-                  fontSize: 12.5,
+                  fontSize: "var(--wb-font-sm, 12.5px)",
                   fontWeight: 700,
                   color: "#0f172a",
                   fontVariantNumeric: "tabular-nums",
+                  boxSizing: "border-box",
                 }}
               />
-              <span style={{ fontSize: 11.5, fontWeight: 700, color: "#475569" }}>s</span>
+              <span style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 700, color: "#475569" }}>s</span>
               <button
                 type="button"
                 data-testid="timer-custom-apply"
                 onClick={() => applyCustomDuration(customMinInput, customSecInput)}
                 style={{
-                  height: 26,
-                  padding: "0 9px",
-                  borderRadius: 6,
+                  minHeight: "var(--wb-btn-h-sm, 26px)",
+                  padding: "0 10px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #c7d2fe",
                   background: "#eef2ff",
                   color: "#4338ca",
-                  fontSize: 11.5,
+                  fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
@@ -434,7 +486,7 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
             </div>
 
             {/* Controls */}
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: "var(--wb-gap-sm, 6px)" }}>
               <button
                 type="button"
                 onClick={() => {
@@ -447,14 +499,15 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
                 }}
                 style={{
                   flex: 1,
-                  padding: "8px 12px",
-                  borderRadius: 10,
+                  minHeight: "var(--wb-btn-h-lg, 38px)",
+                  padding: "0 12px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "none",
                   background: running
                     ? "linear-gradient(135deg, #f59e0b, #d97706)"
                     : "linear-gradient(135deg, #2563eb, #4f46e5)",
                   color: "#ffffff",
-                  fontSize: 13,
+                  fontSize: "var(--wb-font-md, 13.5px)",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
@@ -468,12 +521,14 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
                   setRemainingSec(durationSec);
                 }}
                 style={{
-                  padding: "8px 12px",
-                  borderRadius: 10,
+                  minWidth: "var(--wb-btn-h-lg, 38px)",
+                  minHeight: "var(--wb-btn-h-lg, 38px)",
+                  padding: "0 12px",
+                  borderRadius: "var(--wb-radius-sm, 8px)",
                   border: "1px solid #cbd5e1",
                   background: "#f8fafc",
                   color: "#334155",
-                  fontSize: 12.5,
+                  fontSize: "var(--wb-font-md, 13.5px)",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
@@ -483,21 +538,21 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
             </div>
           </div>
         ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--wb-gap-sm, 6px)" }}>
             {pickedName && (
               <div
                 style={{
-                  padding: "10px 12px",
-                  borderRadius: 12,
+                  padding: "var(--wb-card-pad, 14px)",
+                  borderRadius: "var(--wb-radius-md, 12px)",
                   background: "linear-gradient(135deg, #fdf2f8, #eef2ff)",
                   border: "1.5px solid #f472b6",
                   textAlign: "center",
                 }}
               >
-                <div style={{ fontSize: 11, fontWeight: 700, color: "#9d174d" }}>
+                <div style={{ fontSize: "var(--wb-font-xs, 11px)", fontWeight: 700, color: "#9d174d" }}>
                   {picking ? "Đang chọn ngẫu nhiên..." : "🎉 Mời bạn:"}
                 </div>
-                <div style={{ fontSize: 17, fontWeight: 800, color: "#1e1b4b", marginTop: 2 }}>
+                <div style={{ fontSize: "var(--wb-font-xl, 18px)", fontWeight: 800, color: "#1e1b4b", marginTop: 2, wordBreak: "break-word" }}>
                   {pickedName}
                 </div>
               </div>
@@ -509,15 +564,16 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
               onClick={handlePickRandom}
               style={{
                 width: "100%",
-                padding: "9px 12px",
-                borderRadius: 10,
+                minHeight: "var(--wb-btn-h-lg, 38px)",
+                padding: "0 12px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "none",
                 background:
                   studentsList.length === 0
                     ? "#cbd5e1"
                     : "linear-gradient(135deg, #ec4899, #8b5cf6)",
                 color: "#ffffff",
-                fontSize: 13,
+                fontSize: "var(--wb-font-md, 13.5px)",
                 fontWeight: 700,
                 cursor: studentsList.length === 0 ? "not-allowed" : "pointer",
               }}
@@ -525,7 +581,7 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
               {picking ? "🎲 Đang quay..." : "🎲 Gọi tên ngẫu nhiên"}
             </button>
 
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11.5, color: "#475569" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "var(--wb-font-xs, 11px)", color: "#475569", gap: 6, flexWrap: "wrap" }}>
               <label style={{ display: "inline-flex", alignItems: "center", gap: 5, cursor: "pointer" }}>
                 <input
                   type="checkbox"
@@ -543,9 +599,11 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
                     border: "none",
                     background: "transparent",
                     color: "#2563eb",
-                    fontSize: 11,
+                    fontSize: "var(--wb-font-xs, 11px)",
                     fontWeight: 700,
                     cursor: "pointer",
+                    minHeight: "var(--wb-btn-h-sm, 26px)",
+                    padding: "0 4px",
                   }}
                 >
                   Đặt lại
@@ -560,10 +618,11 @@ export const ClassroomToolsWidget: React.FC<ClassroomToolsWidgetProps> = ({
               placeholder="Nhập danh sách học sinh (mỗi dòng 1 tên)..."
               style={{
                 width: "100%",
-                padding: "7px 9px",
-                borderRadius: 8,
+                boxSizing: "border-box",
+                padding: "8px 10px",
+                borderRadius: "var(--wb-radius-sm, 8px)",
                 border: "1px solid #cbd5e1",
-                fontSize: 12,
+                fontSize: "var(--wb-font-sm, 12.5px)",
                 color: "#0f172a",
                 resize: "vertical",
                 fontFamily: "inherit",
