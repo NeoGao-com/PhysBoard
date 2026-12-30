@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Pencil, RotateCcw, X } from "lucide-react";
 import {
   COMMAND_CATEGORY_LABELS,
   type CommandCategory,
@@ -11,6 +12,8 @@ import {
   searchCommands,
   setCommandShortcut,
 } from "@/lib/canvas/commands";
+import { IconCommand } from "../toolbar/ToolbarIcons";
+import { CommandIcon } from "../toolbar/CommandIcons";
 
 export interface CommandPaletteModalProps {
   isOpen: boolean;
@@ -402,21 +405,20 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
             }}
           >
             <span
+              data-cmd-header-icon="true"
               style={{
-                width: "var(--wb-btn-h-sm, 26px)",
-                height: "var(--wb-btn-h-sm, 26px)",
+                width: "var(--wb-btn-h-sm, 28px)",
+                height: "var(--wb-btn-h-sm, 28px)",
                 borderRadius: "var(--wb-radius-sm, 8px)",
-                background: "#e8f0fe",
-                color: "#1a73e8",
+                background: "#eef2ff",
+                border: "1px solid #c7d2fe",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
-                fontSize: "var(--wb-icon-sm, 15px)",
-                fontWeight: 700,
                 flexShrink: 0,
               }}
             >
-              ⌘
+              <IconCommand size={16} />
             </span>
             <span
               style={{
@@ -452,11 +454,15 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                 color: "#475569",
                 fontSize: "var(--wb-font-xs, 11px)",
                 fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
                 cursor: "pointer",
                 whiteSpace: "nowrap",
               }}
             >
-              ↺ Khôi phục mặc định
+              <RotateCcw size={12} strokeWidth={2.2} />
+              <span>Khôi phục mặc định</span>
             </button>
             <button
               type="button"
@@ -469,7 +475,6 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                 border: "none",
                 background: "transparent",
                 color: "#64748b",
-                fontSize: "var(--wb-icon-md, 18px)",
                 display: "inline-flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -477,7 +482,7 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                 flexShrink: 0,
               }}
             >
-              ×
+              <X size={16} strokeWidth={2.2} />
             </button>
           </div>
         </div>
@@ -643,21 +648,23 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                     }}
                   >
                     <span
+                      data-cmd-icon={cmd.id}
                       style={{
-                        width: "var(--wb-btn-h-sm, 26px)",
-                        height: "var(--wb-btn-h-sm, 26px)",
+                        width: "var(--wb-btn-h-sm, 28px)",
+                        height: "var(--wb-btn-h-sm, 28px)",
                         borderRadius: "var(--wb-radius-sm, 8px)",
                         background: badge.bg,
                         color: badge.fg,
+                        border: "1px solid rgba(15, 23, 42, 0.06)",
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        fontSize: "var(--wb-icon-sm, 15px)",
-                        fontWeight: 700,
+                        overflow: "hidden",
+                        boxSizing: "border-box",
                         flexShrink: 0,
                       }}
                     >
-                      {cmd.icon}
+                      <CommandIcon commandId={cmd.id} size={16} />
                     </span>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div
@@ -753,11 +760,15 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                             color: "#475569",
                             fontSize: "var(--wb-font-xs, 11px)",
                             fontWeight: 600,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
                             cursor: "pointer",
                             whiteSpace: "nowrap",
                           }}
                         >
-                          ✎ Gán
+                          <Pencil size={11} strokeWidth={2.2} />
+                          <span>Gán</span>
                         </button>
 
                         {combo && (
@@ -773,8 +784,6 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                               border: "1px solid #fee2e2",
                               background: "#fff5f5",
                               color: "#dc2626",
-                              fontSize: "var(--wb-icon-sm, 15px)",
-                              fontWeight: 700,
                               display: "inline-flex",
                               alignItems: "center",
                               justifyContent: "center",
@@ -782,7 +791,7 @@ const CommandPaletteBody: React.FC<Omit<CommandPaletteModalProps, "isOpen">> = (
                               lineHeight: 1,
                             }}
                           >
-                            ×
+                            <X size={13} strokeWidth={2.4} />
                           </button>
                         )}
                       </>

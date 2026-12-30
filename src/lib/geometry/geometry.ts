@@ -200,6 +200,60 @@ export function dist2D(a: Point2D, b: Point2D): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+export interface NiceLengthDetentResult {
+  point: Point2D;
+  snapped: boolean;
+  snappedValue: number | null;
+}
+
+/**
+ * Subtle magnetic detent for integer (1, 2, 3...) and half-integer (0.5, 1.5, 2.5...)
+ * lengths/radii while preserving the exact direction from `start` to `rawEnd`.
+ * Integers use a slightly wider capture band than half-integers so major ticks feel
+ * slightly stronger than minor ticks, while both remain easy to glide past.
+ */
+export function applyNiceLengthDetent(
+  start: Point2D,
+  rawEnd: Point2D,
+  scale: number,
+  opts?: { step?: number; bypass?: boolean }
+): NiceLengthDetentResult {
+  if (opts?.bypass) {
+    return { point: rawEnd, snapped: false, snappedValue: null };
+  }
+  const dx = rawEnd.x - start.x;
+  const dy = rawEnd.y - start.y;
+  const d = Math.hypot(dx, dy);
+  const step = opts?.step ?? 0.5;
+  if (d < 1e-6 || step <= 0) {
+    return { point: rawEnd, snapped: false, snappedValue: null };
+  }
+
+  const target = Math.max(step, Math.round(d / step) * step);
+  const isInteger = Math.abs(target - Math.round(target)) < 1e-9;
+  const safeScale = Math.max(1, scale || 45);
+  // Screen-responsive magnetic band capped in world units so integer & .5 bands never overlap
+  const tol = isInteger
+    ? Math.min(0.14, 9 / safeScale)
+    : Math.min(0.1, 6.5 / safeScale);
+
+  if (Math.abs(d - target) <= tol) {
+    const cleanTarget = Math.round(target * 1e6) / 1e6;
+    const ux = dx / d;
+    const uy = dy / d;
+    return {
+      point: {
+        x: start.x + ux * cleanTarget,
+        y: start.y + uy * cleanTarget,
+      },
+      snapped: true,
+      snappedValue: cleanTarget,
+    };
+  }
+
+  return { point: rawEnd, snapped: false, snappedValue: null };
+}
+
 export function midpoint2D(a: Point2D, b: Point2D): Point2D {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }

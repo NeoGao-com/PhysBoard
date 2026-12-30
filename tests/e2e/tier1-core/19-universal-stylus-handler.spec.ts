@@ -276,15 +276,40 @@ test.describe("Tier 1: 19 Universal Stylus Handler E2E", () => {
     });
   });
 
-  test("TC-19-01: Blocks canvas contextmenu on right-click / barrel press", async ({ page }) => {
-    const prevented = await page.evaluate(() => {
+  test("TC-19-01: Blocks canvas and UI contextmenu on right-click while keeping text inputs editable", async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const checkBlocked = (el: Element | null) => {
+        if (!el) return false;
+        const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 });
+        const dispatchReturn = el.dispatchEvent(ev);
+        return ev.defaultPrevented && !dispatchReturn;
+      };
       const svg = document.querySelector('svg[data-wb-canvas="true"], svg.wb-canvas');
-      if (!svg) throw new Error("SVG canvas not found");
-      const ev = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 400, clientY: 320 });
-      const dispatchReturn = svg.dispatchEvent(ev);
-      return ev.defaultPrevented && !dispatchReturn;
+      const toolbar = document.querySelector('[data-wb-toolbar="true"]');
+      const sidebar = document.querySelector('[data-wb-page-sidebar="true"], [data-wb-page-sidebar-collapsed="true"]');
+
+      const tempInput = document.createElement("input");
+      tempInput.type = "text";
+      document.body.appendChild(tempInput);
+      const inputEv = new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 });
+      const inputAllowed = tempInput.dispatchEvent(inputEv) && !inputEv.defaultPrevented;
+      tempInput.remove();
+
+      return {
+        svgBlocked: checkBlocked(svg),
+        toolbarBlocked: checkBlocked(toolbar),
+        sidebarBlocked: checkBlocked(sidebar),
+        bodyBlocked: checkBlocked(document.body),
+        inputAllowed,
+      };
     });
-    expect(prevented).toBe(true);
+    expect(result).toEqual({
+      svgBlocked: true,
+      toolbarBlocked: true,
+      sidebarBlocked: true,
+      bodyBlocked: true,
+      inputAllowed: true,
+    });
   });
 
   test("TC-19-02: Primary barrel button temporarily erases and restores active pen tool", async ({ page }) => {

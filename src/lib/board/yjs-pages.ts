@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import * as Y from "yjs";
-import { readPageBoardConfig, writePageBoardConfig } from "@/lib/board/board-themes";
+import {
+  BOARD_FORMAT_OPTIONS,
+  BOARD_PAGES_YMAP,
+  readPageBoardConfig,
+  writePageBoardConfig,
+} from "@/lib/board/board-themes";
 
 export interface PageState {
   current: number;
@@ -153,6 +158,180 @@ export function deleteYjsPages(doc: Y.Doc, pagesToDelete: number[]): PageState {
   });
 
   return { current: finalCur, count: finalCount };
+}
+
+/**
+ * Builds a 1-based oldPage -> newPage permutation map when moving `fromPage`
+ * to `toPage` inside a notebook of `count` pages.
+ */
+export function buildPageReorderMap(
+  count: number,
+  fromPage: number,
+  toPage: number
+): Map<number, number> | null {
+  const c = Math.floor(count);
+  const from = Math.floor(fromPage);
+  const to = Math.floor(toPage);
+  if (c <= 1 || from < 1 || from > c || to < 1 || to > c || from === to) {
+    return null;
+  }
+  const order = Array.from({ length: c }, (_, i) => i + 1);
+  const [moved] = order.splice(from - 1, 1);
+  order.splice(to - 1, 0, moved);
+  const map = new Map<number, number>();
+  order.forEach((oldP, idx) => {
+    map.set(oldP, idx + 1);
+  });
+  return map;
+}
+
+function readMapOrObjField(container: unknown, key: string): unknown {
+  if (container instanceof Y.Map) {
+    return container.get(key);
+  }
+  if (container && typeof container === "object") {
+    return (container as Record<string, unknown>)[key];
+  }
+  return undefined;
+}
+
+function writeMapOrObjField(
+  parent: Y.Map<unknown>,
+  containerKey: string,
+  container: unknown,
+  fieldKey: string,
+  value: unknown
+): void {
+  if (container instanceof Y.Map) {
+    container.set(fieldKey, value);
+  } else if (container && typeof container === "object") {
+    parent.set(containerKey, {
+      ...(container as Record<string, unknown>),
+      [fieldKey]: value,
+    });
+  }
+}
+
+/**
+ * Atomically moves `fromPage` to `toPage` (1-based) in a Y.Doc, remapping
+ * object `meta.page` (and A4 stacked `transform.y`), `boardPages` configs,
+ * and the active `cur` page index.
+ */
+export function reorderYjsPage(
+  doc: Y.Doc,
+  fromPage: number,
+  toPage: number
+): PageState {
+  const { count, current } = getYjsPageState(doc);
+  const newPageMap = buildPageReorderMap(count, fromPage, toPage);
+  if (!newPageMap) return { current, count };
+
+  const activeCfg = readPageBoardConfig(doc, current);
+  const a4Opt =
+    activeCfg.format === "a4_portrait" || activeCfg.format === "a4_landscape"
+      ? BOARD_FORMAT_OPTIONS.find((o) => o.id === activeCfg.format)
+      : undefined;
+  const pageStep = a4Opt && a4Opt.heightWorld > 0 ? a4Opt.heightWorld + 0.8 : 0;
+
+  const finalCur = newPageMap.get(current) ?? current;
+
+  doc.transact(() => {
+    // 1. Remap objects' meta.page (and vertical offset when in A4 stacked mode)
+    const arr = doc.getArray<Y.Map<unknown>>("objects");
+    for (let i = 0; i < arr.length; i++) {
+      const yEl = arr.get(i);
+      const metaRaw = yEl.get("meta");
+      const rawMetaPage = readMapOrObjField(metaRaw, "page");
+      const metaPage =
+        typeof rawMetaPage === "number" && Number.isFinite(rawMetaPage) && rawMetaPage >= 1
+          ? Math.max(1, Math.min(count, Math.floor(rawMetaPage)))
+          : 1;
+
+      const transformRaw = yEl.get("transform");
+      const rawTy = readMapOrObjField(transformRaw, "y");
+      const ty = typeof rawTy === "number" && Number.isFinite(rawTy) ? rawTy : 0;
+
+      const propsRaw = yEl.get("props");
+      const elType = yEl.get("type");
+
+      let oldPage = metaPage;
+      if (pageStep > 0) {
+        const isPdfPage = Boolean(readMapOrObjField(propsRaw, "isPdfPage"));
+        if (!isPdfPage) {
+          let sampleY: number | null = null;
+          const pts = readMapOrObjField(propsRaw, "points");
+          const fromPt = readMapOrObjField(propsRaw, "fromPt");
+          const centerPt = readMapOrObjField(propsRaw, "centerPt");
+
+          if (elType === "Ink") {
+            const p1 =
+              pts instanceof Y.Array
+                ? pts.get(1)
+                : Array.isArray(pts)
+                  ? pts[1]
+                  : undefined;
+            if (typeof p1 === "number" && Number.isFinite(p1)) {
+              sampleY = ty + p1;
+            }
+          } else if (fromPt && typeof fromPt === "object") {
+            const fy = readMapOrObjField(fromPt, "y");
+            if (typeof fy === "number" && Number.isFinite(fy)) {
+              sampleY = ty + fy;
+            }
+          } else if (centerPt && typeof centerPt === "object") {
+            const cy = readMapOrObjField(centerPt, "y");
+            if (typeof cy === "number" && Number.isFinite(cy)) {
+              sampleY = ty + cy;
+            }
+          } else if (ty !== 0) {
+            sampleY = ty;
+          }
+
+          if (sampleY !== null) {
+            oldPage = Math.max(
+              1,
+              Math.min(count, Math.floor(Math.max(0, -sampleY) / pageStep) + 1)
+            );
+          }
+        }
+      }
+
+      const mappedP = newPageMap.get(oldPage);
+      if (mappedP && mappedP !== oldPage) {
+        writeMapOrObjField(yEl, "meta", metaRaw, "page", mappedP);
+        if (pageStep > 0) {
+          const deltaY = -(mappedP - oldPage) * pageStep;
+          if (transformRaw instanceof Y.Map || (transformRaw && typeof transformRaw === "object")) {
+            writeMapOrObjField(yEl, "transform", transformRaw, "y", ty + deltaY);
+          } else {
+            yEl.set("transform", { x: 0, y: ty + deltaY, scale: 1, rotation: 0, z: 0 });
+          }
+        }
+      }
+    }
+
+    // 2. Remap boardPages configs
+    const boardPagesMap = doc.getMap<unknown>(BOARD_PAGES_YMAP);
+    const remappedConfigs: Record<string, unknown> = {};
+    for (let p = 1; p <= count; p++) {
+      const existingCfg = boardPagesMap.get(String(p));
+      if (existingCfg !== undefined) {
+        const mapped = newPageMap.get(p) ?? p;
+        remappedConfigs[String(mapped)] = existingCfg;
+      }
+    }
+    boardPagesMap.clear();
+    for (const [k, v] of Object.entries(remappedConfigs)) {
+      boardPagesMap.set(k, v);
+    }
+
+    // 3. Update active page cursor
+    const pagesMap = doc.getMap<number>("pages");
+    pagesMap.set("count", count);
+    pagesMap.set("cur", finalCur);
+  });
+
+  return { current: finalCur, count };
 }
 
 /**

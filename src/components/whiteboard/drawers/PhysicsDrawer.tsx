@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import {
   filterPhysicsFormulas,
   getPhysicsTopicCategory,
@@ -11,6 +12,7 @@ import {
   type PhysicsTopicCategory,
 } from "@/lib/content/physics-formulas";
 import { KaTeXFormula } from "../elements/MathElement";
+import { IconPhysics } from "../toolbar/ToolbarIcons";
 
 export type PhysicsDrawerTab = "formulas" | "constants" | "units";
 
@@ -140,8 +142,9 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 700, color: "#0f172a", lineHeight: 1.3 }}>
-            ⚛ Công cụ Vật lý &amp; Sơ đồ
+          <div style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 700, color: "#0f172a", lineHeight: 1.3, display: "flex", alignItems: "center", gap: 7 }}>
+            <IconPhysics size={18} />
+            <span>Công cụ Vật lý &amp; Sơ đồ</span>
           </div>
           <div style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b", lineHeight: 1.35, marginTop: 2 }}>
             Bảng công thức, hằng số Vật lý &amp; Đổi đơn vị
@@ -167,7 +170,7 @@ const PhysicsDrawerContent: React.FC<PhysicsDrawerProps> = ({
             flexShrink: 0,
           }}
         >
-          ✕
+          <X size={15} strokeWidth={2.2} />
         </button>
       </div>
 

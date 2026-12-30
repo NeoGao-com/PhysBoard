@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { CanvasDriver } from "../helpers/canvas-driver";
 import { ToolbarDriver } from "../helpers/toolbar-driver";
+import { applyNiceLengthDetent } from "../../../src/lib/geometry/geometry";
 
 async function setAutoSwitchOff(page: Page) {
   await page.locator('button[data-action-open-settings="true"]').first().click();
@@ -197,6 +198,149 @@ test.describe("Real Check: Segment & Circle Tools", () => {
     expect(r).toBeGreaterThan(0.5);
     // In SVG Y-down coordinates, lower half of A4 Page 1 (heightWorld = 24.04, midpoint = 12.02) has cy > 12.1
     expect(cy).toBeGreaterThan(12.1);
+
+    expect(errors).toEqual([]);
+  });
+
+  test("applyNiceLengthDetent unit behavior", () => {
+    const start = { x: 1, y: 2 };
+
+    // Near integer 2.0 (at scale 45, tol = min(0.14, 9/45) = 0.14)
+    const snapInt = applyNiceLengthDetent(start, { x: 1 + 1.94, y: 2 }, 45);
+    expect(snapInt.snapped).toBe(true);
+    expect(snapInt.snappedValue).toBe(2);
+    expect(Math.hypot(snapInt.point.x - start.x, snapInt.point.y - start.y)).toBeCloseTo(2, 6);
+
+    // Near half-integer 1.5 (at scale 45, tol = min(0.1, 6.5/45) = 0.1)
+    const snapHalf = applyNiceLengthDetent(start, { x: 1 + 1.53, y: 2 }, 45);
+    expect(snapHalf.snapped).toBe(true);
+    expect(snapHalf.snappedValue).toBe(1.5);
+    expect(Math.hypot(snapHalf.point.x - start.x, snapHalf.point.y - start.y)).toBeCloseTo(1.5, 6);
+
+    // Preserves direction angle when snapping diagonal vector near 5.0 (3-4-5 triangle)
+    const rawDiagLen = 4.92;
+    const snapDiag = applyNiceLengthDetent(
+      start,
+      { x: start.x + (3 / 5) * rawDiagLen, y: start.y + (4 / 5) * rawDiagLen },
+      45
+    );
+    expect(snapDiag.snapped).toBe(true);
+    expect(snapDiag.snappedValue).toBe(5);
+    expect(snapDiag.point.x - start.x).toBeCloseTo(3, 5);
+    expect(snapDiag.point.y - start.y).toBeCloseTo(4, 5);
+
+    // Outside detent band stays free
+    const free = applyNiceLengthDetent(start, { x: 1 + 1.73, y: 2 }, 45);
+    expect(free.snapped).toBe(false);
+    expect(free.snappedValue).toBeNull();
+    expect(free.point.x).toBeCloseTo(2.73, 6);
+
+    // Bypass option disables detent
+    const bypassed = applyNiceLengthDetent(start, { x: 1 + 1.98, y: 2 }, 45, { bypass: true });
+    expect(bypassed.snapped).toBe(false);
+    expect(bypassed.snappedValue).toBeNull();
+    expect(bypassed.point.x).toBeCloseTo(2.98, 6);
+  });
+
+  test("Magnetic detent snaps segment length and circle radius to integers and half-integers", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
+    });
+
+    const canvas = new CanvasDriver(page);
+    const toolbar = new ToolbarDriver(page);
+    const center = await canvas.getCanvasCenter();
+    await setAutoSwitchOff(page);
+
+    const measurePill = page.locator('[data-wb-draft-measure="true"]');
+
+    // 1. Segment near d = 2.0 (88px / 45 = 1.9556)
+    await toolbar.selectTool("segment");
+    const s1x = center.x - 180;
+    const s1y = center.y - 120;
+    await page.mouse.click(s1x, s1y);
+    await page.mouse.move(s1x + 88, s1y, { steps: 5 });
+    await expect(measurePill).toHaveAttribute("data-snapped", "true");
+    await expect(measurePill).toContainText("d = 2");
+
+    // Holding Alt bypasses the detent
+    await page.keyboard.down("Alt");
+    await page.mouse.move(s1x + 88, s1y + 1, { steps: 2 });
+    await expect(measurePill).toHaveAttribute("data-snapped", "false");
+    await page.keyboard.up("Alt");
+    await page.mouse.move(s1x + 88, s1y, { steps: 2 });
+    await expect(measurePill).toHaveAttribute("data-snapped", "true");
+
+    await page.mouse.click(s1x + 88, s1y);
+    await expect(canvas.boardContent.locator('[data-element-type="GeomSegment"]')).toHaveCount(1);
+    const seg1 = canvas.boardContent.locator('[data-element-type="GeomSegment"] line').last();
+    const seg1Len = Math.hypot(
+      Number(await seg1.getAttribute("x2")) - Number(await seg1.getAttribute("x1")),
+      Number(await seg1.getAttribute("y2")) - Number(await seg1.getAttribute("y1"))
+    );
+    expect(Math.abs(seg1Len - 2)).toBeLessThan(0.01);
+
+    // 2. Segment near d = 1.5 (69px / 45 = 1.5333)
+    const s2x = center.x - 180;
+    const s2y = center.y - 60;
+    await page.mouse.click(s2x, s2y);
+    await page.mouse.move(s2x + 69, s2y, { steps: 5 });
+    await expect(measurePill).toHaveAttribute("data-snapped", "true");
+    await expect(measurePill).toContainText("d = 1,5");
+    await page.mouse.click(s2x + 69, s2y);
+    await expect(canvas.boardContent.locator('[data-element-type="GeomSegment"]')).toHaveCount(2);
+    const seg2 = canvas.boardContent.locator('[data-element-type="GeomSegment"] line').last();
+    const seg2Len = Math.hypot(
+      Number(await seg2.getAttribute("x2")) - Number(await seg2.getAttribute("x1")),
+      Number(await seg2.getAttribute("y2")) - Number(await seg2.getAttribute("y1"))
+    );
+    expect(Math.abs(seg2Len - 1.5)).toBeLessThan(0.01);
+
+    // 3. Segment in free zone (79px / 45 = 1.7556)
+    const s3x = center.x - 180;
+    const s3y = center.y;
+    await page.mouse.click(s3x, s3y);
+    await page.mouse.move(s3x + 79, s3y, { steps: 5 });
+    await expect(measurePill).toHaveAttribute("data-snapped", "false");
+    await page.mouse.click(s3x + 79, s3y);
+    await expect(canvas.boardContent.locator('[data-element-type="GeomSegment"]')).toHaveCount(3);
+    const seg3 = canvas.boardContent.locator('[data-element-type="GeomSegment"] line').last();
+    const seg3Len = Math.hypot(
+      Number(await seg3.getAttribute("x2")) - Number(await seg3.getAttribute("x1")),
+      Number(await seg3.getAttribute("y2")) - Number(await seg3.getAttribute("y1"))
+    );
+    expect(Math.abs(seg3Len - 79 / 45)).toBeLessThan(0.03);
+
+    // 4. Circle near R = 2.0 (92px / 45 = 2.0444)
+    await toolbar.selectTool("circle");
+    const c1x = center.x + 100;
+    const c1y = center.y - 80;
+    await page.mouse.click(c1x, c1y);
+    await page.mouse.move(c1x + 92, c1y, { steps: 5 });
+    await expect(measurePill).toHaveAttribute("data-snapped", "true");
+    await expect(measurePill).toContainText("R = 2");
+    await page.mouse.click(c1x + 92, c1y);
+    await expect(canvas.boardContent.locator('[data-element-type="GeomCircle"]')).toHaveCount(1);
+    const circ1R = Number(
+      await canvas.boardContent.locator('[data-element-type="GeomCircle"] circle').last().getAttribute("r")
+    );
+    expect(Math.abs(circ1R - 2)).toBeLessThan(0.001);
+
+    // 5. Circle near R = 2.5 (111px / 45 = 2.4667)
+    const c2x = center.x + 100;
+    const c2y = center.y + 120;
+    await page.mouse.click(c2x, c2y);
+    await page.mouse.move(c2x + 111, c2y, { steps: 5 });
+    await expect(measurePill).toHaveAttribute("data-snapped", "true");
+    await expect(measurePill).toContainText("R = 2,5");
+    await page.mouse.click(c2x + 111, c2y);
+    await expect(canvas.boardContent.locator('[data-element-type="GeomCircle"]')).toHaveCount(2);
+    const circ2R = Number(
+      await canvas.boardContent.locator('[data-element-type="GeomCircle"] circle').last().getAttribute("r")
+    );
+    expect(Math.abs(circ2R - 2.5)).toBeLessThan(0.001);
 
     expect(errors).toEqual([]);
   });

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IconTriangle2D } from "./ToolbarIcons";
+import { CommandIcon } from "./CommandIcons";
 import {
   getConstructMarksEnabled,
   setConstructMarksEnabled,
@@ -23,59 +24,59 @@ export const PLANE_GEOMETRY_SECTIONS: PlaneGeometrySection[] = [
   {
     title: "VẼ TAM GIÁC",
     items: [
-      { tool: "c:triRight", label: "◺ Tam giác vuông" },
-      { tool: "c:triRightIso", label: "◺ Tam giác vuông cân" },
-      { tool: "c:triIso", label: "△ Tam giác cân" },
-      { tool: "c:triEqui", label: "▲ Tam giác đều" },
+      { tool: "c:triRight", label: "Tam giác vuông" },
+      { tool: "c:triRightIso", label: "Tam giác vuông cân" },
+      { tool: "c:triIso", label: "Tam giác cân" },
+      { tool: "c:triEqui", label: "Tam giác đều" },
     ],
   },
   {
     title: "TAM GIÁC",
     items: [
-      { tool: "c:altitude", label: "⊥ Đường cao" },
-      { tool: "c:median", label: "╱ Trung tuyến" },
-      { tool: "c:bisector", label: "∠ Phân giác" },
+      { tool: "c:altitude", label: "Đường cao" },
+      { tool: "c:median", label: "Trung tuyến" },
+      { tool: "c:bisector", label: "Phân giác" },
     ],
   },
   {
     title: "TÂM CỦA TAM GIÁC",
     items: [
-      { tool: "c:centroid", label: "G Trọng tâm" },
-      { tool: "c:ortho", label: "H Trực tâm" },
-      { tool: "c:circum", label: "◯ Đường tròn ngoại tiếp" },
-      { tool: "c:incircle", label: "◎ Đường tròn nội tiếp" },
+      { tool: "c:centroid", label: "Trọng tâm" },
+      { tool: "c:ortho", label: "Trực tâm" },
+      { tool: "c:circum", label: "Đường tròn ngoại tiếp" },
+      { tool: "c:incircle", label: "Đường tròn nội tiếp" },
     ],
   },
   {
     title: "ĐIỂM · ĐƯỜNG THẲNG",
     items: [
-      { tool: "c:onedge", label: "• Điểm trên đường / đường tròn" },
-      { tool: "c:midpoint", label: "• Trung điểm" },
-      { tool: "c:perpbis", label: "┼ Trung trực" },
+      { tool: "c:onedge", label: "Điểm trên đường / tròn", title: "Điểm trên đường thẳng hoặc đường tròn" },
+      { tool: "c:midpoint", label: "Trung điểm" },
+      { tool: "c:perpbis", label: "Trung trực" },
       {
         tool: "c:diameter",
-        label: "⌀ Đường kính",
+        label: "Đường kính",
         title: "Bấm tâm, rồi bấm một điểm trên đường tròn — đầu kia tự vẽ",
       },
-      { tool: "c:perp", label: "⊥ Vuông góc" },
-      { tool: "c:parallel", label: "∥ Song song" },
-      { tool: "c:intersect", label: "✕ Giao điểm (cả với đường tròn)" },
-      { tool: "c:reflect", label: "⇋ Điểm đối xứng" },
-      { tool: "c:angleval", label: "∠ Góc theo số đo" },
+      { tool: "c:perp", label: "Vuông góc" },
+      { tool: "c:parallel", label: "Song song" },
+      { tool: "c:intersect", label: "Giao điểm", title: "Giao điểm hai đường hoặc với đường tròn" },
+      { tool: "c:reflect", label: "Điểm đối xứng" },
+      { tool: "c:angleval", label: "Góc theo số đo" },
     ],
   },
   {
     title: "TỨ GIÁC",
     items: [
-      { tool: "c:pgram", label: "▱ Hình bình hành" },
-      { tool: "c:rhombus", label: "◇ Hình thoi" },
-      { tool: "c:rect", label: "▭ Hình chữ nhật" },
-      { tool: "c:square", label: "□ Hình vuông" },
+      { tool: "c:pgram", label: "Hình bình hành" },
+      { tool: "c:rhombus", label: "Hình thoi" },
+      { tool: "c:rect", label: "Hình chữ nhật" },
+      { tool: "c:square", label: "Hình vuông" },
     ],
   },
   {
     title: "ĐƯỜNG TRÒN",
-    items: [{ tool: "c:tangent", label: "⟋ Tiếp tuyến" }],
+    items: [{ tool: "c:tangent", label: "Tiếp tuyến" }],
   },
 ];
 
@@ -217,6 +218,7 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
               width: "min(calc(100vw - 16px), 288px)",
               maxWidth: "min(calc(100vw - 16px), 288px)",
               maxHeight: "min(calc(100dvh - 76px), 560px)",
+              overflowX: "hidden",
               overflowY: "auto",
               boxSizing: "border-box",
               background: "#ffffff",
@@ -259,21 +261,40 @@ export const PlaneGeometryMenu: React.FC<PlaneGeometryMenuProps> = ({
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: "var(--wb-gap-sm, 6px)",
+                      gap: 8,
                       width: "100%",
                       minHeight: "var(--wb-btn-h, 32px)",
-                      padding: "6px 12px",
+                      padding: "5px 12px",
                       border: "none",
                       background: selected ? "#e8f0fe" : "transparent",
                       color: selected ? "#1a56db" : "#1e293b",
                       fontSize: "var(--wb-font-sm, 12.5px)",
                       fontWeight: selected ? 600 : 400,
                       textAlign: "left",
+                      whiteSpace: "normal",
                       cursor: "pointer",
                       boxSizing: "border-box",
                     }}
                   >
-                    {item.label}
+                    <span
+                      data-menu-icon={item.tool}
+                      style={{
+                        width: 22,
+                        height: 22,
+                        borderRadius: 6,
+                        background: selected ? "#dbeafe" : "#ecfdf5",
+                        border: selected ? "1px solid #bfdbfe" : "1px solid #d1fae5",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                        overflow: "hidden",
+                        boxSizing: "border-box",
+                      }}
+                    >
+                      <CommandIcon commandId={`tool:${item.tool}`} size={15} />
+                    </span>
+                    <span>{item.label}</span>
                   </button>
                 );
               })}

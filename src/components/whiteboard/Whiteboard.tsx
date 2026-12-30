@@ -48,6 +48,7 @@ import {
   type PointConstraint,
   type QuadPresetKind,
   type TrianglePresetKind,
+  applyNiceLengthDetent,
   centroid2D,
   circumcenter2D,
   createSpecialQuadPreset,
@@ -144,6 +145,7 @@ import type { ActiveSimSession } from "@/lib/content/sim-library";
 import { ACTIVE_BOARD_KEY, retrievePendingPdfPages } from "@/lib/board/board-manager";
 import {
   ensureTutorialNotebooksSeeded,
+  resolveTutorialTarget,
   restoreTutorialNotebooks,
 } from "@/lib/content/tutorial-notebooks";
 import { WhiteboardOverlays } from "./WhiteboardOverlays";
@@ -151,6 +153,7 @@ import { LaserStrokesLayer, type LaserStrokesLayerHandle } from "./canvas/LaserS
 import {
   addYjsPage,
   deleteYjsPages,
+  reorderYjsPage,
   setYjsCurrentPage,
   useYjsPages,
 } from "@/lib/board/yjs-pages";
@@ -544,7 +547,7 @@ function newElId(prefix: string): string {
 export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   const activeRoomId = sanitizeRoomId(roomId ?? initialRoomId ?? "default");
 
-  // 1. Real-Time Sync, Awareness, Single-Tab Lock & Yjs Pages
+  // 1. Real-Time Sync, Awareness & Yjs Pages
   const {
     doc,
     dispatcher,
@@ -873,25 +876,26 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
   const [featureGuideOpen, setFeatureGuideOpen] = useState(false);
   const [pdfManualOpen, setPdfManualOpen] = useState(false);
 
-  const handleOpenTutorialBoard = useCallback(async (boardId: string) => {
-    await restoreTutorialNotebooks(boardId);
+  const handleOpenTutorialBoard = useCallback(async (boardId: string, page?: number) => {
+    const target = resolveTutorialTarget(boardId, page);
+    await restoreTutorialNotebooks(target.boardId, target.page);
     if (typeof window !== "undefined") {
       try {
-        window.localStorage.setItem(ACTIVE_BOARD_KEY, boardId);
+        window.localStorage.setItem(ACTIVE_BOARD_KEY, target.boardId);
         window.localStorage.setItem(MENU_OPEN_STORAGE_KEY, "0");
       } catch {
         // Ignore storage errors
       }
       setFeatureGuideOpen(false);
       const url = new URL(window.location.href);
-      url.searchParams.set("room", boardId);
+      url.searchParams.set("room", target.boardId);
       window.location.href = url.toString();
     }
   }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Pre-seed 9 tutorial notebooks into dedicated folder without altering active default board
+    // Pre-seed unified 12-page tutorial notebook into dedicated folder without altering active default board
     void ensureTutorialNotebooksSeeded();
   }, []);
 
@@ -1092,6 +1096,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     from: Point2D;
     to: Point2D;
     kind: string;
+    snappedMeasure?: boolean;
+    snappedValue?: number | null;
   } | null>(null);
   const [draftPolygonPts, setDraftPolygonPts] = useState<Point2D[]>([]);
 
@@ -2581,6 +2587,43 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     setAngleDialog,
   });
 
+  const resolveTwoPointEnd = useCallback(
+    (start: Point2D, rawWorldPos: Point2D, tool: string, bypassDetent = false) => {
+      const snap = findNearestPoint(rawWorldPos, 24);
+      if (snap) {
+        return {
+          point: snap.pos,
+          snapId: snap.id,
+          snappedMeasure: false,
+          snappedValue: null as number | null,
+        };
+      }
+      const supportsDetent =
+        tool === "circle" || SEGMENT_LIKE_TOOLS.has(tool);
+      if (!supportsDetent) {
+        return {
+          point: rawWorldPos,
+          snapId: undefined as string | undefined,
+          snappedMeasure: false,
+          snappedValue: null as number | null,
+        };
+      }
+      const detent = applyNiceLengthDetent(
+        start,
+        rawWorldPos,
+        viewport.scale || 45,
+        { bypass: bypassDetent }
+      );
+      return {
+        point: detent.point,
+        snapId: undefined as string | undefined,
+        snappedMeasure: detent.snapped,
+        snappedValue: detent.snappedValue,
+      };
+    },
+    [findNearestPoint, viewport.scale]
+  );
+
   // Global Keyboard Shortcuts + Android Back dismissal hook
   useKeyboardShortcuts({
     commandPaletteOpen,
@@ -3607,6 +3650,29 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
     };
   }, [navStopPan, spenConfig.behavior]);
 
+  // Suppress default browser / WebView2 context menu ("Back / Refresh / Save as / Print")
+  // across all whiteboard UI chrome, while keeping native Copy/Paste inside text inputs.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const handleGlobalContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        typeof target.closest === "function" &&
+        target.closest(
+          'input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="button"]):not([type="submit"]), textarea, math-field, [contenteditable="true"]'
+        )
+      ) {
+        return;
+      }
+      e.preventDefault();
+    };
+    window.addEventListener("contextmenu", handleGlobalContextMenu, { capture: true });
+    return () => {
+      window.removeEventListener("contextmenu", handleGlobalContextMenu, { capture: true });
+    };
+  }, []);
+
   const finishActiveMarquee = useCallback(() => {
     if (!marqueeRectRef.current) return;
     const m = marqueeRectRef.current;
@@ -4206,20 +4272,26 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
           SEGMENT_LIKE_TOOLS.has(currentActiveTool)) ||
         currentActiveTool === "circle"
       ) {
-        const snap = findNearestPoint(worldPos, 24);
-        const startPt = snap?.pos ?? worldPos;
         if (draftTwoPtRef.current && !draftTwoPtRef.current.dragging) {
+          const endRes = resolveTwoPointEnd(
+            draftTwoPtRef.current.start,
+            worldPos,
+            currentActiveTool,
+            e.altKey
+          );
           commitTwoPointShape(
             currentActiveTool,
             draftTwoPtRef.current.start,
-            startPt,
+            endRes.point,
             draftTwoPtRef.current.startId,
-            snap?.id
+            endRes.snapId
           );
           draftTwoPtRef.current = null;
           setDraftPreviewLine(null);
           return;
         }
+        const snap = findNearestPoint(worldPos, 24);
+        const startPt = snap?.pos ?? worldPos;
         draftTwoPtRef.current = {
           tool: currentActiveTool,
           start: startPt,
@@ -4778,6 +4850,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       hydratedPts,
       currentStyle,
       findNearestPoint,
+      resolveTwoPointEnd,
       snapPointAtCursor,
       commitTwoPointShape,
       commitDraftPolygon,
@@ -5226,10 +5299,18 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
 
       // 4. Two-point drag preview
       if (draftTwoPtRef.current) {
+        const endRes = resolveTwoPointEnd(
+          draftTwoPtRef.current.start,
+          worldPos,
+          draftTwoPtRef.current.tool,
+          e.altKey
+        );
         setDraftPreviewLine({
           from: draftTwoPtRef.current.start,
-          to: worldPos,
+          to: endRes.point,
           kind: draftTwoPtRef.current.tool,
+          snappedMeasure: endRes.snappedMeasure,
+          snappedValue: endRes.snappedValue,
         });
         return;
       }
@@ -5400,6 +5481,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       liveLaserScreenPos,
       inkToShape,
       inkToShapeHoldMs,
+      resolveTwoPointEnd,
     ]
   );
 
@@ -5479,8 +5561,13 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
           viewport.scale,
           rect
         );
-        const snap = findNearestPoint(worldPos, 24);
-        const endPt = snap?.pos ?? worldPos;
+        const endRes = resolveTwoPointEnd(
+          draftTwoPtRef.current.start,
+          worldPos,
+          draftTwoPtRef.current.tool,
+          e.altKey
+        );
+        const endPt = endRes.point;
         const dragPx =
           dist2D(draftTwoPtRef.current.start, endPt) * (viewport.scale || 45);
         if (dragPx >= 8) {
@@ -5489,7 +5576,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
             draftTwoPtRef.current.start,
             endPt,
             draftTwoPtRef.current.startId,
-            snap?.id
+            endRes.snapId
           );
           draftTwoPtRef.current = null;
           setDraftPreviewLine(null);
@@ -5536,7 +5623,7 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       dispatcher,
       viewport,
       containerRef,
-      findNearestPoint,
+      resolveTwoPointEnd,
       commitTwoPointShape,
       commitLiveInkStroke,
       finishActiveMarquee,
@@ -6275,6 +6362,11 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
           {draftPreviewLine && (() => {
             const d = dist2D(draftPreviewLine.from, draftPreviewLine.to);
             const isCircle = draftPreviewLine.kind === "circle";
+            const isSnapped = Boolean(draftPreviewLine.snappedMeasure);
+            const displayDist =
+              isSnapped && draftPreviewLine.snappedValue != null
+                ? draftPreviewLine.snappedValue
+                : d;
             const showMeasure =
               d > 0.02 &&
               (isCircle ||
@@ -6286,8 +6378,8 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
             const midX = (draftPreviewLine.from.x + draftPreviewLine.to.x) / 2;
             const midY = -(draftPreviewLine.from.y + draftPreviewLine.to.y) / 2;
             const label = isCircle
-              ? `R = ${formatMeasureNumber(d)}`
-              : `d = ${formatMeasureNumber(d)}`;
+              ? `R = ${formatMeasureNumber(displayDist)}`
+              : `d = ${formatMeasureNumber(displayDist)}`;
             const pillW = Math.max(58, label.length * 7.6 + 18);
             const pillH = 22;
 
@@ -6331,9 +6423,22 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
                     vectorEffect="non-scaling-stroke"
                   />
                 )}
+                {isSnapped && showMeasure && (
+                  <circle
+                    cx={draftPreviewLine.to.x}
+                    cy={-draftPreviewLine.to.y}
+                    r={4.2 * invScale}
+                    fill="#10b981"
+                    fillOpacity={0.22}
+                    stroke="#10b981"
+                    strokeWidth={1.5}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                )}
                 {showMeasure && (
                   <g
                     data-wb-draft-measure="true"
+                    data-snapped={isSnapped ? "true" : "false"}
                     transform={`translate(${midX}, ${midY}) scale(${invScale}) translate(0, -18)`}
                   >
                     <rect
@@ -6342,15 +6447,21 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
                       width={pillW}
                       height={pillH}
                       rx={11}
-                      fill="rgba(15, 23, 42, 0.88)"
-                      stroke="rgba(255, 255, 255, 0.25)"
-                      strokeWidth={1}
+                      fill={
+                        isSnapped
+                          ? "rgba(6, 78, 59, 0.94)"
+                          : "rgba(15, 23, 42, 0.88)"
+                      }
+                      stroke={
+                        isSnapped ? "#34d399" : "rgba(255, 255, 255, 0.25)"
+                      }
+                      strokeWidth={isSnapped ? 1.4 : 1}
                     />
                     <text
                       x={0}
                       y={4}
                       textAnchor="middle"
-                      fill="#ffffff"
+                      fill={isSnapped ? "#ecfdf5" : "#ffffff"}
                       fontSize={11.5}
                       fontWeight={700}
                       fontFamily="system-ui, -apple-system, sans-serif"
@@ -6612,8 +6723,6 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
       data-room-id={activeRoomId}
       className="relative w-screen h-screen overflow-hidden select-none bg-[#FBFBFD]"
     >
-      {/* Single-Tab Lock Screen */}
-
       {/* Offline Banner */}
       <OfflineBanner isOffline={!isConnected} />
 
@@ -6645,19 +6754,11 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         onToggleOpen={() => setPageSidebarOpen((v) => !v)}
         onOpenPageManager={() => setPageManagerOpen(true)}
         onInsertPdfPages={handleInsertPdfPages}
-        onOpenSimLauncher={() => {
-          handleSelectTool("select");
-          setPhysicsDrawerOpen(false);
-          setMathDrawerOpen(false);
-          setChemistryDrawerOpen(false);
-          setSimLauncherOpen(true);
-        }}
         onOpenQuestionCrop={() => {
           handleSelectTool("select");
           setQuestionCropOpen(true);
         }}
         onOpenClassroomTools={() => setClassroomToolsOpen((v) => !v)}
-        hasActiveSim={Boolean(activeSim)}
         canUndo={canUndo}
         canRedo={canRedo}
         onUndo={undo}
@@ -6695,6 +6796,16 @@ export function Whiteboard({ roomId, initialRoomId }: WhiteboardProps) {
         onDeletePage={(p) => {
           if (doc && pageCount > 1) {
             deleteYjsPages(doc, [p]);
+          }
+        }}
+        onReorderPage={(from, to) => {
+          if (doc && pageCount > 1) {
+            const next = reorderYjsPage(doc, from, to);
+            if (isA4Format) {
+              setTimeout(() => {
+                scrollToPage(next.current);
+              }, 40);
+            }
           }
         }}
       />

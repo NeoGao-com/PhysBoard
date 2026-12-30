@@ -1,11 +1,9 @@
 /**
- * Room routing, sanitization, persistent client identity, per-tab session IDs,
+ * Room routing, sanitization, persistent client identity,
  * deterministic peer HSL colors, and share URL helpers for Mathvera.
  */
 
 export const CLIENT_ID_STORAGE_KEY = "wb-client-id";
-export const TAB_ID_STORAGE_KEY = "wb-tab";
-export const AUTH_TOKEN_STORAGE_KEY = "wb_token";
 export const AUTH_USER_STORAGE_KEY = "wb_user";
 
 function safeDecodeURIComponent(value: string): string {
@@ -75,27 +73,6 @@ export function getClientId(): string {
     return created;
   } catch {
     return `c-${randomAlphaNum(8)}`;
-  }
-}
-
-/**
- * Returns a per-tab session ID (12 chars) stored in `sessionStorage["wb-tab"]`.
- */
-export function getTabId(): string {
-  if (typeof window === "undefined") {
-    return "tab000000000";
-  }
-
-  try {
-    const existing = window.sessionStorage.getItem(TAB_ID_STORAGE_KEY);
-    if (existing && existing.length >= 8) {
-      return existing;
-    }
-    const created = randomAlphaNum(12);
-    window.sessionStorage.setItem(TAB_ID_STORAGE_KEY, created);
-    return created;
-  } catch {
-    return randomAlphaNum(12);
   }
 }
 

@@ -398,6 +398,7 @@ math-field {
   border: 1px solid #e0e7ff !important;
   max-width: calc(100vw - 16px);
   max-height: min(calc(100dvh - 76px), 85dvh);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;

@@ -9,16 +9,17 @@ import {
   INDIVIDUAL_TOOL_REFERENCE,
   MANUAL_BOOK_CHAPTERS,
 } from "../../../src/lib/content/manual-catalog";
-import { TUTORIAL_NOTEBOOKS } from "../../../src/lib/content/tutorial-notebooks";
+import { LEGACY_TUTORIAL_IDS, TUTORIAL_NOTEBOOKS } from "../../../src/lib/content/tutorial-notebooks";
 import { CanvasDriver } from "../helpers/canvas-driver";
 
 const ROOT = path.resolve(__dirname, "../../..");
 
-test.describe("Comprehensive Guides, 9 Tutorial Notebooks & Complete PDF Manual", () => {
+test.describe("Comprehensive Guides, Unified Tutorial Notebook & Complete PDF Manual", () => {
   test("Audit 1: 100% command/tool coverage and generated screenshot/PDF assets exist", () => {
     expect(IN_APP_GUIDE_CHAPTERS.length).toBe(20);
     expect(MANUAL_BOOK_CHAPTERS.length).toBe(14);
-    expect(TUTORIAL_NOTEBOOKS.length).toBe(9);
+    expect(TUTORIAL_NOTEBOOKS.length).toBe(1);
+    expect(TUTORIAL_NOTEBOOKS[0].pageCount).toBe(12);
     expect(COMPLETE_FEATURE_CATALOG.length).toBeGreaterThanOrEqual(40);
 
     const indexedKeys = new Set<string>();
@@ -131,7 +132,7 @@ test.describe("Comprehensive Guides, 9 Tutorial Notebooks & Complete PDF Manual"
     await expect(modal).toContainText("0853769246");
   });
 
-  test("Audit 3: Pre-seeded folder with 9 interactive tutorial notebooks & restore works", async ({
+  test("Audit 3: Pre-seeded folder with 1 unified 12-page interactive tutorial notebook works", async ({
     page,
   }) => {
     const canvas = new CanvasDriver(page);
@@ -151,16 +152,39 @@ test.describe("Comprehensive Guides, 9 Tutorial Notebooks & Complete PDF Manual"
     await expect(tutorialFolder).toBeVisible({ timeout: 10_000 });
     await tutorialFolder.click();
 
-    // Verify all 9 sample notebooks exist inside the folder
-    for (const tut of TUTORIAL_NOTEBOOKS) {
-      await expect(page.getByText(tut.name).first()).toBeVisible();
+    // Verify the single unified 12-page notebook exists and legacy 9 boards are absent
+    const masterTut = TUTORIAL_NOTEBOOKS[0];
+    await expect(page.getByText(masterTut.name).first()).toBeVisible();
+    for (const legacyId of LEGACY_TUTORIAL_IDS) {
+      await expect(page.locator(`[data-board-id="${legacyId}"]`)).toHaveCount(0);
     }
 
-    // Open Tutorial 2 ("Bài 2 — Hình Phẳng 2D Động & Ký hiệu SGK")
-    await page.getByText("Bài 2 — Hình Phẳng 2D Động & Ký hiệu SGK").first().click();
+    // Open the unified notebook
+    await page.getByText(masterTut.name).first().click();
     await page.waitForSelector('svg[data-wb-canvas="true"]', { state: "attached" });
 
-    // Confirm interactive elements loaded cleanly
+    // Ensure PageSidebar is open and shows 12 pages
+    const sidebar = page.locator('[data-wb-page-sidebar="true"]');
+    if (!(await sidebar.isVisible())) {
+      await page.locator('[data-wb-page-sidebar-collapsed="true"] button[title="Mở sổ tay trang"]').click();
+      await expect(sidebar).toBeVisible();
+    }
+    await expect(sidebar).toContainText("(12)");
+    await expect(page.locator('[data-sidebar-page-card="12"]')).toBeAttached();
+
+    // Confirm Page 1 (Mục lục) has interactive elements loaded cleanly
+    await expect.poll(async () => canvas.getObjectCount(), { timeout: 10_000 }).toBeGreaterThanOrEqual(4);
+
+    // Switch to Page 4 (Hình phẳng 2D động) and verify objects
+    const card4 = page.locator('[data-sidebar-page-card="4"]');
+    await card4.scrollIntoViewIfNeeded();
+    await card4.click();
+    await expect.poll(async () => canvas.getObjectCount(), { timeout: 10_000 }).toBeGreaterThanOrEqual(4);
+
+    // Switch to Page 8 (Đồ thị & Bảng biến thiên) and verify objects
+    const card8 = page.locator('[data-sidebar-page-card="8"]');
+    await card8.scrollIntoViewIfNeeded();
+    await card8.click();
     await expect.poll(async () => canvas.getObjectCount(), { timeout: 10_000 }).toBeGreaterThanOrEqual(4);
   });
 

@@ -26,6 +26,7 @@ export interface InAppGuideChapter {
   screenshotSrc: string;
   videoSrc?: string;
   tutorialBoardId?: string;
+  tutorialPage?: number;
   summary: string;
   callouts: ScreenshotCallout[];
   pcSteps: string[];
@@ -67,7 +68,7 @@ export interface FeatureCatalogEntry {
 
 export const SUPPORT_INFO = {
   appName: "PhysBoard",
-  version: "1.4.19",
+  version: "1.5.0",
   zaloPhone: "0853769246",
   zaloDisplay: "0853 769 246",
   email: "ngocgao2024@gmail.com",
@@ -95,7 +96,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     badge: "Cơ bản",
     pdfChapterNum: 1,
     screenshotSrc: "./guide-shots/01-interface-navigation.webp",
-    tutorialBoardId: "tut_01_basics",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 1,
     summary:
       "Thanh công cụ được gắn cố định sát viền trên cùng giúp tối đa hoá diện tích viết bảng. Bạn dễ dàng chọn từng hình, quét chọn cả nhóm, di chuyển bảng, thu phóng và bật Toàn màn hình.",
     callouts: [
@@ -133,12 +135,13 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 2,
     screenshotSrc: "./guide-shots/02-home-notebooks-folders.webp",
     videoSrc: "./demos/08-crop-and-notes.mp4",
-    tutorialBoardId: "tut_01_basics",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 1,
     summary:
       "Giao diện Trang chủ sáng trực quan kiểu Samsung Notes giúp sắp xếp hàng trăm bài giảng theo Thư mục nhiều cấp (ví dụ: Khối 12 → Chương 2 → Đề thi), đổi bìa sổ tay bắt mắt và sao lưu trọn gói.",
     callouts: [
       { num: 1, label: "Thanh bên Danh mục & Cây Thư mục", desc: "Lọc Tất cả ghi chú, Yêu thích, Thùng rác và bấm + / + Con để tạo thư mục lồng nhau nhiều cấp." },
-      { num: 2, label: "Thư mục Sổ tay Thực hành mẫu", desc: "Chứa sẵn 9 bài mẫu tương tác sống kèm nút ↺ Khôi phục Sổ tay mẫu gốc." },
+      { num: 2, label: "Thư mục Sổ tay Thực hành mẫu", desc: "Chứa Sổ tay Hướng dẫn Toàn tập (12 trang tương tác sống) kèm nút ↺ Khôi phục Sổ tay mẫu gốc." },
       { num: 3, label: "Thẻ Sổ tay & Bìa tuỳ chỉnh", desc: "Chuyển xem Lưới/Danh sách, tìm kiếm tên, ghim Yêu thích (★), Khoá sổ hoặc bấm ⋮ Đổi bìa đẹp." },
       { num: 4, label: "Sao lưu & Khôi phục (.physbackup.json)", desc: "Xuất toàn bộ sổ tay, trang viết và PDF ra 1 file dự phòng để chép sang máy khác." },
     ],
@@ -153,7 +156,7 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
       "Khi muốn chuyển bài giảng từ laptop sang máy tính bảng Android, dùng nút 'Xuất file Sao lưu (.physbackup.json)' rồi Nhập lại trên máy tính bảng.",
     ],
     highlights: [
-      { label: "Bộ 9 Sổ tay Hướng dẫn mẫu", detail: "Đã dựng sẵn hình 2D/3D/Đồ thị sống trong thư mục '📘 Sổ tay Hướng dẫn & Thực hành mẫu' để bạn thử ngay." },
+      { label: "Sổ tay Hướng dẫn Toàn tập (12 trang)", detail: "Gộp đầy đủ 12 chuyên đề hướng dẫn & thực hành sống 2D/3D/Đồ thị/Toán–Lý–Hoá/A4 trong thư mục '📘 Sổ tay Hướng dẫn & Thực hành mẫu'." },
       { label: "Đổi Bìa Sổ tay (BoardCoverArt)", detail: "Chọn hoạ tiết ô ly/chấm bi/hình học, màu bìa pastel/đậm, bố cục dải màu và icon sticker môn học." },
       { label: "Thùng rác an toàn", detail: "Sổ tay xoá nhầm được giữ trong Thùng rác để khôi phục lại, chỉ mất hẳn khi bạn bấm Xoá vĩnh viễn." },
       { label: "Sắp xếp, Tìm kiếm & Khôi phục phiên làm việc", detail: "Tắt mở lại app tự quay về đúng sổ tay, trang và góc nhìn; mở menu Sổ tay giữ nguyên thư mục đang mở thay vì nhảy về Tất cả bảng." },
@@ -169,7 +172,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     badge: "Trang & Nền",
     pdfChapterNum: 2,
     screenshotSrc: "./guide-shots/03-pages-backgrounds-lock.webp",
-    tutorialBoardId: "tut_09_exam_a4",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 12,
     summary:
       "Chuyển đổi linh hoạt giữa Bảng vô hạn (phóng khoáng khi vẽ hình lớn) và Khổ trang A4 Dọc/Ngang (chuẩn in PDF gửi học sinh), cùng 6 mẫu nền giấy/bảng phấn và tính năng Khoá cố định khối.",
     callouts: [
@@ -204,7 +208,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     badge: "Viết & Vẽ tay",
     pdfChapterNum: 3,
     screenshotSrc: "./guide-shots/04-pens-inktoshape-stylus.webp",
-    tutorialBoardId: "tut_01_basics",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 2,
     summary:
       "6 ngòi bút mượt mà chuẩn sư phạm (Bút mực, Bút máy nét thanh đậm, Bút chì, Dạ quang, Bút lông, Nét đứt), tính năng giữ bút 0,34s tự nắn thẳng/tròn/tam giác và chống tì tay chuyên dụng cho Tablet.",
     callouts: [
@@ -274,7 +279,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 4,
     screenshotSrc: "./guide-shots/06-plane-points-lines-circles.webp",
     videoSrc: "./demos/01-plane-geometry.mp4",
-    tutorialBoardId: "tut_02_plane_2d",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 4,
     summary:
       "Dựng chuẩn xác các đối tượng cơ sở: Điểm tự đánh tên A, B, C...; Đoạn thẳng, Đường thẳng, Tia, Vectơ, Đường tròn — đặc biệt hiển thị trực tiếp số đo độ dài (d = ...) và bán kính (R = ...) ngay khi đang kéo chuột/bút!",
     callouts: [
@@ -309,7 +315,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     badge: "Hình phẳng 2D",
     pdfChapterNum: 4,
     screenshotSrc: "./guide-shots/07-plane-polygons-fill.webp",
-    tutorialBoardId: "tut_02_plane_2d",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 4,
     summary:
       "Dựng nhanh 4 loại Tam giác đặc biệt (Vuông, Vuông cân, Cân, Đều), 4 loại Tứ giác đặc biệt (Bình hành, Thoi, Chữ nhật, Vuông), Đa giác nhiều cạnh tự do và Thùng sơn Tô màu miền khép kín.",
     callouts: [
@@ -344,7 +351,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 5,
     screenshotSrc: "./guide-shots/08-plane-centers-relations.webp",
     videoSrc: "./demos/01-plane-geometry.mp4",
-    tutorialBoardId: "tut_02_plane_2d",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 4,
     summary:
       "Bộ công cụ Hình học động 1 chạm cho tam giác: dựng Đường cao (Alt+1), Trung tuyến (Alt+2), Phân giác (Alt+3), Trọng tâm G (Alt+G), Trực tâm H (Alt+H), Đường tròn Ngoại tiếp O (Alt+O) & Nội tiếp I (Alt+I), tự gắn ký hiệu SGK.",
     callouts: [
@@ -378,7 +386,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     badge: "Hình phẳng nâng cao",
     pdfChapterNum: 5,
     screenshotSrc: "./guide-shots/09-plane-constructions.webp",
-    tutorialBoardId: "tut_02_plane_2d",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 4,
     summary:
       "Đầy đủ các phép dựng hình phẳng nâng cao phục vụ ôn thi vào 10 & THPT: Điểm trượt trên cạnh/cung, Trung điểm, Trung trực, Đường kính, Vuông góc, Song song, Giao điểm (kể cả với đường tròn), Đối xứng, Dựng góc theo số đo & Tiếp tuyến.",
     callouts: [
@@ -414,7 +423,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 6,
     screenshotSrc: "./guide-shots/10-space-solids-orbit.webp",
     videoSrc: "./demos/02-space-geometry-3d.mp4",
-    tutorialBoardId: "tut_03_space_3d",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 5,
     summary:
       "Chèn tức thì đủ loại khối Đa diện (Hộp, Lập phương, Lăng trụ, Chóp, Chóp cụt đều, Mặt phẳng P) và khối Tròn xoay (Trụ, Nón, Cầu) kèm thanh Xoay hình 3D tự động đổi nét đứt / nét liền theo góc nhìn.",
     callouts: [
@@ -448,7 +458,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     badge: "Không gian 3D",
     pdfChapterNum: 6,
     screenshotSrc: "./guide-shots/11-space-face-edge-unfold.webp",
-    tutorialBoardId: "tut_03_space_3d",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 5,
     summary:
       "Bấm thẳng vào 1 mặt bên hoặc 1 cạnh bất kỳ của khối 3D để thao tác chuyên sâu: Tách riêng mặt đó ra hình phẳng 2D đúng kích thước và góc thật, Tô màu mặt, Hiện độ dài cạnh, Lấy trung điểm cạnh hoặc Trải phẳng toàn bộ khối thành bản Net 2D.",
     callouts: [
@@ -483,7 +494,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 7,
     screenshotSrc: "./guide-shots/12-space-sections-distances.webp",
     videoSrc: "./demos/02-space-geometry-3d.mp4",
-    tutorialBoardId: "tut_04_section_3d",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 6,
     summary:
       "Trọn bộ phép dựng Hình học Không gian Lớp 11–12: cắt Thiết diện qua 3 điểm, Giao tuyến 2 mặt phẳng, Giao điểm đường–mặt, Hình chiếu vuông góc, Khoảng cách điểm–mặt, Đoạn vuông góc chung 2 đường chéo nhau, Góc nhị diện, Mặt cầu ngoại tiếp & Quy tắc hình hộp.",
     callouts: [
@@ -519,7 +531,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 8,
     screenshotSrc: "./guide-shots/13-oxyz-analytics.webp",
     videoSrc: "./demos/03-oxyz-3d.mp4",
-    tutorialBoardId: "tut_05_oxyz",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 7,
     summary:
       "Hệ trục Oxyz 3 chiều xoay tự do 360° kèm 5 công cụ toạ độ hoá đầy đủ cho Giải tích Không gian Toán 12: Điểm M(x; y; z) có đường gióng, Vectơ u⃗, Mặt phẳng Ax+By+Cz+D=0, Đường thẳng (d) và Mặt cầu (S).",
     callouts: [
@@ -554,7 +567,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 9,
     screenshotSrc: "./guide-shots/14-math-editor-solver.webp",
     videoSrc: "./demos/04-math-editor-functions.mp4",
-    tutorialBoardId: "tut_06_calculus_oxy",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 8,
     summary:
       "Soạn mọi công thức Toán học sắc nét bằng bàn phím ảo 6 thẻ tiếng Việt hoặc gõ LaTeX; tích hợp sẵn bộ giải Phương trình & Hệ Phương trình tự động trả về nghiệm căn thức/phân số chính xác cùng 3 nút chuyển thẳng sang Đồ thị, Bảng biến thiên và Tích phân.",
     callouts: [
@@ -589,7 +603,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 10,
     screenshotSrc: "./guide-shots/15-oxy-plots-conics.webp",
     videoSrc: "./demos/04-math-editor-functions.mp4",
-    tutorialBoardId: "tut_06_calculus_oxy",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 8,
     summary:
       "Hệ trục Oxy đa năng cùng toàn bộ công cụ vẽ đồ thị của THPT: Hàm số y = f(x) kèm Thanh trượt tham số động (m, a, b), Hệ Bất phương trình gạch miền nghiệm, Phương trình ẩn F(x,y)=0, Đường cong tham số, Dãy số (uₙ) và 3 đường Cônic (Elip, Parabol, Hypebol).",
     callouts: [
@@ -623,7 +638,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     badge: "Giải tích & Lượng giác",
     pdfChapterNum: 10,
     screenshotSrc: "./guide-shots/16-vartable-trig-integral.webp",
-    tutorialBoardId: "tut_06_calculus_oxy",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 8,
     summary:
       "Tự động tính đạo hàm, lập Bảng biến thiên hoàn chỉnh từ công thức hàm số (hoặc khung Bảng trống tự điền tay), Bảng xét dấu nhị thức/tam thức, Tô miền Tích phân trên [a; b] và Đường tròn lượng giác tương tác đầy đủ sin, cos, tan, cot.",
     callouts: [
@@ -659,7 +675,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 11,
     screenshotSrc: "./guide-shots/17-stats-bayes-sets-realworld.webp",
     videoSrc: "./demos/09-classroom-tools.mp4",
-    tutorialBoardId: "tut_07_stats_bayes",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 9,
     summary:
       "Chuyên mục mới bám sát GDPT 2018: Biểu đồ thống kê & số đặc trưng mẫu ghép nhóm, Hoán vị–Chỉnh hợp–Tổ hợp, Cây xác suất & Công thức Bayes P(A|B), Biểu đồ Venn, Trục số tập hợp, Đồ thị đỉnh–cạnh cùng Kho 100+ Vật thể Thực tế & Trang trí đoạn đo.",
     callouts: [
@@ -694,7 +711,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 12,
     screenshotSrc: "./guide-shots/18-drawers-periodic-casio.webp",
     videoSrc: "./demos/05-formulas-periodic.mp4",
-    tutorialBoardId: "tut_08_realworld_stem",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 10,
     summary:
       "3 Ngăn kéo tra cứu chuyên đề theo chương trình GDPT 2018 (tìm không dấu + chèn LaTeX 1 chạm), Bộ đổi đơn vị Vật lý kèm hằng số CODATA, Bảng Tuần Hoàn 118 nguyên tố tương tác và Máy tính giả lập Casio fx-580VN X màn hình HiDPI.",
     callouts: [
@@ -764,7 +782,8 @@ const RAW_IN_APP_GUIDE_CHAPTERS: InAppGuideChapter[] = [
     pdfChapterNum: 13,
     screenshotSrc: "./guide-shots/20-pdf-crop-classroom-settings.webp",
     videoSrc: "./demos/08-crop-and-notes.mp4",
-    tutorialBoardId: "tut_09_exam_a4",
+    tutorialBoardId: "tut_master_guide",
+    tutorialPage: 12,
     summary:
       "Tất cả tiện ích sư phạm hoàn chỉnh: Chèn PDF nhiều trang; Cắt câu hỏi bằng tay / Ctrl+V / AI Tự nhận diện câu hỏi trên 1 hay nhiều trang & Ghép câu vắt qua 2 trang; Xuất PDF A4; Đồng hồ & Gọi tên học sinh; Phím tắt Ctrl+K; Tự cập nhật & Báo lỗi qua Zalo 0853769246.",
     callouts: [
@@ -831,11 +850,11 @@ export const MANUAL_BOOK_CHAPTERS: PdfBookChapterMeta[] = [
     title: "Chương 2. Trang chủ Sổ tay (Samsung Notes), Thư mục nhiều cấp, Trang giấy & Sao lưu",
     subtitle: "Tổ chức bài giảng theo cây thư mục nhiều cấp, đổi bìa sổ, khổ giấy A4/Vô hạn, 6 nền bảng & file sao lưu .physbackup.json",
     intro:
-      "Trang chủ Sổ tay sử dụng giao diện sáng hiện đại kiểu Samsung Notes với hệ thống thư mục con lồng nhau không giới hạn, Thùng rác an toàn và bộ 9 Sổ tay Hướng dẫn Thực hành mẫu có thể khôi phục bất kỳ lúc nào.",
+      "Trang chủ Sổ tay sử dụng giao diện sáng hiện đại kiểu Samsung Notes với hệ thống thư mục con lồng nhau không giới hạn, Thùng rác an toàn và Sổ tay Hướng dẫn & Thực hành Toàn tập (12 trang) có thể khôi phục bất kỳ lúc nào.",
     screenshots: [
       {
         file: "02-home-notebooks-folders.webp",
-        caption: "Trang chủ Sổ tay Sáng: Danh mục Yêu thích/Thùng rác, Cây thư mục nhiều cấp và Bộ 9 Sổ tay Thực hành mẫu.",
+        caption: "Trang chủ Sổ tay Sáng: Danh mục Yêu thích/Thùng rác, Cây thư mục nhiều cấp và Sổ tay Hướng dẫn Toàn tập (12 trang).",
         callouts: IN_APP_GUIDE_CHAPTERS[1].callouts,
       },
       {
@@ -1244,10 +1263,10 @@ export const COMPLETE_FEATURE_CATALOG: FeatureCatalogEntry[] = [
     chapterNum: 2,
     categoryLabel: "Quản lý Sổ tay",
     icon: "📘",
-    name: "Bộ 9 Sổ tay Hướng dẫn & Thực hành mẫu + Khôi phục mẫu gốc",
+    name: "Sổ tay Hướng dẫn & Thực hành mẫu Toàn tập (12 trang) + Khôi phục mẫu gốc",
     whereToFind: "Trang chủ Sổ tay → Thư mục '📘 Sổ tay Hướng dẫn & Thực hành mẫu' / nút ↺ Khôi phục mẫu",
     shortcut: "—",
-    pcHowTo: "Mở thư mục '📘 Sổ tay Hướng dẫn & Thực hành mẫu' chọn 1 trong 9 bài thực hành mẫu có sẵn hình động 2D/3D/đồ thị; hoặc bấm '🧪 Thực hành ngay' từ bên trong cửa sổ 🎓 Hướng dẫn. Bấm '↺ Khôi phục Sổ tay mẫu' để đặt lại bản sạch gốc.",
+    pcHowTo: "Mở thư mục '📘 Sổ tay Hướng dẫn & Thực hành mẫu' mở sổ tay 12 trang tích hợp sẵn mọi chuyên đề 2D/3D/Đồ thị/Toán–Lý–Hoá/A4; hoặc bấm '🧪 Thực hành ngay' từ cửa sổ 🎓 Hướng dẫn. Bấm '↺ Khôi phục Sổ tay mẫu' để đặt lại bản sạch gốc.",
     tabletHowTo: "Chạm mở từng sổ tay mẫu để kéo thử đỉnh tam giác, xoay hình chóp 3D hoặc vẽ thử ngay trên bảng thực hành.",
     resultDesc: "Vừa đọc hướng dẫn vừa được chạm tay thao tác trực tiếp trên bài mẫu dựng sẵn.",
     guideChapterId: "02-home-notebooks-folders",

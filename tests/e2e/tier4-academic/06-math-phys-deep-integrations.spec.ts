@@ -62,7 +62,7 @@ test.describe('Tier 4: Math & Physics Deep Integrations', () => {
     await expect(solid).toBeVisible();
 
     // Choose Unfold tool from 3D space menu
-    await toolbar.selectDropdownItem('Không gian', 'Trải phẳng đa diện');
+    await toolbar.selectDropdownItem('Không gian', 'Trải phẳng (Net 2D)');
 
     // Click on the pyramid to unfold it
     await canvas.clickAt(center);

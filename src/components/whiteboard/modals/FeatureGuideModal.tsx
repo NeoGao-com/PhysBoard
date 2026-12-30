@@ -42,7 +42,7 @@ export interface FeatureGuideModalProps {
   open: boolean;
   onClose: () => void;
   onOpenPdfManual?: () => void;
-  onOpenTutorialBoard?: (boardId: string) => void | Promise<void>;
+  onOpenTutorialBoard?: (boardId: string, page?: number) => void | Promise<void>;
   onRestoreTutorials?: () => Promise<void>;
 }
 
@@ -626,9 +626,9 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                 <button
                   type="button"
                   onClick={async () => {
-                    setBusyMessage("Đang khôi phục 9 Sổ tay mẫu...");
+                    setBusyMessage("Đang khôi phục Sổ tay mẫu...");
                     await onRestoreTutorials();
-                    setBusyMessage("✓ Đã khôi phục xong 9 Sổ tay mẫu trong Trang chủ!");
+                    setBusyMessage("✓ Đã khôi phục xong Sổ tay mẫu (12 trang) trong Trang chủ!");
                     setTimeout(() => setBusyMessage(null), 3200);
                   }}
                   style={{
@@ -643,7 +643,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                     cursor: "pointer",
                   }}
                 >
-                  ↺ Khôi phục 9 Sổ tay mẫu
+                  ↺ Khôi phục Sổ tay mẫu
                 </button>
               )}
             </nav>
@@ -682,7 +682,7 @@ export const FeatureGuideModal: React.FC<FeatureGuideModalProps> = ({
                   <button
                     type="button"
                     data-testid="guide-open-tutorial-board-btn"
-                    onClick={() => void onOpenTutorialBoard(chapter.tutorialBoardId!)}
+                    onClick={() => void onOpenTutorialBoard(chapter.tutorialBoardId!, chapter.tutorialPage)}
                     style={{
                       minHeight: "var(--wb-btn-h, 34px)",
                       padding: "0 13px",

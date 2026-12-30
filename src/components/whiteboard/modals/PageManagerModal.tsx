@@ -1,8 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
-import { deleteYjsPages, addYjsPage, setYjsCurrentPage } from "@/lib/board/yjs-pages";
+import { Files, GripVertical, Minus, Plus, X } from "lucide-react";
+import { IconTrash } from "../toolbar/ToolbarIcons";
+import { IconDuplicate } from "../toolbar/CommandIcons";
+import {
+  addYjsPage,
+  buildPageReorderMap,
+  deleteYjsPages,
+  reorderYjsPage,
+  setYjsCurrentPage,
+} from "@/lib/board/yjs-pages";
 import { readPageBoardConfig, writePageBoardConfig } from "@/lib/board/board-themes";
 
 export interface PageManagerModalProps {
@@ -22,6 +31,17 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
 }) => {
   const [selectedPages, setSelectedPages] = useState<number[]>([]);
   const [isMinimized, setIsMinimized] = useState(false);
+  const [draggingPage, setDraggingPage] = useState<number | null>(null);
+  const [dragOverPage, setDragOverPage] = useState<number | null>(null);
+  const touchDragFromRef = useRef<number | null>(null);
+  const suppressCardClickRef = useRef(false);
+
+  const handleReorderPage = (fromPage: number, toPage: number) => {
+    const map = buildPageReorderMap(totalPages, fromPage, toPage);
+    if (!map) return;
+    reorderYjsPage(doc, fromPage, toPage);
+    setSelectedPages((prev) => prev.map((sp) => map.get(sp) ?? sp));
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -136,9 +156,13 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
             fontSize: "var(--wb-font-sm, 12.5px)",
             fontWeight: 600,
             whiteSpace: "nowrap",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
           }}
         >
-          📑 Quản lý trang ({totalPages})
+          <Files size={14} strokeWidth={2} color="#60a5fa" />
+          <span>Quản lý trang ({totalPages})</span>
         </span>
         <button
           type="button"
@@ -329,9 +353,7 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
               flexWrap: "wrap",
             }}
           >
-            <span style={{ fontSize: "var(--wb-icon-md, 18px)", flexShrink: 0 }}>
-              📑
-            </span>
+            <Files size={17} strokeWidth={2} color="#2563eb" style={{ flexShrink: 0 }} />
             <span
               style={{
                 fontSize: "var(--wb-font-lg, 15.5px)",
@@ -384,7 +406,7 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                 justifyContent: "center",
               }}
             >
-              ➖
+              <Minus size={15} strokeWidth={2.2} />
             </button>
             <button
               type="button"
@@ -394,7 +416,6 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
               style={{
                 background: "transparent",
                 border: "none",
-                fontSize: "var(--wb-icon-md, 18px)",
                 color: "#64748b",
                 cursor: "pointer",
                 width: "var(--wb-btn-h, 32px)",
@@ -405,7 +426,7 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                 justifyContent: "center",
               }}
             >
-              ✕
+              <X size={16} strokeWidth={2.2} />
             </button>
           </div>
         </div>
@@ -485,7 +506,7 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              <span>📋</span>
+              <IconDuplicate size={14} />
               <span>Nhân đôi ({selectedPages.length})</span>
             </button>
 
@@ -509,7 +530,7 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              <span>🗑️</span>
+              <IconTrash size={14} />
               <span>Xóa ({selectedPages.length})</span>
             </button>
 
@@ -533,7 +554,7 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                 whiteSpace: "nowrap",
               }}
             >
-              <span>+</span>
+              <Plus size={14} strokeWidth={2.4} />
               <span>Thêm trang mới</span>
             </button>
           </div>
@@ -544,24 +565,84 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
           {pages.map((p) => {
             const isCur = p === currentPage;
             const isSel = selectedPages.includes(p);
+            const isDragging = draggingPage === p;
+            const isDropTarget =
+              draggingPage !== null && dragOverPage === p && draggingPage !== p;
+            const insertBefore = isDropTarget && draggingPage > p;
+            const insertAfter = isDropTarget && draggingPage < p;
             return (
               <div
                 key={p}
+                data-pm-page-card={p}
+                data-dragging={isDragging ? "true" : "false"}
+                data-drag-over={isDropTarget ? "true" : "false"}
                 className="wb-pm-card"
-                onClick={() => toggleSelectPage(p)}
+                draggable={totalPages > 1}
+                onDragStart={(e) => {
+                  if (totalPages <= 1) {
+                    e.preventDefault();
+                    return;
+                  }
+                  suppressCardClickRef.current = true;
+                  setDraggingPage(p);
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", String(p));
+                }}
+                onDragOver={(e) => {
+                  if (totalPages <= 1) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  if (dragOverPage !== p) {
+                    setDragOverPage(p);
+                  }
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setDragOverPage((prev) => (prev === p ? null : prev));
+                  }
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const fromRaw =
+                    draggingPage ?? Number(e.dataTransfer.getData("text/plain"));
+                  if (Number.isFinite(fromRaw) && fromRaw >= 1 && fromRaw !== p) {
+                    handleReorderPage(fromRaw, p);
+                  }
+                  setDraggingPage(null);
+                  setDragOverPage(null);
+                  window.setTimeout(() => {
+                    suppressCardClickRef.current = false;
+                  }, 0);
+                }}
+                onDragEnd={() => {
+                  setDraggingPage(null);
+                  setDragOverPage(null);
+                  window.setTimeout(() => {
+                    suppressCardClickRef.current = false;
+                  }, 0);
+                }}
+                onClick={() => {
+                  if (suppressCardClickRef.current) return;
+                  toggleSelectPage(p);
+                }}
                 style={{
-                  background: "#ffffff",
+                  background: isDropTarget ? "#eff6ff" : "#ffffff",
                   borderRadius: "var(--wb-radius-md, 12px)",
-                  border: isSel
-                    ? "2.5px solid #2563eb"
-                    : isCur
-                      ? "2px solid #0284c7"
-                      : "1px solid #cbd5e1",
+                  border: isDragging
+                    ? "2px dashed #94a3b8"
+                    : isDropTarget
+                      ? "2.5px solid #2563eb"
+                      : isSel
+                        ? "2.5px solid #2563eb"
+                        : isCur
+                          ? "2px solid #0284c7"
+                          : "1px solid #cbd5e1",
+                  opacity: isDragging ? 0.45 : 1,
                   padding: "var(--wb-gap-sm, 6px) var(--wb-gap-md, 10px) var(--wb-gap-md, 10px)",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
-                  cursor: "pointer",
+                  cursor: totalPages > 1 ? "grab" : "pointer",
                   position: "relative",
                   boxSizing: "border-box",
                   minWidth: 0,
@@ -571,7 +652,39 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                   transition: "all 140ms ease",
                 }}
               >
-                {/* Top bar on card: Checkbox, Page Number & Delete button */}
+                {insertBefore && (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      top: 6,
+                      bottom: 6,
+                      left: -8,
+                      width: 4,
+                      borderRadius: 4,
+                      background: "#2563eb",
+                      pointerEvents: "none",
+                      zIndex: 5,
+                    }}
+                  />
+                )}
+                {insertAfter && (
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      position: "absolute",
+                      top: 6,
+                      bottom: 6,
+                      right: -8,
+                      width: 4,
+                      borderRadius: 4,
+                      background: "#2563eb",
+                      pointerEvents: "none",
+                      zIndex: 5,
+                    }}
+                  />
+                )}
+                {/* Top bar on card: Drag grip, Checkbox, Page Number & Delete button */}
                 <div
                   style={{
                     width: "100%",
@@ -587,11 +700,94 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
                     style={{
                       display: "flex",
                       alignItems: "center",
-                      gap: 5,
+                      gap: 4,
                       minWidth: 0,
                       flex: 1,
                     }}
                   >
+                    {totalPages > 1 && (
+                      <span
+                        data-pm-drag-handle={p}
+                        title="Kéo để đổi thứ tự trang"
+                        onClick={(e) => e.stopPropagation()}
+                        onPointerDown={(e) => {
+                          if (e.pointerType === "mouse") return;
+                          e.stopPropagation();
+                          try {
+                            e.currentTarget.setPointerCapture(e.pointerId);
+                          } catch {
+                            // ignore
+                          }
+                          touchDragFromRef.current = p;
+                          suppressCardClickRef.current = true;
+                          setDraggingPage(p);
+                          setDragOverPage(p);
+                        }}
+                        onPointerMove={(e) => {
+                          if (touchDragFromRef.current === null) return;
+                          const hit = document
+                            .elementFromPoint(e.clientX, e.clientY)
+                            ?.closest("[data-pm-page-card]");
+                          const raw = hit?.getAttribute("data-pm-page-card");
+                          const targetPage = raw ? Number(raw) : NaN;
+                          if (Number.isFinite(targetPage) && targetPage >= 1) {
+                            setDragOverPage(targetPage);
+                          }
+                        }}
+                        onPointerUp={(e) => {
+                          if (touchDragFromRef.current === null) return;
+                          const from = touchDragFromRef.current;
+                          touchDragFromRef.current = null;
+                          try {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                          } catch {
+                            // ignore
+                          }
+                          const hit = document
+                            .elementFromPoint(e.clientX, e.clientY)
+                            ?.closest("[data-pm-page-card]");
+                          const raw = hit?.getAttribute("data-pm-page-card");
+                          const target =
+                            raw && Number.isFinite(Number(raw))
+                              ? Number(raw)
+                              : dragOverPage;
+                          if (target && target !== from) {
+                            handleReorderPage(from, target);
+                          }
+                          setDraggingPage(null);
+                          setDragOverPage(null);
+                          window.setTimeout(() => {
+                            suppressCardClickRef.current = false;
+                          }, 0);
+                        }}
+                        onPointerCancel={(e) => {
+                          if (touchDragFromRef.current === null) return;
+                          touchDragFromRef.current = null;
+                          try {
+                            e.currentTarget.releasePointerCapture(e.pointerId);
+                          } catch {
+                            // ignore
+                          }
+                          setDraggingPage(null);
+                          setDragOverPage(null);
+                          window.setTimeout(() => {
+                            suppressCardClickRef.current = false;
+                          }, 0);
+                        }}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: "#94a3b8",
+                          cursor: "grab",
+                          touchAction: "none",
+                          flexShrink: 0,
+                          marginLeft: -2,
+                        }}
+                      >
+                        <GripVertical size={13} strokeWidth={2.2} />
+                      </span>
+                    )}
                     <input
                       type="checkbox"
                       checked={isSel}
@@ -743,7 +939,7 @@ export const PageManagerModal: React.FC<PageManagerModalProps> = ({
               color: "#64748b",
             }}
           >
-            Mẹo: Nhấn chọn nhiều trang để xóa hoặc nhân đôi cùng một lúc.
+            Mẹo: Kéo thả thẻ trang để đổi thứ tự, hoặc chọn nhiều trang để xóa / nhân đôi.
           </span>
           <button
             type="button"

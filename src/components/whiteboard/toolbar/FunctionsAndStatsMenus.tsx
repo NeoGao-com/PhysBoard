@@ -16,6 +16,39 @@ import {
   recordRecentRealWorldId,
 } from "@/lib/geometry/realworld-art";
 import { KaTeXFormula } from "../elements/MathElement";
+import { CommandIcon } from "../toolbar/CommandIcons";
+
+const MenuIconBadge: React.FC<{
+  commandId: string;
+  tint: "orange" | "emerald" | "amber";
+}> = ({ commandId, tint }) => {
+  const palette =
+    tint === "orange"
+      ? { bg: "#fff7ed", border: "#ffedd5" }
+      : tint === "emerald"
+        ? { bg: "#ecfdf5", border: "#d1fae5" }
+        : { bg: "#fffbeb", border: "#fef3c7" };
+  return (
+    <span
+      data-menu-icon={commandId}
+      style={{
+        width: 22,
+        height: 22,
+        borderRadius: 6,
+        background: palette.bg,
+        border: `1px solid ${palette.border}`,
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+        overflow: "hidden",
+        boxSizing: "border-box",
+      }}
+    >
+      <CommandIcon commandId={commandId} size={15} />
+    </span>
+  );
+};
 
 export type M3MenuAction =
   | { kind: "tool"; toolId: string; hint?: string }
@@ -41,6 +74,7 @@ const dropdownPanelStyle: React.CSSProperties = {
   zIndex: 5200,
   maxWidth: "min(calc(100vw - 16px), 320px)",
   maxHeight: "min(calc(100dvh - 76px), 540px)",
+  overflowX: "hidden",
   overflowY: "auto",
   boxSizing: "border-box",
   fontFamily: "system-ui, -apple-system, sans-serif",
@@ -60,6 +94,7 @@ const configDialogStyle = (desktopWidth: number, zIndex = 95): React.CSSProperti
   width: `min(calc(100vw - 16px), ${desktopWidth}px)`,
   maxWidth: `min(calc(100vw - 16px), ${desktopWidth}px)`,
   maxHeight: "min(calc(100dvh - 76px), 560px)",
+  overflowX: "hidden",
   overflowY: "auto",
   boxSizing: "border-box",
   fontFamily: "system-ui, -apple-system, sans-serif",
@@ -174,7 +209,7 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "p3:oxy", hint: "Bấm lên bảng để đặt hệ trục Oxy" })}
         style={menuItemBtnStyle}
       >
-        <span>+</span>
+        <MenuIconBadge commandId="tool:p3:oxy" tint="orange" />
         <span>Hệ trục Oxy</span>
       </button>
 
@@ -190,8 +225,8 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
           color: "#0f172a",
         }}
       >
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-          <span>◐</span>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <MenuIconBadge commandId="menu:conic" tint="orange" />
           <span>Cônic</span>
         </span>
         <div style={{ display: "inline-flex", gap: 4 }}>
@@ -233,8 +268,8 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
         onClick={() => fire({ kind: "open-plot-dialog" })}
         style={menuItemBtnStyle}
       >
-        <span>ƒ</span>
-        <span>Vẽ đồ thị trên hệ trục Oxy</span>
+        <MenuIconBadge commandId="action:openPlotDialog" tint="orange" />
+        <span>Vẽ đồ thị hàm số</span>
       </button>
 
       <div style={sectionHeadingStyle}>BẢNG</div>
@@ -245,8 +280,8 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
         onClick={() => fire({ kind: "open-vartable-dialog", mode: "variation" })}
         style={menuItemBtnStyle}
       >
-        <span>↗</span>
-        <span>Bảng biến thiên (lập từ hàm số)</span>
+        <MenuIconBadge commandId="tool:bang-bien-thien" tint="orange" />
+        <span>Bảng biến thiên</span>
       </button>
       <button
         type="button"
@@ -255,8 +290,8 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
         onClick={() => fire({ kind: "open-vartable-dialog", mode: "sign" })}
         style={menuItemBtnStyle}
       >
-        <span>±</span>
-        <span>Bảng xét dấu (lập từ biểu thức)</span>
+        <MenuIconBadge commandId="tool:bang-xet-dau" tint="orange" />
+        <span>Bảng xét dấu</span>
       </button>
       <button
         type="button"
@@ -265,8 +300,8 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "bang-trong", hint: "Bấm lên bảng để đặt bảng biến thiên trống" })}
         style={menuItemBtnStyle}
       >
-        <span>▦</span>
-        <span>Bảng biến thiên trống (tự điền)</span>
+        <MenuIconBadge commandId="tool:bang-trong" tint="orange" />
+        <span>Bảng trống tự điền</span>
       </button>
 
       <div style={sectionHeadingStyle}>LƯỢNG GIÁC</div>
@@ -277,7 +312,7 @@ export const FunctionsMenu: React.FC<FunctionsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "trig-circle", hint: "Bấm lên bảng để đặt đường tròn lượng giác" })}
         style={menuItemBtnStyle}
       >
-        <span>◯</span>
+        <MenuIconBadge commandId="tool:trig-circle" tint="orange" />
         <span>Đường tròn lượng giác</span>
       </button>
     </div>,
@@ -352,11 +387,11 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
         onClick={() => fire({ kind: "open-chart-dialog" })}
         style={menuItemBtnStyle}
       >
-        <span>📊</span>
+        <MenuIconBadge commandId="action:openChartDialog" tint="emerald" />
         <span>Biểu đồ</span>
       </button>
 
-      <div style={sectionHeadingStyle}>ĐẾM: HOÁN VỊ, CHỈNH HỢP, TỔ HỢP</div>
+      <div style={sectionHeadingStyle}>TỔ HỢP · ĐẾM</div>
       <button
         type="button"
         role="menuitem"
@@ -364,7 +399,7 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "count-perm", hint: "Bấm lên bảng để đặt mô hình hoán vị" })}
         style={menuItemBtnStyle}
       >
-        <span>🔢</span>
+        <MenuIconBadge commandId="menu:count-perm" tint="emerald" />
         <span>Hoán vị</span>
       </button>
       <button
@@ -374,7 +409,7 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "count-arr", hint: "Bấm lên bảng để đặt mô hình chỉnh hợp" })}
         style={menuItemBtnStyle}
       >
-        <span>🔢</span>
+        <MenuIconBadge commandId="menu:count-arr" tint="emerald" />
         <span>Chỉnh hợp</span>
       </button>
       <button
@@ -384,7 +419,7 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "count-comb", hint: "Bấm lên bảng để đặt mô hình tổ hợp" })}
         style={menuItemBtnStyle}
       >
-        <span>🔢</span>
+        <MenuIconBadge commandId="menu:count-comb" tint="emerald" />
         <span>Tổ hợp</span>
       </button>
 
@@ -396,17 +431,19 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "tree", hint: "Bấm lên bảng để đặt sơ đồ hình cây" })}
         style={menuItemBtnStyle}
       >
-        <span>🌳</span>
+        <MenuIconBadge commandId="menu:tree" tint="emerald" />
         <span>Sơ đồ hình cây</span>
       </button>
       <button
         type="button"
         role="menuitem"
         data-menu-item="bayes"
+        title="P(B), P(A|B) — Xác suất toàn phần / Bayes"
         onClick={() => fire({ kind: "open-bayes-dialog" })}
         style={menuItemBtnStyle}
       >
-        <span>P(B), P(A|B) — Xác suất toàn phần / Bayes</span>
+        <MenuIconBadge commandId="menu:bayes" tint="emerald" />
+        <span>Xác suất Bayes / toàn phần</span>
       </button>
 
       <div style={sectionHeadingStyle}>TẬP HỢP</div>
@@ -417,7 +454,7 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "venn", hint: "Bấm lên bảng để đặt biểu đồ Ven" })}
         style={menuItemBtnStyle}
       >
-        <span>◎</span>
+        <MenuIconBadge commandId="menu:venn" tint="emerald" />
         <span>Biểu đồ Ven</span>
       </button>
       <button
@@ -427,7 +464,7 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
         onClick={() => fire({ kind: "open-numberline-dialog" })}
         style={menuItemBtnStyle}
       >
-        <span>↔</span>
+        <MenuIconBadge commandId="menu:numberline" tint="emerald" />
         <span>Trục số (biểu diễn tập hợp)</span>
       </button>
 
@@ -439,7 +476,7 @@ export const StatsMenu: React.FC<StatsMenuProps> = ({
         onClick={() => fire({ kind: "tool", toolId: "network", hint: "Bấm lên bảng để đặt đồ thị (đỉnh – cạnh)" })}
         style={menuItemBtnStyle}
       >
-        <span>⬡</span>
+        <MenuIconBadge commandId="menu:network" tint="emerald" />
         <span>Đồ thị (đỉnh – cạnh)</span>
       </button>
     </div>,
@@ -520,7 +557,7 @@ export const RealWorldMenu: React.FC<RealWorldMenuProps> = ({
           }}
           style={menuItemBtnStyle}
         >
-          <span>{q.emoji}</span>
+          <MenuIconBadge commandId={`rw:${q.id}`} tint="amber" />
           <span>{q.name}</span>
         </button>
       ))}
@@ -534,7 +571,7 @@ export const RealWorldMenu: React.FC<RealWorldMenuProps> = ({
         }}
         style={menuItemBtnStyle}
       >
-        <span>🔎</span>
+        <MenuIconBadge commandId="rw:drawer" tint="amber" />
         <span>Tìm vật khác…</span>
       </button>
 
@@ -549,7 +586,7 @@ export const RealWorldMenu: React.FC<RealWorldMenuProps> = ({
         }}
         style={menuItemBtnStyle}
       >
-        <span>📏</span>
+        <MenuIconBadge commandId="rw:line-decor" tint="amber" />
         <span>Kích thước, mặt đất, mặt nước, chữ…</span>
       </button>
     </div>,

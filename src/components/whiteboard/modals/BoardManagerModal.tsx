@@ -1720,16 +1720,16 @@ export const BoardManagerModal: React.FC<BoardManagerModalProps> = ({
                               },
                             },
                             {
-                              label: "Khôi phục 9 Sổ tay mẫu",
+                              label: "Khôi phục Sổ tay mẫu",
                               icon: <RotateCcw size={14} />,
                               testId: "restore-tutorial-boards-btn",
                               onClick: async () => {
                                 setMoreMenuOpen(false);
-                                setBackupMsg("⏳ Đang khôi phục 9 Sổ tay Hướng dẫn mẫu...");
+                                setBackupMsg("⏳ Đang khôi phục Sổ tay Hướng dẫn mẫu (12 trang)...");
                                 await restoreTutorialNotebooks();
                                 setBoards(loadBoards());
                                 setFolders(loadFolders());
-                                setBackupMsg("✓ Đã khôi phục xong 9 Sổ tay Hướng dẫn mẫu!");
+                                setBackupMsg("✓ Đã khôi phục xong Sổ tay Hướng dẫn mẫu (12 trang)!");
                                 setTimeout(() => setBackupMsg(null), 3500);
                               },
                             },

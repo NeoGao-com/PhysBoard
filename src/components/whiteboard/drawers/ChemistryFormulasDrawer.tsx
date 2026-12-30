@@ -1,13 +1,17 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import {
   CHEMISTRY_TOPIC_GROUPS,
   filterChemistryFormulas,
   type ChemistryTopicCategory,
 } from "@/lib/content/chemistry-formulas";
 import { KaTeXFormula } from "../elements/MathElement";
+import { IconChemistry, IconFormula, IconPhysics } from "../toolbar/ToolbarIcons";
+import { IconGrid } from "../toolbar/CommandIcons";
 import { PeriodicTablePanel } from "./PeriodicTablePanel";
+import { ChemistryReferencePanel } from "./ChemistryReferencePanel";
 
 export interface ChemistryFormulasDrawerProps {
   open: boolean;
@@ -24,7 +28,7 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
   onClose,
   onInsertFormulaLatex,
 }) => {
-  const [tab, setTab] = useState<"formulas" | "periodic">("formulas");
+  const [tab, setTab] = useState<"formulas" | "reference" | "periodic">("formulas");
   const [topicFilter, setTopicFilter] = useState<ChemistryTopicCategory | "all">("all");
   const [query, setQuery] = useState("");
 
@@ -44,11 +48,11 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
         top: "calc(56px + env(safe-area-inset-top, 0px))",
         right: 8,
         width:
-          tab === "periodic"
+          tab === "periodic" || tab === "reference"
             ? "min(calc(100vw - 16px), 920px)"
             : "min(calc(100vw - 16px), 420px)",
         maxWidth:
-          tab === "periodic"
+          tab === "periodic" || tab === "reference"
             ? "min(calc(100vw - 16px), 920px)"
             : "min(calc(100vw - 16px), 420px)",
         height: "calc(100dvh - 76px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))",
@@ -106,11 +110,12 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
         }}
       >
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 700, color: "#0f172a", lineHeight: 1.3 }}>
-            🧪 Hoá học 10–11–12 &amp; Bảng Tuần Hoàn
+          <div style={{ fontSize: "var(--wb-font-lg, 15.5px)", fontWeight: 700, color: "#0f172a", lineHeight: 1.3, display: "flex", alignItems: "center", gap: 7 }}>
+            <IconChemistry size={18} />
+            <span>Hoá học 10–11–12 &amp; Bảng Tuần Hoàn</span>
           </div>
           <div style={{ fontSize: "var(--wb-font-xs, 11px)", color: "#64748b", lineHeight: 1.35, marginTop: 2 }}>
-            Công thức theo chủ đề &amp; Bảng tuần hoàn 118 nguyên tố tương tác
+            Công thức, Bảng hoá trị – tính tan &amp; Bảng tuần hoàn 118 nguyên tố
           </div>
         </div>
         <button
@@ -133,7 +138,7 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
             flexShrink: 0,
           }}
         >
-          ✕
+          <X size={15} strokeWidth={2.2} />
         </button>
       </div>
 
@@ -162,13 +167,45 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
             color: tab === "formulas" ? "#047857" : "#475569",
             fontSize: "var(--wb-font-sm, 12.5px)",
             fontWeight: 700,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 5,
             cursor: "pointer",
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
           }}
         >
-          📐 Công thức Hoá
+          <IconFormula size={14} />
+          <span>Công thức</span>
+        </button>
+        <button
+          type="button"
+          data-chem-tab="reference"
+          onClick={() => setTab("reference")}
+          style={{
+            flex: 1,
+            minHeight: "var(--wb-btn-h, 32px)",
+            padding: "4px 8px",
+            borderRadius: "var(--wb-radius-sm, 8px)",
+            border: tab === "reference" ? "1px solid #059669" : "1px solid #e2e8f0",
+            background: tab === "reference" ? "#ecfdf5" : "#ffffff",
+            color: tab === "reference" ? "#047857" : "#475569",
+            fontSize: "var(--wb-font-sm, 12px)",
+            fontWeight: 700,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 5,
+            cursor: "pointer",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          <IconGrid size={14} />
+          <span>Hoá trị &amp; Tính tan</span>
         </button>
         <button
           type="button"
@@ -177,24 +214,38 @@ const ChemistryFormulasDrawerContent: React.FC<ChemistryFormulasDrawerProps> = (
           style={{
             flex: 1,
             minHeight: "var(--wb-btn-h, 32px)",
-            padding: "4px 10px",
+            padding: "4px 8px",
             borderRadius: "var(--wb-radius-sm, 8px)",
             border: tab === "periodic" ? "1px solid #059669" : "1px solid #e2e8f0",
             background: tab === "periodic" ? "#ecfdf5" : "#ffffff",
             color: tab === "periodic" ? "#047857" : "#475569",
-            fontSize: "var(--wb-font-sm, 12.5px)",
+            fontSize: "var(--wb-font-sm, 12px)",
             fontWeight: 700,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 5,
             cursor: "pointer",
             whiteSpace: "nowrap",
             overflow: "hidden",
             textOverflow: "ellipsis",
           }}
         >
-          ⚛ Bảng Tuần Hoàn (118 NT)
+          <IconPhysics size={14} />
+          <span>Tuần hoàn (118)</span>
         </button>
       </div>
 
-      {tab === "periodic" ? (
+      {tab === "reference" ? (
+        <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", WebkitOverflowScrolling: "touch" }}>
+          <ChemistryReferencePanel
+            onInsertFormulaLatex={(latex) => {
+              onInsertFormulaLatex(latex);
+              onClose();
+            }}
+          />
+        </div>
+      ) : tab === "periodic" ? (
         <div style={{ flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", WebkitOverflowScrolling: "touch" }}>
           <PeriodicTablePanel
             onInsertFormulaLatex={(latex) => {

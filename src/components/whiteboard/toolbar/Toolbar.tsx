@@ -43,21 +43,21 @@ import {
   IconPolygon,
   IconRealWorld,
   IconRedo,
-  IconSegment,
   IconShapeSnap,
   IconSimLab,
   IconStylusOnly,
   IconUndo,
 } from "./ToolbarIcons";
+import { CommandIcon } from "./CommandIcons";
 
 const PEN_VARIANTS = [
-  { tool: "ink", label: "Bút bi (Nét đều)", short: "Bút", desc: "Nét trơn đều" },
-  { tool: "ink:fountain", label: "Bút máy (Thư pháp)", short: "Bút máy", desc: "Thanh đậm theo nét" },
-  { tool: "ink:pencil", label: "Bút chì", short: "Bút chì", desc: "Nét mảnh phác thảo" },
-  { tool: "ink:highlighter", label: "Bút dạ quang", short: "Dạ quang", desc: "Tô sáng nổi bật" },
-  { tool: "ink:brush", label: "Bút lông (Cọ vẽ)", short: "Bút lông", desc: "Nét mềm bản rộng" },
-  { tool: "ink:dashed", label: "Bút nét đứt", short: "Nét đứt", desc: "Vẽ tay nét đứt" },
-  { tool: "ink:laser", label: "Bút chỉ Laser (Dấu chấm / Vệt sáng)", short: "Laser", desc: "Dấu chấm hoặc Vệt sáng tự mờ" },
+  { tool: "ink", label: "Bút bi", short: "Bút", desc: "Nét đều" },
+  { tool: "ink:fountain", label: "Bút máy", short: "Bút máy", desc: "Thanh đậm" },
+  { tool: "ink:pencil", label: "Bút chì", short: "Bút chì", desc: "Phác thảo" },
+  { tool: "ink:highlighter", label: "Dạ quang", short: "Dạ quang", desc: "Tô sáng" },
+  { tool: "ink:brush", label: "Bút lông", short: "Bút lông", desc: "Cọ mềm" },
+  { tool: "ink:dashed", label: "Nét đứt", short: "Nét đứt", desc: "Vẽ tay đứt" },
+  { tool: "ink:laser", label: "Bút Laser", short: "Laser", desc: "Chấm / vệt sáng" },
 ] as const;
 
 const PEN_TOOL_SET = new Set<string>(PEN_VARIANTS.map((v) => v.tool));
@@ -89,11 +89,11 @@ function renderPenIcon(tool: string, size = 15, useMd = false) {
 }
 
 const SEGMENT_VARIANTS = [
-  { tool: "c:segment", label: "╱ Đoạn", short: "╱ Đoạn" },
-  { tool: "c:dseg", label: "┄ Đoạn đứt", short: "┄ Đứt" },
-  { tool: "c:line", label: "│ Đường", short: "│ Đường" },
-  { tool: "c:ray", label: "→ Tia", short: "→ Tia" },
-  { tool: "c:vector", label: "⟶ Vectơ", short: "⟶ Vectơ" },
+  { tool: "c:segment", label: "Đoạn", short: "Đoạn" },
+  { tool: "c:dseg", label: "Đoạn đứt", short: "Đứt" },
+  { tool: "c:line", label: "Đường", short: "Đường" },
+  { tool: "c:ray", label: "Tia", short: "Tia" },
+  { tool: "c:vector", label: "Vectơ", short: "Vectơ" },
 ] as const;
 
 const SEGMENT_TOOL_SET = new Set<string>([
@@ -540,6 +540,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
     zIndex: 5100,
     maxWidth: "min(calc(100vw - 16px), 320px)",
     maxHeight: "min(calc(100dvh - 76px), 520px)",
+    overflowX: "hidden",
     overflowY: "auto",
     boxSizing: "border-box",
     background: "rgba(255, 255, 255, 0.98)",
@@ -559,12 +560,16 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   const portalItemStyle: React.CSSProperties = {
     ...btnBaseStyle,
     width: "100%",
+    minWidth: 0,
     justifyContent: "flex-start",
     padding: "6px 10px",
     minHeight: "var(--wb-btn-h, 32px)",
     height: "auto",
     fontSize: "var(--wb-font-sm, 12.5px)",
     borderRadius: "var(--wb-radius-sm, 8px)",
+    whiteSpace: "normal",
+    textAlign: "left",
+    boxSizing: "border-box",
   };
 
   const toolIconStyle: React.CSSProperties = {
@@ -1276,8 +1281,8 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               order: 1,
             }}
           >
-            <IconSegment size={15} style={toolIconStyle} />
-            <span>{activeSegmentVariant.short.replace(/^[^\p{L}\p{N}]+\s*/u, "")}</span>
+            <CommandIcon commandId={`tool:${activeSegmentVariant.tool}`} size={15} />
+            <span>{activeSegmentVariant.short}</span>
           </button>
         </div>
 
@@ -1834,7 +1839,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             role="menu"
             data-wb-pen-menu="true"
             data-wb-portal-menu="true"
-            style={{ ...portalMenuStyle, width: "min(calc(100vw - 16px), 290px)", padding: "var(--wb-gap-sm, 6px)" }}
+            style={{ ...portalMenuStyle, width: "min(calc(100vw - 16px), 272px)", overflowX: "hidden", padding: "var(--wb-gap-sm, 6px)" }}
           >
             <div
               style={{
@@ -1844,7 +1849,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 padding: "2px 8px 6px",
               }}
             >
-              Chọn loại bút viết & vẽ
+              Loại bút
             </div>
             {PEN_VARIANTS.map((v) => {
               const selected = activeTool === v.tool;
@@ -1865,16 +1870,16 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   style={{
                     ...portalItemStyle,
                     justifyContent: "space-between",
-                    gap: 10,
+                    gap: 8,
                     background: selected ? "#e8f0fe" : "transparent",
                     color: selected ? "#1a73e8" : "#1e293b",
                   }}
                 >
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 8, minWidth: 0 }}>
                     {renderPenIcon(v.tool, 15)}
                     <span>{v.label}</span>
                   </span>
-                  <span style={{ fontSize: 10.5, color: "#94a3b8", fontWeight: 400 }}>
+                  <span style={{ fontSize: 10.5, color: "#94a3b8", fontWeight: 400, flexShrink: 0, textAlign: "right" }}>
                     {v.desc}
                   </span>
                 </button>
@@ -1948,11 +1953,32 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   }}
                   style={{
                     ...portalItemStyle,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
                     background: selected ? "#e8f0fe" : "transparent",
                     color: selected ? "#1a73e8" : "#1e293b",
                   }}
                 >
-                  {v.label}
+                  <span
+                    data-menu-icon={v.tool}
+                    style={{
+                      width: 22,
+                      height: 22,
+                      borderRadius: 6,
+                      background: selected ? "#dbeafe" : "#eff6ff",
+                      border: selected ? "1px solid #bfdbfe" : "1px solid #dbeafe",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                      overflow: "hidden",
+                      boxSizing: "border-box",
+                    }}
+                  >
+                    <CommandIcon commandId={`tool:${v.tool}`} size={15} />
+                  </span>
+                  <span>{v.label}</span>
                 </button>
               );
             })}
@@ -1977,7 +2003,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
             }}
           >
             <div style={{ fontSize: "var(--wb-font-xs, 11.5px)", color: "#64748b", lineHeight: 1.35 }}>
-              Chọn màu → bấm vào trong vùng cần tô (vùng sáng lên trước khi bấm)
+              Chọn màu rồi bấm vào vùng cần tô
             </div>
             <div
               style={{

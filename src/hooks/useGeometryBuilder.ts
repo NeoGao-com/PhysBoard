@@ -494,6 +494,10 @@ export function useGeometryBuilder(opts: UseGeometryBuilderOptions) {
           const id = newElId("circ");
           const { sId, eId } = createSnappedEndpoints(true, true);
           const centerId = sId ?? `${id}_c`;
+          const rawRadius = dist2D(resolvedP1, resolvedP2);
+          const nearestHalf = Math.round(rawRadius * 2) / 2;
+          const cleanRadius =
+            Math.abs(rawRadius - nearestHalf) < 1e-6 ? nearestHalf : rawRadius;
           dispatcher.dispatch({
             type: "object.create",
             params: {
@@ -509,7 +513,7 @@ export function useGeometryBuilder(opts: UseGeometryBuilderOptions) {
                 ...(sId ? {} : { centerPt: resolvedP1 }),
                 radius: eId
                   ? { kind: "through", point: eId }
-                  : { kind: "value", v: dist2D(resolvedP1, resolvedP2) },
+                  : { kind: "value", v: cleanRadius },
               },
             },
           });

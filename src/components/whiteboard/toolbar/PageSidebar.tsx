@@ -3,8 +3,9 @@
 import React, { useRef, useState } from "react";
 import { PageBoardConfig } from "@/lib/board/board-themes";
 import { importPdfPages, ImportedPdfPage } from "@/lib/io/pdf-import";
-import { IconPdf, IconTrash, IconUndo, IconRedo, IconSettings, IconCommand, IconSimLab } from "./ToolbarIcons";
-import { Folder, Files, ChevronRight, ChevronLeft } from "lucide-react";
+import { IconPdf, IconTrash, IconUndo, IconRedo, IconSettings, IconCommand } from "./ToolbarIcons";
+import { IconBugReport, IconClassroomTimer, IconCrop, IconGuide } from "./CommandIcons";
+import { Folder, Files, ChevronRight, ChevronLeft, GripVertical } from "lucide-react";
 
 export interface PageSidebarProps {
   currentPage: number;
@@ -12,12 +13,11 @@ export interface PageSidebarProps {
   onSelectPage: (page: number) => void;
   onAddPage: () => void;
   onDeletePage?: (page: number) => void;
+  onReorderPage?: (fromPage: number, toPage: number) => void;
   onOpenPageManager?: () => void;
   onInsertPdfPages?: (pages: ImportedPdfPage[]) => void;
-  onOpenSimLauncher?: () => void;
   onOpenQuestionCrop?: () => void;
   onOpenClassroomTools?: () => void;
-  hasActiveSim?: boolean;
   canUndo?: boolean;
   canRedo?: boolean;
   onUndo?: () => void;
@@ -44,12 +44,11 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
   onSelectPage,
   onAddPage,
   onDeletePage,
+  onReorderPage,
   onOpenPageManager,
   onInsertPdfPages,
-  onOpenSimLauncher,
   onOpenQuestionCrop,
   onOpenClassroomTools,
-  hasActiveSim = false,
   canUndo = false,
   canRedo = false,
   onUndo,
@@ -71,6 +70,11 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1);
   const pdfInputRef = useRef<HTMLInputElement>(null);
   const [pdfImporting, setPdfImporting] = useState(false);
+  const [draggingPage, setDraggingPage] = useState<number | null>(null);
+  const [dragOverPage, setDragOverPage] = useState<number | null>(null);
+  const touchDragFromRef = useRef<number | null>(null);
+  const suppressClickRef = useRef(false);
+  const canReorder = Boolean(onReorderPage && totalPages > 1);
 
   if (!isOpen) {
     return (
@@ -362,25 +366,122 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
       >
         {pages.map((p) => {
           const isCur = p === currentPage;
+          const isDragging = draggingPage === p;
+          const isDropTarget =
+            draggingPage !== null && dragOverPage === p && draggingPage !== p;
+          const insertBefore = isDropTarget && draggingPage > p;
+          const insertAfter = isDropTarget && draggingPage < p;
           return (
             <div
               key={p}
-              onClick={() => onSelectPage(p)}
+              onClick={() => {
+                if (suppressClickRef.current) return;
+                onSelectPage(p);
+              }}
               data-page-index={p}
+              data-sidebar-page-card={p}
               data-active={isCur ? "true" : "false"}
+              data-dragging={isDragging ? "true" : "false"}
+              data-drag-over={isDropTarget ? "true" : "false"}
+              draggable={canReorder}
+              onDragStart={(e) => {
+                if (!canReorder) {
+                  e.preventDefault();
+                  return;
+                }
+                suppressClickRef.current = true;
+                setDraggingPage(p);
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("text/plain", String(p));
+              }}
+              onDragOver={(e) => {
+                if (!canReorder) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                if (dragOverPage !== p) {
+                  setDragOverPage(p);
+                }
+              }}
+              onDragLeave={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  setDragOverPage((prev) => (prev === p ? null : prev));
+                }
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                const fromRaw =
+                  draggingPage ?? Number(e.dataTransfer.getData("text/plain"));
+                if (
+                  onReorderPage &&
+                  Number.isFinite(fromRaw) &&
+                  fromRaw >= 1 &&
+                  fromRaw !== p
+                ) {
+                  onReorderPage(fromRaw, p);
+                }
+                setDraggingPage(null);
+                setDragOverPage(null);
+                window.setTimeout(() => {
+                  suppressClickRef.current = false;
+                }, 0);
+              }}
+              onDragEnd={() => {
+                setDraggingPage(null);
+                setDragOverPage(null);
+                window.setTimeout(() => {
+                  suppressClickRef.current = false;
+                }, 0);
+              }}
               style={{
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                cursor: "pointer",
+                cursor: canReorder ? "grab" : "pointer",
                 position: "relative",
                 width: "100%",
+                opacity: isDragging ? 0.45 : 1,
+                transition: "opacity 120ms ease",
               }}
             >
-              {/* Page Number Badge */}
+              {insertBefore && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: 4,
+                    right: 4,
+                    top: -6,
+                    height: 3,
+                    borderRadius: 4,
+                    background: "#2563eb",
+                    pointerEvents: "none",
+                    zIndex: 5,
+                  }}
+                />
+              )}
+              {insertAfter && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: "absolute",
+                    left: 4,
+                    right: 4,
+                    bottom: -6,
+                    height: 3,
+                    borderRadius: 4,
+                    background: "#2563eb",
+                    pointerEvents: "none",
+                    zIndex: 5,
+                  }}
+                />
+              )}
+              {/* Page Number Badge + Drag Handle */}
               <div
                 style={{
                   alignSelf: "flex-start",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 2,
                   fontSize: "var(--wb-font-xs, 11px)",
                   fontWeight: 700,
                   color: isCur ? "#0284c7" : "#64748b",
@@ -388,7 +489,88 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                   marginLeft: 2,
                 }}
               >
-                {p}
+                {canReorder && (
+                  <span
+                    data-sidebar-drag-handle={p}
+                    title="Kéo để đổi thứ tự trang"
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => {
+                      if (e.pointerType === "mouse") return;
+                      e.stopPropagation();
+                      try {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      } catch {
+                        // ignore
+                      }
+                      touchDragFromRef.current = p;
+                      suppressClickRef.current = true;
+                      setDraggingPage(p);
+                      setDragOverPage(p);
+                    }}
+                    onPointerMove={(e) => {
+                      if (touchDragFromRef.current === null) return;
+                      const hit = document
+                        .elementFromPoint(e.clientX, e.clientY)
+                        ?.closest("[data-sidebar-page-card]");
+                      const raw = hit?.getAttribute("data-sidebar-page-card");
+                      const targetPage = raw ? Number(raw) : NaN;
+                      if (Number.isFinite(targetPage) && targetPage >= 1) {
+                        setDragOverPage(targetPage);
+                      }
+                    }}
+                    onPointerUp={(e) => {
+                      if (touchDragFromRef.current === null) return;
+                      const from = touchDragFromRef.current;
+                      touchDragFromRef.current = null;
+                      try {
+                        e.currentTarget.releasePointerCapture(e.pointerId);
+                      } catch {
+                        // ignore
+                      }
+                      const hit = document
+                        .elementFromPoint(e.clientX, e.clientY)
+                        ?.closest("[data-sidebar-page-card]");
+                      const raw = hit?.getAttribute("data-sidebar-page-card");
+                      const target =
+                        raw && Number.isFinite(Number(raw))
+                          ? Number(raw)
+                          : dragOverPage;
+                      if (onReorderPage && target && target !== from) {
+                        onReorderPage(from, target);
+                      }
+                      setDraggingPage(null);
+                      setDragOverPage(null);
+                      window.setTimeout(() => {
+                        suppressClickRef.current = false;
+                      }, 0);
+                    }}
+                    onPointerCancel={(e) => {
+                      if (touchDragFromRef.current === null) return;
+                      touchDragFromRef.current = null;
+                      try {
+                        e.currentTarget.releasePointerCapture(e.pointerId);
+                      } catch {
+                        // ignore
+                      }
+                      setDraggingPage(null);
+                      setDragOverPage(null);
+                      window.setTimeout(() => {
+                        suppressClickRef.current = false;
+                      }, 0);
+                    }}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      color: "#94a3b8",
+                      cursor: "grab",
+                      touchAction: "none",
+                      marginLeft: -2,
+                    }}
+                  >
+                    <GripVertical size={12} strokeWidth={2.2} />
+                  </span>
+                )}
+                <span>{p}</span>
               </div>
 
               {/* Thumbnail Card (Scribble Ink styled sheet) */}
@@ -790,7 +972,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                   boxSizing: "border-box",
                 }}
               >
-                <span>🎓</span>
+                <IconGuide size={13} />
                 <span>HD</span>
               </button>
             )}
@@ -819,7 +1001,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                   boxSizing: "border-box",
                 }}
               >
-                <span>🐛</span>
+                <IconBugReport size={13} />
                 <span>Báo lỗi</span>
               </button>
             )}
@@ -855,35 +1037,6 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
           <span>{pdfImporting ? "Đang nạp..." : "Chèn PDF"}</span>
         </button>
 
-        {onOpenSimLauncher && (
-          <button
-            type="button"
-            onClick={onOpenSimLauncher}
-            data-action="open-sim-launcher-sidebar"
-            title="Mở thư viện thí nghiệm PhET Online & File HTML Offline"
-            style={{
-              width: "100%",
-              minHeight: "var(--wb-btn-h-sm, 28px)",
-              background: hasActiveSim ? "#ecfdf5" : "#f0fdfa",
-              color: hasActiveSim ? "#047857" : "#0f766e",
-              border: `1px solid ${hasActiveSim ? "#6ee7b7" : "#99f6e4"}`,
-              borderRadius: "var(--wb-radius-sm, 6px)",
-              padding: "5px 6px",
-              fontSize: "var(--wb-font-xs, 11px)",
-              fontWeight: 700,
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 4,
-              boxSizing: "border-box",
-            }}
-          >
-            <IconSimLab size={14} />
-            <span>{hasActiveSim ? "Thí nghiệm ●" : "Thí nghiệm"}</span>
-          </button>
-        )}
-
         {(onOpenQuestionCrop || onOpenClassroomTools) && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4, width: "100%" }}>
             {onOpenQuestionCrop && (
@@ -911,7 +1064,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                   boxSizing: "border-box",
                 }}
               >
-                <span>✂</span>
+                <IconCrop size={13} />
                 <span>Cắt đề</span>
               </button>
             )}
@@ -940,7 +1093,7 @@ export const PageSidebar: React.FC<PageSidebarProps> = ({
                   boxSizing: "border-box",
                 }}
               >
-                <span>⏱</span>
+                <IconClassroomTimer size={13} />
                 <span>Lớp học</span>
               </button>
             )}
